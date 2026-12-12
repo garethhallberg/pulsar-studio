@@ -7,5 +7,6 @@ license.workspace = true
 publish = false
 
 [dependencies]
-pulsar-wasm = { path = "../../crates/pulsar-wasm" }
+pulsar-engine = { path = "../../crates/pulsar-engine" }
 pulsar-seq = { path = "../../crates/pulsar-seq" }
+pulsar-dsp = { path = "../../crates/pulsar-dsp" }

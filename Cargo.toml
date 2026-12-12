@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/pulsar-dsp", "crates/pulsar-seq", "crates/pulsar-wasm", "tools/render"]
+members = ["crates/pulsar-dsp", "crates/pulsar-seq", "crates/pulsar-engine", "crates/pulsar-wasm", "tools/render"]
 
 [workspace.package]
 version = "0.1.0"

@@ -47,6 +47,69 @@ impl NotePattern {
     }
 }
 
+/// Drum pattern: one row of on/off steps per voice, plus an accent row.
+#[derive(Clone, Copy)]
+pub struct DrumPattern<const ROWS: usize> {
+    pub rows: [[bool; MAX_STEPS]; ROWS],
+    pub accent: [bool; MAX_STEPS],
+    pub len: usize,
+}
+
+impl<const ROWS: usize> DrumPattern<ROWS> {
+    pub const fn empty() -> Self {
+        Self { rows: [[false; MAX_STEPS]; ROWS], accent: [false; MAX_STEPS], len: 16 }
+    }
+}
+
+/// Most notes a chord step can hold.
+pub const CHORD_NOTES: usize = 6;
+
+/// One step of a chord lane.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum ChordStep {
+    Rest,
+    /// Keep the previous chord sounding.
+    Hold,
+    /// A new chord: up to six MIDI notes; `count` says how many are used.
+    Chord { notes: [u8; CHORD_NOTES], count: u8 },
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum ArpMode {
+    Off,
+    Up,
+    Down,
+    UpDown,
+    Random,
+}
+
+#[derive(Clone, Copy)]
+pub struct ChordPattern {
+    pub steps: [ChordStep; MAX_STEPS],
+    pub len: usize,
+}
+
+impl ChordPattern {
+    pub const fn empty() -> Self {
+        Self { steps: [ChordStep::Rest; MAX_STEPS], len: 16 }
+    }
+
+    /// The chord in force at step `i`: walks back through holds, wrapping
+    /// once round the loop. `None` if it's silent.
+    pub fn active(&self, i: usize) -> Option<([u8; CHORD_NOTES], u8)> {
+        let len = self.len.max(1);
+        let mut j = i % len;
+        for _ in 0..len {
+            match self.steps[j] {
+                ChordStep::Rest => return None,
+                ChordStep::Chord { notes, count } => return Some((notes, count)),
+                ChordStep::Hold => j = (j + len - 1) % len,
+            }
+        }
+        None
+    }
+}
+
 /// Sample-accurate step clock with swing.
 ///
 /// `tick()` is called once per sample and returns `Some(step_index)` on the
@@ -183,6 +246,18 @@ mod tests {
             }
         }
         assert_eq!(hits, [0, 7980, 12000]);
+    }
+
+    #[test]
+    fn chord_holds_walk_back_and_wrap() {
+        let mut p = ChordPattern::empty();
+        p.len = 4;
+        let c = ChordStep::Chord { notes: [60, 64, 67, 0, 0, 0], count: 3 };
+        p.steps[3] = c;
+        p.steps[0] = ChordStep::Hold;
+        p.steps[1] = ChordStep::Hold;
+        assert_eq!(p.active(1).map(|x| x.1), Some(3)); // holds back to step 3 across the wrap
+        assert_eq!(p.active(2), None);
     }
 
     #[test]

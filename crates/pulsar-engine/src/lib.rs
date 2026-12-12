@@ -1,0 +1,338 @@
+//! The Pulsar engine: the rack's units on one sample-accurate clock, mixed
+//! to stereo. Plain `no_std` Rust with no allocation, so the same code runs in
+//! the browser (via `pulsar-wasm`), in the offline renderer and tests, and
+//! later in a native app.
+//!
+//! Everything the UI can change goes through a small, flat API (`set_param`,
+//! the `set_*_step` functions, triggers), which the WebAssembly exports mirror
+//! one-to-one.
+
+#![no_std]
+
+pub mod units;
+
+use pulsar_dsp::math::{clamp, tanhf};
+use pulsar_dsp::smooth::Smoothed;
+use pulsar_dsp::{KIT_808, KIT_909, KIT_VOICES};
+use pulsar_seq::{ArpMode, ChordStep, Clock, NoteStep, CHORD_NOTES, MAX_STEPS};
+use units::{clamp_len, BassUnit, ChordUnit, DrumUnit};
+
+/// Unit ids, in rack order.
+pub mod unit {
+    pub const P16: u32 = 0;
+    pub const V9: u32 = 1;
+    pub const SQ: u32 = 2;
+    pub const NV: u32 = 3;
+    pub const GLOBAL: u32 = 255;
+}
+
+/// Parameter ids. Ids below 10 are the same for every unit.
+pub mod param {
+    // every unit
+    pub const LEVEL: u32 = 0;
+    pub const MUTE: u32 = 1;
+    pub const LENGTH: u32 = 2;
+    // drums
+    pub const ACCENT_LEVEL: u32 = 3;
+    // chord unit sequencing
+    pub const ARP: u32 = 3; // 0 off, 1 up, 2 down, 3 up-down, 4 random
+    pub const GATE: u32 = 4;
+    // bass synth (10 + the spike's ids)
+    pub const SQ_CUTOFF: u32 = 10;
+    pub const SQ_RESONANCE: u32 = 11;
+    pub const SQ_ENV_MOD: u32 = 12;
+    pub const SQ_DECAY: u32 = 13;
+    pub const SQ_ACCENT: u32 = 14;
+    pub const SQ_DRIVE: u32 = 15;
+    pub const SQ_VOLUME: u32 = 16;
+    pub const SQ_SQUARE: u32 = 17;
+    pub const SQ_TUNE: u32 = 18;
+    // chord synth
+    pub const NV_LFO_RATE: u32 = 10;
+    pub const NV_LFO_DELAY: u32 = 11;
+    pub const NV_DCO_LFO: u32 = 12;
+    pub const NV_PWM: u32 = 13;
+    pub const NV_SAW: u32 = 14;
+    pub const NV_PULSE: u32 = 15;
+    pub const NV_SUB: u32 = 16;
+    pub const NV_NOISE: u32 = 17;
+    pub const NV_HPF: u32 = 18;
+    pub const NV_CUTOFF: u32 = 19;
+    pub const NV_RESONANCE: u32 = 20;
+    pub const NV_ENV: u32 = 21;
+    pub const NV_VCF_LFO: u32 = 22;
+    pub const NV_KYBD: u32 = 23;
+    pub const NV_VCA_GATE: u32 = 24;
+    pub const NV_LEVEL: u32 = 25;
+    pub const NV_ATTACK: u32 = 26;
+    pub const NV_DECAY: u32 = 27;
+    pub const NV_SUSTAIN: u32 = 28;
+    pub const NV_RELEASE: u32 = 29;
+    pub const NV_CHORUS: u32 = 30;
+    // global
+    pub const TEMPO: u32 = 0;
+    pub const SWING: u32 = 1;
+    pub const MASTER: u32 = 2;
+}
+
+pub struct Engine {
+    sr: f32,
+    clock: Clock,
+    pub p16: DrumUnit,
+    pub v9: DrumUnit,
+    pub sq: BassUnit,
+    pub nv: ChordUnit,
+    master: Smoothed,
+    current_step: i64,
+}
+
+impl Engine {
+    pub const fn new() -> Self {
+        Self {
+            sr: 48_000.0,
+            clock: Clock::new(),
+            p16: DrumUnit::new(&KIT_808, 1000),
+            v9: DrumUnit::new(&KIT_909, 2000),
+            sq: BassUnit::new(),
+            nv: ChordUnit::new(),
+            master: Smoothed::new(0.85),
+            current_step: -1,
+        }
+    }
+
+    pub fn prepare(&mut self, sample_rate: f32) {
+        self.sr = sample_rate;
+        self.clock.prepare(sample_rate);
+        self.p16.prepare(sample_rate);
+        self.v9.prepare(sample_rate);
+        self.sq.prepare(sample_rate);
+        self.nv.prepare(sample_rate);
+        self.master.prepare(sample_rate, 0.01);
+    }
+
+    fn drums(&mut self, u: u32) -> Option<&mut DrumUnit> {
+        match u {
+            unit::P16 => Some(&mut self.p16),
+            unit::V9 => Some(&mut self.v9),
+            _ => None,
+        }
+    }
+
+    pub fn set_param(&mut self, u: u32, id: u32, v: f32) {
+        if u == unit::GLOBAL {
+            match id {
+                param::TEMPO => self.clock.set_tempo(v),
+                param::SWING => self.clock.set_swing(v),
+                param::MASTER => self.master.set(clamp(v, 0.0, 1.0)),
+                _ => {}
+            }
+            return;
+        }
+        // Shared ids
+        if id < 3 {
+            let ch = match u {
+                unit::P16 => &mut self.p16.channel,
+                unit::V9 => &mut self.v9.channel,
+                unit::SQ => &mut self.sq.channel,
+                unit::NV => &mut self.nv.channel,
+                _ => return,
+            };
+            match id {
+                param::LEVEL => ch.set_level(v),
+                param::MUTE => ch.set_muted(v >= 0.5),
+                _ => {
+                    let n = clamp_len(v as usize);
+                    match u {
+                        unit::P16 => self.p16.pattern.len = n,
+                        unit::V9 => self.v9.pattern.len = n,
+                        unit::SQ => self.sq.pattern.len = n,
+                        _ => self.nv.pattern.len = n,
+                    }
+                }
+            }
+            return;
+        }
+        match u {
+            unit::P16 | unit::V9 => {
+                if id == param::ACCENT_LEVEL {
+                    if let Some(d) = self.drums(u) {
+                        d.accent_level = clamp(v, 0.0, 1.0);
+                    }
+                }
+            }
+            unit::SQ => {
+                let mut p = self.sq.voice.params();
+                match id {
+                    param::SQ_CUTOFF => p.cutoff = v,
+                    param::SQ_RESONANCE => p.resonance = v,
+                    param::SQ_ENV_MOD => p.env_mod = v,
+                    param::SQ_DECAY => p.decay = v,
+                    param::SQ_ACCENT => p.accent = v,
+                    param::SQ_DRIVE => p.drive = v,
+                    param::SQ_VOLUME => p.volume = v,
+                    param::SQ_SQUARE => p.square = v >= 0.5,
+                    param::SQ_TUNE => p.tune = clamp(v, -12.0, 12.0),
+                    _ => return,
+                }
+                self.sq.voice.set_params(p);
+            }
+            unit::NV => {
+                match id {
+                    param::ARP => {
+                        self.nv.arp = match v as u32 {
+                            1 => ArpMode::Up,
+                            2 => ArpMode::Down,
+                            3 => ArpMode::UpDown,
+                            4 => ArpMode::Random,
+                            _ => ArpMode::Off,
+                        };
+                        return;
+                    }
+                    param::GATE => {
+                        self.nv.gate = clamp(v, 0.05, 1.0);
+                        return;
+                    }
+                    _ => {}
+                }
+                let mut p = self.nv.synth.params();
+                let on = v >= 0.5;
+                match id {
+                    param::NV_LFO_RATE => p.lfo_rate = v,
+                    param::NV_LFO_DELAY => p.lfo_delay = v,
+                    param::NV_DCO_LFO => p.dco_lfo = v,
+                    param::NV_PWM => p.pwm = v,
+                    param::NV_SAW => p.saw = on,
+                    param::NV_PULSE => p.pulse = on,
+                    param::NV_SUB => p.sub = v,
+                    param::NV_NOISE => p.noise = v,
+                    param::NV_HPF => p.hpf = v,
+                    param::NV_CUTOFF => p.cutoff = v,
+                    param::NV_RESONANCE => p.resonance = v,
+                    param::NV_ENV => p.env = v,
+                    param::NV_VCF_LFO => p.vcf_lfo = v,
+                    param::NV_KYBD => p.kybd = v,
+                    param::NV_VCA_GATE => p.vca_gate = on,
+                    param::NV_LEVEL => p.level = v,
+                    param::NV_ATTACK => p.attack = v,
+                    param::NV_DECAY => p.decay = v,
+                    param::NV_SUSTAIN => p.sustain = v,
+                    param::NV_RELEASE => p.release = v,
+                    param::NV_CHORUS => p.chorus = (v as u32).min(3) as u8,
+                    _ => return,
+                }
+                self.nv.synth.set_params(p);
+            }
+            _ => {}
+        }
+    }
+
+    /// Per-voice knobs on a drum unit (all 0..1).
+    pub fn set_drum_voice(&mut self, u: u32, voice: usize, level: f32, tune: f32, decay: f32) {
+        if let Some(d) = self.drums(u) {
+            if voice < KIT_VOICES {
+                d.knobs[voice] = units::VoiceKnobs { level: clamp(level, 0.0, 1.0), tune: clamp(tune, 0.0, 1.0), decay: clamp(decay, 0.0, 1.0) };
+            }
+        }
+    }
+
+    /// `row == KIT_VOICES` is the accent row.
+    pub fn set_drum_step(&mut self, u: u32, row: usize, step: usize, on: bool) {
+        if let Some(d) = self.drums(u) {
+            if step < MAX_STEPS {
+                if row < KIT_VOICES {
+                    d.pattern.rows[row][step] = on;
+                } else if row == KIT_VOICES {
+                    d.pattern.accent[step] = on;
+                }
+            }
+        }
+    }
+
+    pub fn drum_trigger(&mut self, u: u32, voice: usize, accent: bool) {
+        if let Some(d) = self.drums(u) {
+            d.trigger(voice, accent);
+        }
+    }
+
+    pub fn set_bass_step(&mut self, i: usize, step: NoteStep) {
+        if i < MAX_STEPS {
+            self.sq.pattern.steps[i] = step;
+        }
+    }
+
+    pub fn bass_audition(&mut self, step: NoteStep) {
+        let sr = self.sr;
+        self.sq.audition(step, 0.22, sr);
+    }
+
+    pub fn set_chord_step(&mut self, i: usize, step: ChordStep) {
+        if i < MAX_STEPS {
+            self.nv.pattern.steps[i] = step;
+        }
+    }
+
+    /// Helper for the exports: build a chord step from loose arguments.
+    /// `kind`: 0 rest, 1 hold, 2 chord.
+    pub fn chord_step_from(kind: u32, notes: [u8; CHORD_NOTES], count: u32) -> ChordStep {
+        match kind {
+            1 => ChordStep::Hold,
+            2 => ChordStep::Chord { notes, count: count.min(CHORD_NOTES as u32) as u8 },
+            _ => ChordStep::Rest,
+        }
+    }
+
+    pub fn chord_note_on(&mut self, note: i32, vel: f32) {
+        self.nv.synth.note_on(note, vel);
+    }
+
+    pub fn chord_note_off(&mut self, note: i32) {
+        self.nv.synth.note_off(note);
+    }
+
+    pub fn start(&mut self) {
+        self.clock.start();
+    }
+
+    pub fn stop(&mut self) {
+        self.clock.stop();
+        self.sq.stop();
+        self.nv.stop();
+        self.current_step = -1;
+    }
+
+    pub fn is_playing(&self) -> bool {
+        self.clock.is_playing()
+    }
+
+    /// Global step count since Start (-1 when stopped). Each unit's own
+    /// position is this modulo its pattern length.
+    pub fn current_step(&self) -> i64 {
+        self.current_step
+    }
+
+    /// Render stereo audio.
+    pub fn process(&mut self, left: &mut [f32], right: &mut [f32]) {
+        let step_samples = self.clock.step_samples();
+        for (l, r) in left.iter_mut().zip(right.iter_mut()) {
+            if let Some(n) = self.clock.tick() {
+                self.current_step = n as i64;
+                self.p16.on_step(n);
+                self.v9.on_step(n);
+                self.sq.on_step(n, step_samples);
+                self.nv.on_step(n, step_samples);
+            }
+            let mono = self.p16.tick() + self.v9.tick() + self.sq.tick();
+            let (cl, cr) = self.nv.tick();
+            let m = self.master.tick();
+            // Gentle soft clip on the master so overs are round, not harsh.
+            *l = tanhf((mono + cl) * m * 0.9);
+            *r = tanhf((mono + cr) * m * 0.9);
+        }
+    }
+}
+
+impl Default for Engine {
+    fn default() -> Self {
+        Self::new()
+    }
+}

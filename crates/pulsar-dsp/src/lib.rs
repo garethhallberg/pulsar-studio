@@ -13,11 +13,19 @@
 
 #![no_std]
 
+pub mod chorus;
+pub mod drums;
 pub mod env;
 pub mod filter;
+pub mod juno;
+pub mod kits;
 pub mod math;
+pub mod noise;
 pub mod osc;
 pub mod smooth;
 pub mod voice303;
 
+pub use drums::{DrumSpec, Hit};
+pub use juno::{Juno, JunoParams};
+pub use kits::{KitDef, KIT_808, KIT_909, KIT_VOICES};
 pub use voice303::{Voice303, Voice303Params};

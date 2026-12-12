@@ -1,73 +1,81 @@
 # Pulsar
 
 A studio of Roland-inspired hardware clones for the Mac, synthesised in Rust.
-The sound engine compiles to WebAssembly and runs in the browser's AudioWorklet
+The engine compiles to WebAssembly and runs in the browser's AudioWorklet
 today; the same crates are meant to drive a native Mac app later.
 
-This first cut is the **engine spike**: a 303-style acid bass voice and a
-sample-accurate step clock, proven end to end in a claude.ai artifact.
+Live rack: [Pulsar Studio Rack](https://claude.ai/artifact/T1AA48MdSvFNx8sQFXT4tM) ·
+engine spike: [Pulsar Engine Test](https://claude.ai/artifact/Gvnp6Ptjj81LV8wM5UmxfV)
 
-Live test page: [Pulsar Engine Test](https://claude.ai/artifact/Gvnp6Ptjj81LV8wM5UmxfV)
+## What's in the rack
+
+| Unit | Style | Engine |
+|---|---|---|
+| Pulsar-16 | 808-style drums | `kits::KIT_808` played by `drums::Hit` |
+| Vector-9 | 909-style drums | `kits::KIT_909` played by `drums::Hit` |
+| Squelch-03 | 303-style bass | `voice303::Voice303` |
+| Nova-6 | Juno-style chords | `juno::Juno` (6 voices) + `chorus::Chorus` |
+
+All four run on one sample-accurate clock inside the engine. Each loops its own
+pattern length (1–16 in the UI, up to 64 in the engine), so lines of different
+lengths phase against each other.
 
 ## Layout
 
 ```
 crates/
-  pulsar-dsp/    no_std DSP: PolyBLEP oscillator, ZDF ladder filter, envelopes,
-                 parameter smoothing, the 303-style voice
-  pulsar-seq/    no_std sequencing: sample-accurate clock with swing, patterns
-                 of 1–64 steps (odd lengths phase against each other)
-  pulsar-wasm/   Engine (clock + pattern + voice) and its extern "C" exports
-                 for the AudioWorklet; std on native, no_std on wasm32
+  pulsar-dsp/     no_std DSP: PolyBLEP oscillators, ZDF ladder, state-variable
+                  filter, envelopes (decay, amp, ADSR), noise, smoothing;
+                  drum synthesis (drums.rs) and the kit tables (kits.rs);
+                  the 303-style voice; the Juno-style polysynth and chorus
+  pulsar-seq/     no_std sequencing: clock with swing; note, drum and chord
+                  patterns; arpeggiator modes
+  pulsar-engine/  no_std engine: the four units, the master, and the flat
+                  parameter/step API the UI drives
+  pulsar-wasm/    extern "C" exports over the engine for the AudioWorklet
 tools/
-  render/        offline renderer to WAV, plus the engine integration tests
-  bundle.py      builds dist/ for publishing
+  render/         offline renderer to WAV, plus the engine integration tests
+  bundle.py       copies web/ into dist/ for serving or publishing
 web/
-  index.html     test page: knobs, steps, A/B against the old JS voice,
-                 live spectrum, CPU benchmark, diagnostics
-  worklet.js     AudioWorkletProcessor that hosts the engine
-  engine.wasm    build output (committed so the page works without a toolchain)
+  studio/         the rack: index.html, studio.css, app.js, engine.js (worklet
+                  client), ui.js (knobs, faders, unit shell), songs.js,
+                  units/{drums,bass,nova}.js, worklet.js, engine.wasm
+  engine-test/    the original spike page (frozen, with its own wasm)
 ```
 
 ## Build
 
 ```sh
 rustup target add wasm32-unknown-unknown   # once
-cargo test --release                       # 11 tests: clock, swing, stability, clicks, rests, odd lengths…
-./build-wasm.sh                            # → web/engine.wasm (~12 KB, no imports)
-python3 tools/bundle.py                    # → dist/ (index.html with fallbacks, worklet.js, engine.wasm)
+cargo test --release                       # 19 tests across clock, patterns, every drum voice, bass, chords, mixing
+./build-wasm.sh                            # → web/studio/engine.wasm (~68 KB, no imports)
+python3 tools/bundle.py                    # → dist/
+cd dist/studio && python3 -m http.server   # an AudioWorklet needs http, not file://
 ```
 
-Listen offline:
+Listen offline (renders the "Acid house" groove, stereo):
 
 ```sh
 cargo run -p pulsar-render --release -- acid.wav 16
 ```
 
-Serve the page locally (an AudioWorklet needs http, not file://):
+If `rustup target add` can't download, put the Rust library source in the
+sysroot and run `BUILD_STD=1 ./build-wasm.sh`, which builds `core` from source.
 
-```sh
-cd dist && python3 -m http.server 8000   # then open http://localhost:8000
-```
+## How it fits together
 
-If `rustup target add` can't download (restricted networks), put the Rust
-library source in the sysroot and run `BUILD_STD=1 ./build-wasm.sh`, which
-builds `core` from source.
-
-## How the browser side works
-
-1. The page fetches `engine.wasm` and compiles it (falls back to a copy
-   embedded in the page).
-2. It loads `worklet.js` with `audioWorklet.addModule` (falls back to a blob
-   or data URL of an embedded copy).
-3. The wasm bytes go to the worklet in `processorOptions`; the worklet
-   instantiates them synchronously and calls `process(128)` for each render
-   quantum, copying 128 floats out of linear memory at `out_ptr()`.
-4. UI → engine messages: `param`, `step`, `len`, `start`, `stop`.
-   Engine → UI: `ready`, `error`, `step` (playhead).
-
-No wasm-bindgen: the exports are plain `extern "C"` functions, which keeps the
-worklet free of glue code (the worklet scope lacks APIs that glue expects).
+- **Engine API** (`pulsar-engine`): `set_param(unit, id, value)`,
+  `set_drum_step`, `set_drum_voice`, `drum_trigger`, `set_bass_step`,
+  `bass_audition`, `set_chord_step`, `chord_note_on/off`, `start`, `stop`,
+  `current_step`. Unit and parameter ids are in `lib.rs` and mirrored in
+  `web/studio/engine.js`.
+- **Worklet**: receives the wasm bytes, instantiates them, calls
+  `process(128)` per render quantum and copies left/right out of linear memory.
+  UI messages are `{f: '<export>', a: [args]}`, checked against a whitelist.
+  It posts the global step back; each unit shows `step % its length`.
+- **UI**: one module per box. Each unit pushes its full state to the engine on
+  load and sends single changes as they happen. State is kept in
+  `localStorage` under `pulsarStudio`.
 
 ## Engine rules
 
@@ -76,17 +84,14 @@ worklet free of glue code (the worklet scope lacks APIs that glue expects).
 - UI parameters arrive normalised 0..1 and are smoothed inside the engine.
 - The clock lives in the engine; the UI never schedules notes.
 
-## Results from the spike (12 December 2026)
+## Performance
 
-- Runs in the real artifact viewer: WebAssembly and the AudioWorklet both load
-  from the artifact's own files.
-- 16 s of audio renders in ~150–170 ms on a slow two-core cloud VM, native and
-  wasm alike: about 1% of real time for one voice. Expect far less on an M1 Pro.
-- The browser's built-in nodes benchmark about the same; the gain from Rust is
-  control (our own filter, accent circuit and clock) and portability, at no cost.
+16 s of the full four-unit groove renders in about 0.73 s natively on a slow
+two-core cloud VM (about 4.6% of real time). Expect a fraction of that on an
+M1 Pro.
 
 ## Design
 
-See `pulsar-studio-design.md` in the Music Studio project for the full plan:
+See `pulsar-studio-design.md` in the Music Studio project for the plan:
 rack, mixer and song views; stompbox pedals; sections-based song mode; take
 recording and mixdown; the desktop app.

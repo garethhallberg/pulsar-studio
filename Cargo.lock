@@ -16,11 +16,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "pulsar-engine"
+version = "0.1.0"
+dependencies = [
+ "pulsar-dsp",
+ "pulsar-seq",
+]
+
+[[package]]
 name = "pulsar-render"
 version = "0.1.0"
 dependencies = [
+ "pulsar-dsp",
+ "pulsar-engine",
  "pulsar-seq",
- "pulsar-wasm",
 ]
 
 [[package]]
@@ -31,6 +40,6 @@ version = "0.1.0"
 name = "pulsar-wasm"
 version = "0.1.0"
 dependencies = [
- "pulsar-dsp",
+ "pulsar-engine",
  "pulsar-seq",
 ]

@@ -95,3 +95,70 @@ impl Default for DcBlock {
         Self::new()
     }
 }
+
+/// Which output of the state-variable filter to use.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum SvfMode {
+    Low,
+    Band,
+    High,
+}
+
+/// Two-pole state-variable filter (Andrew Simper's trapezoidal form).
+/// Coefficients are set with `set`, which costs a `tan`, so call it when the
+/// frequency changes (e.g. at a drum trigger), not every sample.
+#[derive(Clone, Copy)]
+pub struct Svf {
+    ic1: f32,
+    ic2: f32,
+    a1: f32,
+    a2: f32,
+    a3: f32,
+    k: f32,
+    sr: f32,
+}
+
+impl Svf {
+    pub const fn new() -> Self {
+        Self { ic1: 0.0, ic2: 0.0, a1: 1.0, a2: 0.0, a3: 0.0, k: 1.4, sr: 48_000.0 }
+    }
+
+    pub fn prepare(&mut self, sample_rate: f32) {
+        self.sr = sample_rate;
+        self.reset();
+    }
+
+    pub fn reset(&mut self) {
+        self.ic1 = 0.0;
+        self.ic2 = 0.0;
+    }
+
+    pub fn set(&mut self, cutoff: f32, q: f32) {
+        let fc = clamp(cutoff, 10.0, self.sr * 0.45);
+        let g = tanf(PI * fc / self.sr);
+        self.k = 1.0 / q.max(0.05);
+        self.a1 = 1.0 / (1.0 + g * (g + self.k));
+        self.a2 = g * self.a1;
+        self.a3 = g * self.a2;
+    }
+
+    #[inline]
+    pub fn tick(&mut self, v0: f32, mode: SvfMode) -> f32 {
+        let v3 = v0 - self.ic2;
+        let v1 = self.a1 * self.ic1 + self.a2 * v3;
+        let v2 = self.ic2 + self.a2 * self.ic1 + self.a3 * v3;
+        self.ic1 = 2.0 * v1 - self.ic1;
+        self.ic2 = 2.0 * v2 - self.ic2;
+        match mode {
+            SvfMode::Low => v2,
+            SvfMode::Band => v1,
+            SvfMode::High => v0 - self.k * v1 - v2,
+        }
+    }
+}
+
+impl Default for Svf {
+    fn default() -> Self {
+        Self::new()
+    }
+}

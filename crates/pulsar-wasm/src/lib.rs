@@ -1,158 +1,35 @@
-//! The Pulsar engine as seen from the browser.
+//! The Pulsar engine for the browser: `extern "C"` exports over
+//! `pulsar_engine::Engine`, for an AudioWorklet to call without any binding
+//! generator. The worklet calls `process(128)` and copies 128 floats per
+//! channel out of linear memory at `out_l_ptr()` / `out_r_ptr()`.
 //!
-//! `Engine` ties the clock, a pattern and a voice together and renders audio.
-//! It's plain Rust, so the native renderer and tests use it directly. On
-//! `wasm32` the `extern "C"` functions below expose it to an AudioWorklet with
-//! no binding generator: the worklet calls `process(128)` and copies 128
-//! floats out of linear memory at `out_ptr()`.
-//!
-//! The worklet is single-threaded and owns the one engine instance, so a
+//! The worklet is single-threaded and owns the one engine instance, so the
 //! `static mut` behind these functions is sound in practice.
 
 #![cfg_attr(target_arch = "wasm32", no_std)]
 
-use pulsar_dsp::{Voice303, Voice303Params};
-use pulsar_seq::{Clock, NotePattern, NoteStep, MAX_STEPS};
+pub use pulsar_engine::{param, unit, Engine};
 
 pub const BLOCK: usize = 128;
-const BASE_NOTE: i32 = 36; // C2
-const GATE_FRACTION: f64 = 0.55;
-
-pub mod param {
-    pub const CUTOFF: u32 = 0;
-    pub const RESONANCE: u32 = 1;
-    pub const ENV_MOD: u32 = 2;
-    pub const DECAY: u32 = 3;
-    pub const ACCENT: u32 = 4;
-    pub const DRIVE: u32 = 5;
-    pub const VOLUME: u32 = 6;
-    pub const SQUARE: u32 = 7;
-    pub const TUNE: u32 = 8;
-    pub const TEMPO: u32 = 9;
-    pub const SWING: u32 = 10;
-}
-
-pub struct Engine {
-    clock: Clock,
-    voice: Voice303,
-    pattern: NotePattern,
-    /// Samples until the current note's gate closes; `u32::MAX` = held (slide).
-    gate_left: u32,
-    current_step: i32,
-}
-
-impl Engine {
-    pub const fn new() -> Self {
-        Self { clock: Clock::new(), voice: Voice303::new(), pattern: NotePattern::empty(), gate_left: 0, current_step: -1 }
-    }
-
-    pub fn prepare(&mut self, sample_rate: f32) {
-        self.clock.prepare(sample_rate);
-        self.voice.prepare(sample_rate);
-    }
-
-    pub fn set_param(&mut self, id: u32, v: f32) {
-        let mut p: Voice303Params = self.voice.params();
-        match id {
-            param::CUTOFF => p.cutoff = v,
-            param::RESONANCE => p.resonance = v,
-            param::ENV_MOD => p.env_mod = v,
-            param::DECAY => p.decay = v,
-            param::ACCENT => p.accent = v,
-            param::DRIVE => p.drive = v,
-            param::VOLUME => p.volume = v,
-            param::SQUARE => p.square = v >= 0.5,
-            param::TUNE => p.tune = v,
-            param::TEMPO => return self.clock.set_tempo(v),
-            param::SWING => return self.clock.set_swing(v),
-            _ => return,
-        }
-        self.voice.set_params(p);
-    }
-
-    pub fn set_step(&mut self, i: usize, step: NoteStep) {
-        if i < MAX_STEPS {
-            self.pattern.steps[i] = step;
-        }
-    }
-
-    pub fn set_length(&mut self, len: usize) {
-        self.pattern.len = len.clamp(1, MAX_STEPS);
-    }
-
-    pub fn start(&mut self) {
-        self.clock.start();
-    }
-
-    pub fn stop(&mut self) {
-        self.clock.stop();
-        self.voice.silence();
-        self.gate_left = 0;
-        self.current_step = -1;
-    }
-
-    pub fn current_step(&self) -> i32 {
-        self.current_step
-    }
-
-    fn on_step(&mut self, n: u64) {
-        let len = self.pattern.len.max(1);
-        let i = (n % len as u64) as usize;
-        self.current_step = i as i32;
-        let st = self.pattern.step(i);
-        if !st.gate {
-            return;
-        }
-        let prev = self.pattern.step((i + len - 1) % len);
-        let next = self.pattern.step(i + 1);
-        let slide_in = n > 0 && prev.gate && prev.slide;
-        self.voice.note_on(st.midi(BASE_NOTE), st.accent, slide_in);
-        self.gate_left = if st.slide && next.gate {
-            u32::MAX
-        } else {
-            (self.clock.step_samples() * GATE_FRACTION) as u32
-        };
-    }
-
-    /// Render `out.len()` samples.
-    pub fn process(&mut self, out: &mut [f32]) {
-        for o in out.iter_mut() {
-            if let Some(n) = self.clock.tick() {
-                self.on_step(n);
-            }
-            if self.gate_left != 0 && self.gate_left != u32::MAX {
-                self.gate_left -= 1;
-                if self.gate_left == 0 {
-                    self.voice.gate_off();
-                }
-            }
-            *o = self.voice.tick();
-        }
-    }
-}
-
-impl Default for Engine {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-// ---------------------------------------------------------------------------
-// WebAssembly exports
-// ---------------------------------------------------------------------------
 
 #[cfg(target_arch = "wasm32")]
 mod exports {
     use super::*;
     use core::ptr::addr_of_mut;
+    use pulsar_seq::NoteStep;
 
     static mut ENGINE: Engine = Engine::new();
-    static mut OUT: [f32; BLOCK] = [0.0; BLOCK];
+    static mut OUT_L: [f32; BLOCK] = [0.0; BLOCK];
+    static mut OUT_R: [f32; BLOCK] = [0.0; BLOCK];
 
     #[inline]
     fn engine() -> &'static mut Engine {
         // SAFETY: the AudioWorklet is single-threaded and owns the only instance.
         unsafe { &mut *addr_of_mut!(ENGINE) }
+    }
+
+    fn step(note: u32, octave: i32, accent: u32, slide: u32, gate: u32) -> NoteStep {
+        NoteStep { note: note.min(12) as u8, octave: octave.clamp(-1, 1) as i8, accent: accent != 0, slide: slide != 0, gate: gate != 0 }
     }
 
     #[no_mangle]
@@ -161,33 +38,67 @@ mod exports {
     }
 
     #[no_mangle]
-    pub extern "C" fn out_ptr() -> *const f32 {
-        addr_of_mut!(OUT) as *const f32
+    pub extern "C" fn out_l_ptr() -> *const f32 {
+        addr_of_mut!(OUT_L) as *const f32
+    }
+
+    #[no_mangle]
+    pub extern "C" fn out_r_ptr() -> *const f32 {
+        addr_of_mut!(OUT_R) as *const f32
     }
 
     #[no_mangle]
     pub extern "C" fn process(frames: u32) {
         let n = (frames as usize).min(BLOCK);
-        let out = unsafe { &mut *addr_of_mut!(OUT) };
-        engine().process(&mut out[..n]);
+        let (l, r) = unsafe { (&mut *addr_of_mut!(OUT_L), &mut *addr_of_mut!(OUT_R)) };
+        engine().process(&mut l[..n], &mut r[..n]);
     }
 
     #[no_mangle]
-    pub extern "C" fn set_param(id: u32, value: f32) {
-        engine().set_param(id, value);
+    pub extern "C" fn set_param(unit: u32, id: u32, value: f32) {
+        engine().set_param(unit, id, value);
     }
 
     #[no_mangle]
-    pub extern "C" fn set_step(i: u32, note: u32, octave: i32, accent: u32, slide: u32, gate: u32) {
-        engine().set_step(
-            i as usize,
-            NoteStep { note: note.min(12) as u8, octave: octave.clamp(-1, 1) as i8, accent: accent != 0, slide: slide != 0, gate: gate != 0 },
-        );
+    pub extern "C" fn set_drum_voice(unit: u32, voice: u32, level: f32, tune: f32, decay: f32) {
+        engine().set_drum_voice(unit, voice as usize, level, tune, decay);
     }
 
     #[no_mangle]
-    pub extern "C" fn set_length(len: u32) {
-        engine().set_length(len as usize);
+    pub extern "C" fn set_drum_step(unit: u32, row: u32, step: u32, on: u32) {
+        engine().set_drum_step(unit, row as usize, step as usize, on != 0);
+    }
+
+    #[no_mangle]
+    pub extern "C" fn drum_trigger(unit: u32, voice: u32, accent: u32) {
+        engine().drum_trigger(unit, voice as usize, accent != 0);
+    }
+
+    #[no_mangle]
+    pub extern "C" fn set_bass_step(i: u32, note: u32, octave: i32, accent: u32, slide: u32, gate: u32) {
+        engine().set_bass_step(i as usize, step(note, octave, accent, slide, gate));
+    }
+
+    #[no_mangle]
+    pub extern "C" fn bass_audition(note: u32, octave: i32, accent: u32) {
+        engine().bass_audition(step(note, octave, accent, 0, 1));
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    #[no_mangle]
+    pub extern "C" fn set_chord_step(i: u32, kind: u32, count: u32, n0: u32, n1: u32, n2: u32, n3: u32, n4: u32, n5: u32) {
+        let notes = [n0, n1, n2, n3, n4, n5].map(|n| n.min(127) as u8);
+        engine().set_chord_step(i as usize, Engine::chord_step_from(kind, notes, count));
+    }
+
+    #[no_mangle]
+    pub extern "C" fn chord_note_on(note: i32, velocity: f32) {
+        engine().chord_note_on(note, velocity);
+    }
+
+    #[no_mangle]
+    pub extern "C" fn chord_note_off(note: i32) {
+        engine().chord_note_off(note);
     }
 
     #[no_mangle]
@@ -202,7 +113,7 @@ mod exports {
 
     #[no_mangle]
     pub extern "C" fn current_step() -> i32 {
-        engine().current_step()
+        engine().current_step() as i32
     }
 
     #[panic_handler]

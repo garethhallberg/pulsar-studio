@@ -1,0 +1,10 @@
+[package]
+name = "pulsar-engine"
+description = "Pulsar Studio engine: the rack's units on one sample-accurate clock. no_std, no allocation."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+pulsar-dsp = { path = "../pulsar-dsp" }
+pulsar-seq = { path = "../pulsar-seq" }

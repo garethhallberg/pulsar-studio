@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the engine to web/engine.wasm.
+# Build the engine to web/studio/engine.wasm.
 #
 # On a normal machine, install the target once:
 #   rustup target add wasm32-unknown-unknown
@@ -13,5 +13,5 @@ if [[ "${BUILD_STD:-0}" == "1" ]]; then
   extra=(-Zbuild-std=core)
 fi
 cargo rustc -p pulsar-wasm --release --target wasm32-unknown-unknown --crate-type cdylib "${extra[@]}" -- -C target-feature=+simd128
-cp target/wasm32-unknown-unknown/release/pulsar_wasm.wasm web/engine.wasm
-ls -l web/engine.wasm
+cp target/wasm32-unknown-unknown/release/pulsar_wasm.wasm web/studio/engine.wasm
+ls -l web/studio/engine.wasm

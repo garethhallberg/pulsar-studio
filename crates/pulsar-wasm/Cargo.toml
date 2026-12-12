@@ -13,5 +13,5 @@ test = false
 doctest = false
 
 [dependencies]
-pulsar-dsp = { path = "../pulsar-dsp" }
+pulsar-engine = { path = "../pulsar-engine" }
 pulsar-seq = { path = "../pulsar-seq" }

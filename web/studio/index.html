@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pulsar Studio Rack</title>
+<meta name="claude:search" content="A browser studio rack of four synced analogue-style instruments on one clock: Pulsar-16, an 808-style drum machine; Vector-9, a 909-style drum machine; Squelch-03, a 303-style acid bass with slides and accents; and Nova-6, a Juno-style chord synth with sliders, chord sets, arpeggiator and stereo chorus. All sound comes from a Rust engine compiled to WebAssembly running on the audio thread. Each box can run its own pattern length so lines phase against each other. Dark rack with screwed rack ears and lime, cyan, amber and pink LEDs.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500;700&family=VT323&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="studio.css">
+</head>
+<body>
+<div class="wrap wide">
+  <h1>Pulsar Studio: four boxes, one clock</h1>
+  <p class="lede">An 808-style drum box, a 909-style drum box, a 303-style acid bass and a Juno-style chord synth, locked to one sample-accurate clock. Every sound now comes from the Rust engine running on the audio thread. Load a groove, press Start, tweak anything while it plays, and try odd pattern lengths to let boxes phase against each other.</p>
+  <div class="tr">
+    <div class="t">Master clock<small class="status"><i id="eng-light"></i><span id="eng-text">Loading engine…</span></small></div>
+    <div class="beat" id="beat"><i></i><i></i><i></i><i></i></div>
+    <div class="lcd"><span id="lcd">120</span> <small>BPM</small></div>
+    <div class="knobs" id="master"></div>
+    <button class="big" id="start" aria-pressed="false" disabled>Start</button>
+    <div class="songs" id="songs"><span>Rack grooves:</span></div>
+  </div>
+</div>
+
+<div class="wrap wide rack" id="rack"></div>
+
+<div class="wrap wide foot">
+  <section><h2>Pulsar-16</h2><p>808-style: soft analogue sounds built from oscillators and noise. Long booming kick, clap, cowbell, six-oscillator metallic hats.</p></section>
+  <section><h2>Vector-9</h2><p>909-style: harder and brighter. Punchy kick with a double pitch sweep, click and drive, crisp noisy snare, bright hats, crash and ride.</p></section>
+  <section><h2>Squelch-03</h2><p>303-style: one oscillator into a resonant four-pole filter. Accent (marked A) hits harder, and runs of accents climb higher as on the original; slide (the red bar into the next key) glides without retriggering. Tap a step, then a key to set its note.</p></section>
+  <section><h2>Nova-6</h2><p>Juno-style: six voices with saw, PWM pulse, sub and noise into a resonant filter with one ADSR, then high-pass and stereo chorus I, II or I+II. Place chords from a chord set; Hold sustains, Arp plays the chord note by note. Play live on A–K, Z/X for octave. Your patterns stay in this browser; the grooves are starting points written for this page.</p></section>
+</div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

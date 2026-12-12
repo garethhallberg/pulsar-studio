@@ -1,0 +1,98 @@
+// Shared UI pieces: knobs, faders, the unit shell with level, mute, length
+// and clear, and small helpers.
+
+export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+export const pct = (v) => Math.round(v * 100) + '%';
+export const NN = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B', 'C'];
+
+/** Drag-up/down rotary knob with arrow-key control. Calls save() after changes. */
+export function knob(host, label, get, set, fmt, min, max, save) {
+  const w = document.createElement('div');
+  w.className = 'kn';
+  w.innerHTML = `<div class="knob" role="slider" tabindex="0"></div><output></output><span></span>`;
+  const k = w.firstChild, o = w.children[1];
+  w.children[2].textContent = label;
+  k.setAttribute('aria-label', label);
+  k.setAttribute('aria-valuemin', min);
+  k.setAttribute('aria-valuemax', max);
+  const upd = () => {
+    const v = get();
+    k.style.setProperty('--a', (-135 + 270 * (v - min) / (max - min)) + 'deg');
+    o.textContent = fmt(v);
+    k.setAttribute('aria-valuenow', v);
+    k.setAttribute('aria-valuetext', fmt(v));
+  };
+  const put = (v) => { set(clamp(v, min, max)); upd(); save && save(); };
+  let y0 = 0, v0 = 0;
+  k.addEventListener('pointerdown', (e) => { k.setPointerCapture(e.pointerId); y0 = e.clientY; v0 = get(); });
+  k.addEventListener('pointermove', (e) => { if (k.hasPointerCapture(e.pointerId)) put(v0 + (y0 - e.clientY) / 160 * (max - min)); });
+  k.addEventListener('keydown', (e) => {
+    const s = (max - min) / 50;
+    if (e.key === 'ArrowUp' || e.key === 'ArrowRight') { put(get() + s); e.preventDefault(); }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') { put(get() - s); e.preventDefault(); }
+  });
+  host.appendChild(w);
+  upd();
+  return upd;
+}
+
+/** Vertical slider, Juno style: click or drag to set. */
+export function fader(host, label, get, set, fmt, save, min = 0, max = 1) {
+  const w = document.createElement('div');
+  w.className = 'fd';
+  w.innerHTML = `<output></output><div class="ft" role="slider" tabindex="0"><i></i></div><span></span>`;
+  const o = w.children[0], k = w.children[1];
+  w.children[2].textContent = label;
+  k.setAttribute('aria-label', label);
+  k.setAttribute('aria-valuemin', min);
+  k.setAttribute('aria-valuemax', max);
+  const upd = () => {
+    const v = get();
+    k.style.setProperty('--p', (v - min) / (max - min));
+    o.textContent = fmt(v);
+    k.setAttribute('aria-valuenow', v);
+    k.setAttribute('aria-valuetext', fmt(v));
+  };
+  const put = (v) => { set(clamp(v, min, max)); upd(); save && save(); };
+  const at = (e) => { const r = k.getBoundingClientRect(); put(min + (1 - (e.clientY - r.top - 8) / (r.height - 16)) * (max - min)); };
+  k.addEventListener('pointerdown', (e) => { k.setPointerCapture(e.pointerId); at(e); });
+  k.addEventListener('pointermove', (e) => { if (k.hasPointerCapture(e.pointerId)) at(e); });
+  k.addEventListener('keydown', (e) => {
+    const s = (max - min) / 50;
+    if (e.key === 'ArrowUp' || e.key === 'ArrowRight') { put(get() + s); e.preventDefault(); }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') { put(get() - s); e.preventDefault(); }
+  });
+  host.appendChild(w);
+  upd();
+  return upd;
+}
+
+/**
+ * The rack unit frame: ears, header with name, level knob, pattern length,
+ * mute and clear. `u` provides name, sub, vol, mute, len and onLevel/onMute/
+ * onLength/onClear hooks. Returns q(ref) to find parts of the body.
+ */
+export function shell(u, theme, save) {
+  const el = document.createElement('section');
+  el.className = 'unit ' + u.key;
+  el.setAttribute('aria-label', u.name);
+  Object.entries(theme).forEach(([k, v]) => el.style.setProperty('--' + k, v));
+  el.innerHTML = `<div class="ear"></div><div class="pn"><div class="hd"><div class="nm"><b></b><span></span></div>
+    <div class="knobs" data-r="vol"></div>
+    <div class="len" role="group" aria-label="Pattern length"><span>Length</span><button data-r="lenDown" aria-label="Shorter">−</button><output data-r="len"></output><button data-r="lenUp" aria-label="Longer">+</button></div>
+    <button class="sm" data-r="mute" aria-pressed="false">Mute</button><button class="sm" data-r="clr">Clear</button></div>
+    <div data-r="body"></div></div><div class="ear"></div>`;
+  el.querySelector('.nm b').textContent = u.name;
+  el.querySelector('.nm span').textContent = u.sub;
+  document.getElementById('rack').appendChild(el);
+  u.el = el;
+  const q = (r) => el.querySelector(`[data-r="${r}"]`);
+  knob(q('vol'), 'Level', () => u.vol, (v) => { u.vol = v; u.onLevel(); }, pct, 0, 1, save);
+  u.drawMute = () => { q('mute').setAttribute('aria-pressed', u.mute); el.classList.toggle('off', u.mute); };
+  u.drawLen = () => { q('len').textContent = u.len + ' steps'; };
+  q('mute').addEventListener('click', () => { u.mute = !u.mute; u.onMute(); u.drawMute(); save(); });
+  q('lenDown').addEventListener('click', () => { u.len = Math.max(1, u.len - 1); u.onLength(); u.drawLen(); save(); });
+  q('lenUp').addEventListener('click', () => { u.len = Math.min(16, u.len + 1); u.onLength(); u.drawLen(); save(); });
+  q('clr').addEventListener('click', () => { u.onClear(); save(); });
+  return q;
+}

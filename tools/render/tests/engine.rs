@@ -1,108 +1,237 @@
-//! Engine behaviour tests: run natively with `cargo test`.
+//! Engine behaviour tests, run natively with `cargo test`.
 
-use pulsar_render::load_pattern;
-use pulsar_wasm::{param, Engine};
+use pulsar_engine::{param, unit, Engine};
+use pulsar_render::{load_acid_house, load_bass, load_chords, load_drums, render};
 
-const SR: f32 = 48_000.0;
-const ACID: &str = "Ca C C^s D# - C C^a A#s G - Ca C D# Fs G^a -";
+const SR: u32 = 48_000;
 
-fn render(pattern: &str, seconds: f32, setup: impl Fn(&mut Engine)) -> Vec<f32> {
+fn engine() -> Engine {
     let mut e = Engine::new();
-    e.prepare(SR);
-    load_pattern(&mut e, pattern);
-    e.set_param(param::TEMPO, 124.0);
-    setup(&mut e);
-    e.start();
-    let mut buf = vec![0.0; (seconds * SR) as usize];
-    for c in buf.chunks_mut(128) {
-        e.process(c);
-    }
-    buf
+    e.prepare(SR as f32);
+    e.set_param(unit::GLOBAL, param::TEMPO, 124.0);
+    e
 }
 
 fn rms(x: &[f32]) -> f32 {
-    (x.iter().map(|v| v * v).sum::<f32>() / x.len() as f32).sqrt()
+    (x.iter().map(|v| v * v).sum::<f32>() / x.len().max(1) as f32).sqrt()
 }
 
-/// Crude brightness measure: RMS of the first difference relative to RMS.
+/// Crude brightness: RMS of the first difference relative to RMS.
 fn brightness(x: &[f32]) -> f32 {
     let d: Vec<f32> = x.windows(2).map(|w| w[1] - w[0]).collect();
     rms(&d) / rms(x).max(1e-9)
 }
 
-#[test]
-fn output_is_finite_and_bounded() {
-    let out = render(ACID, 8.0, |_| {});
-    assert!(out.iter().all(|v| v.is_finite()), "NaN or inf in output");
-    let peak = out.iter().fold(0.0f32, |m, v| m.max(v.abs()));
-    assert!(peak <= 1.5, "peak {peak}");
-    assert!(rms(&out) > 0.02, "too quiet: {}", rms(&out));
+fn step_samples() -> usize {
+    (SR as f32 * 60.0 / 124.0 / 4.0) as usize
 }
 
+fn mute_all_but(e: &mut Engine, keep: u32) {
+    for u in [unit::P16, unit::V9, unit::SQ, unit::NV] {
+        e.set_param(u, param::MUTE, if u == keep { 0.0 } else { 1.0 });
+    }
+}
+
+// ---- whole rack ------------------------------------------------------------
+
 #[test]
-fn extreme_settings_stay_stable() {
-    let out = render(ACID, 4.0, |e| {
-        for (id, v) in [(param::CUTOFF, 1.0), (param::RESONANCE, 1.0), (param::ENV_MOD, 1.0), (param::ACCENT, 1.0), (param::DRIVE, 1.0)] {
-            e.set_param(id, v);
-        }
-    });
-    assert!(out.iter().all(|v| v.is_finite()));
+fn full_groove_is_finite_bounded_and_audible() {
+    let mut e = engine();
+    load_acid_house(&mut e);
+    e.start();
+    let (l, r) = render(&mut e, 8.0, SR);
+    assert!(l.iter().chain(&r).all(|v| v.is_finite()));
+    assert!(l.iter().chain(&r).all(|v| v.abs() <= 1.0), "master soft clip should keep within ±1");
+    assert!(rms(&l) > 0.05, "too quiet: {}", rms(&l));
 }
 
 #[test]
 fn rendering_is_deterministic() {
-    assert_eq!(render(ACID, 2.0, |_| {}), render(ACID, 2.0, |_| {}));
+    let run = || {
+        let mut e = engine();
+        load_acid_house(&mut e);
+        e.start();
+        render(&mut e, 2.0, SR)
+    };
+    assert_eq!(run(), run());
 }
 
 #[test]
-fn cutoff_opens_the_sound() {
-    let dark = render(ACID, 4.0, |e| { e.set_param(param::CUTOFF, 0.1); e.set_param(param::ENV_MOD, 0.0) });
-    let bright = render(ACID, 4.0, |e| { e.set_param(param::CUTOFF, 0.8); e.set_param(param::ENV_MOD, 0.0) });
-    assert!(brightness(&bright) > brightness(&dark) * 2.0, "dark {} bright {}", brightness(&dark), brightness(&dark));
-}
-
-#[test]
-fn silent_before_start_and_after_stop() {
-    let mut e = Engine::new();
-    e.prepare(SR);
-    load_pattern(&mut e, ACID);
-    let mut buf = [0.0f32; 4800];
-    e.process(&mut buf);
-    assert!(buf.iter().all(|v| *v == 0.0));
+fn chord_synth_output_is_stereo() {
+    let mut e = engine();
+    load_acid_house(&mut e);
+    mute_all_but(&mut e, unit::NV);
     e.start();
-    for _ in 0..200 { e.process(&mut buf[..128]); }
+    let (l, r) = render(&mut e, 4.0, SR);
+    let diff: f32 = l.iter().zip(&r).map(|(a, b)| (a - b).abs()).sum();
+    assert!(rms(&l) > 0.01, "chord unit silent");
+    assert!(diff > 1.0, "chorus should make left and right differ");
+}
+
+#[test]
+fn mute_silences_a_unit() {
+    let mut e = engine();
+    load_acid_house(&mut e);
+    for u in [unit::P16, unit::V9, unit::SQ, unit::NV] {
+        e.set_param(u, param::MUTE, 1.0);
+    }
+    e.start();
+    let (l, _) = render(&mut e, 2.0, SR);
+    assert!(rms(&l[4800..]) < 1e-4, "{}", rms(&l[4800..]));
+}
+
+#[test]
+fn stop_silences_sustaining_units() {
+    let mut e = engine();
+    load_acid_house(&mut e);
+    e.start();
+    render(&mut e, 2.0, SR);
     e.stop();
-    for _ in 0..40 { e.process(&mut buf[..128]); } // let the release finish (~8 ms)
-    e.process(&mut buf);
-    assert!(rms(&buf) < 1e-3, "still sounding after stop: {}", rms(&buf));
+    // drums ring out on their own; bass and chords stop within their release
+    render(&mut e, 2.5, SR);
+    let (l, _) = render(&mut e, 0.5, SR);
+    assert!(rms(&l) < 1e-3, "still sounding after stop: {}", rms(&l));
+}
+
+// ---- drums -----------------------------------------------------------------
+
+#[test]
+fn every_drum_voice_sounds_and_decays() {
+    for u in [unit::P16, unit::V9] {
+        for v in 0..pulsar_dsp::KIT_VOICES {
+            let mut e = engine();
+            e.drum_trigger(u, v, false);
+            let (l, _) = render(&mut e, 4.0, SR);
+            let head = rms(&l[..4800]);
+            assert!(head > 0.005, "unit {u} voice {v} too quiet: {head}");
+            assert!(l.iter().all(|x| x.is_finite()));
+            assert!(rms(&l[l.len() - 4800..]) < 1e-4, "unit {u} voice {v} doesn't decay");
+        }
+    }
 }
 
 #[test]
-fn no_clicks_at_note_boundaries() {
-    // A saw has one big jump per cycle; anything far beyond that is a click.
-    let out = render(ACID, 8.0, |e| e.set_param(param::CUTOFF, 0.5));
-    let worst = out.windows(2).map(|w| (w[1] - w[0]).abs()).fold(0.0, f32::max);
-    assert!(worst < 0.9, "sample-to-sample jump {worst}");
+fn closed_hat_chokes_open_hat() {
+    let ring = |choke: bool| {
+        let mut e = engine();
+        e.set_drum_voice(unit::P16, 9, 0.7, 0.5, 1.0); // long open hat
+        e.drum_trigger(unit::P16, 9, false);
+        render(&mut e, 0.05, SR);
+        if choke {
+            e.set_drum_voice(unit::P16, 10, 0.0, 0.5, 0.0); // silent closed hat, choke only
+            e.drum_trigger(unit::P16, 10, false);
+        }
+        let (l, _) = render(&mut e, 0.2, SR);
+        rms(&l[4800..])
+    };
+    assert!(ring(true) < ring(false) * 0.05, "choke {} vs ring {}", ring(true), ring(false));
 }
 
 #[test]
-fn rests_are_silent() {
-    // One note then 15 rests: the second half of the bar should be near silent.
-    let out = render("C - - - - - - - - - - - - - - -", 1.9, |_| {});
-    let step = (SR * 60.0 / 124.0 / 4.0) as usize;
-    let tail = &out[step * 4..step * 15];
-    assert!(rms(tail) < 1e-3, "rest not silent: {}", rms(tail));
+fn accent_is_louder() {
+    let peak = |acc: bool| {
+        let mut e = engine();
+        e.drum_trigger(unit::V9, 1, acc);
+        let (l, _) = render(&mut e, 0.1, SR);
+        l.iter().fold(0.0f32, |m, v| m.max(v.abs()))
+    };
+    assert!(peak(true) > peak(false) * 1.2);
 }
 
 #[test]
-fn odd_length_pattern_repeats_every_seven_steps() {
-    let out = render("C - - D - - -", 4.0, |_| {});
-    let step = SR * 60.0 / 124.0 / 4.0;
-    let a = (step * 7.0) as usize;
-    let b = (step * 14.0) as usize;
-    let n = (step * 2.0) as usize;
-    // Same notes, though filter/accent state may differ slightly: compare energy.
-    let ra = rms(&out[a..a + n]);
-    let rb = rms(&out[b..b + n]);
-    assert!((ra - rb).abs() / ra < 0.05, "{ra} vs {rb}");
+fn drum_pattern_respects_its_own_length() {
+    let mut e = engine();
+    load_drums(&mut e, unit::P16, &[("RS", "x..")]);
+    e.set_param(unit::P16, param::LENGTH, 3.0);
+    e.start();
+    let (l, _) = render(&mut e, 2.0, SR);
+    let s = step_samples();
+    // hits on steps 0, 3, 6: loud near those, quiet on step 1
+    let at = |k: usize| rms(&l[k * s..k * s + 600]);
+    assert!(at(3) > 0.01 && at(6) > 0.01, "{} {}", at(3), at(6));
+    assert!(at(1) < at(3) * 0.1);
+}
+
+// ---- bass ------------------------------------------------------------------
+
+#[test]
+fn bass_cutoff_opens_the_sound() {
+    let b = |cut: f32| {
+        let mut e = engine();
+        load_bass(&mut e, "Ca C C^s D# - C C^a A#s G - Ca C D# Fs G^a -");
+        mute_all_but(&mut e, unit::SQ);
+        e.set_param(unit::SQ, param::SQ_CUTOFF, cut);
+        e.set_param(unit::SQ, param::SQ_ENV_MOD, 0.0);
+        e.start();
+        brightness(&render(&mut e, 3.0, SR).0)
+    };
+    assert!(b(0.8) > b(0.1) * 2.0);
+}
+
+#[test]
+fn bass_rests_are_silent() {
+    let mut e = engine();
+    load_bass(&mut e, "C - - - - - - - - - - - - - - -");
+    e.start();
+    let (l, _) = render(&mut e, 1.9, SR);
+    let s = step_samples();
+    assert!(rms(&l[s * 4..s * 15]) < 1e-3);
+}
+
+#[test]
+fn seven_step_bass_phases_against_sixteen_step_drums() {
+    let mut e = engine();
+    load_bass(&mut e, "C - - - - - -");
+    e.start();
+    let (l, _) = render(&mut e, 3.0, SR);
+    let s = step_samples();
+    for k in [0usize, 7, 14] {
+        assert!(rms(&l[k * s..k * s + s / 2]) > 0.02, "no note on step {k}");
+    }
+    assert!(rms(&l[3 * s..4 * s]) < 1e-3);
+}
+
+// ---- chords ----------------------------------------------------------------
+
+#[test]
+fn chord_holds_sustain_and_rests_release() {
+    let mut e = engine();
+    mute_all_but(&mut e, unit::NV);
+    let set: [&[u8]; 1] = [&[60, 64, 67]];
+    load_chords(&mut e, &set, "1 = = = - - - - - - - - - - - -");
+    e.set_param(unit::NV, param::NV_SUSTAIN, 1.0);
+    e.set_param(unit::NV, param::NV_RELEASE, 0.1);
+    e.start();
+    let (l, _) = render(&mut e, 1.9, SR);
+    let s = step_samples();
+    assert!(rms(&l[3 * s..4 * s]) > 0.01, "held chord should still sound on step 3");
+    assert!(rms(&l[8 * s..15 * s]) < 1e-3, "rest should be silent");
+}
+
+#[test]
+fn polyphony_is_six_voices_with_stealing() {
+    let mut e = engine();
+    for n in 60..70 {
+        e.chord_note_on(n, 0.8);
+    }
+    render(&mut e, 0.1, SR);
+    assert_eq!(e.nv.synth.active_voices(), 6);
+}
+
+#[test]
+fn arpeggio_plays_single_notes() {
+    let mut e = engine();
+    mute_all_but(&mut e, unit::NV);
+    let set: [&[u8]; 1] = [&[60, 64, 67]];
+    load_chords(&mut e, &set, "1 = = = = = = = = = = = = = = =");
+    e.set_param(unit::NV, param::ARP, 1.0);
+    e.start();
+    let s = step_samples();
+    let mut max_voices = 0;
+    for _ in 0..(s * 8 / 128) {
+        let (mut l, mut r) = ([0.0; 128], [0.0; 128]);
+        e.process(&mut l, &mut r);
+        max_voices = max_voices.max(e.nv.synth.held_voices());
+    }
+    assert_eq!(max_voices, 1, "arp should hold one note at a time");
 }
