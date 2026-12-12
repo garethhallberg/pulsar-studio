@@ -1,0 +1,17 @@
+[package]
+name = "pulsar-wasm"
+description = "Pulsar Studio engine for the browser: extern \"C\" exports for an AudioWorklet."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+# Built as a cdylib for wasm32 by `cargo rustc --crate-type cdylib` (see build-wasm.sh);
+# keeping it rlib-only here avoids output name collisions on native builds.
+crate-type = ["rlib"]
+test = false
+doctest = false
+
+[dependencies]
+pulsar-dsp = { path = "../pulsar-dsp" }
+pulsar-seq = { path = "../pulsar-seq" }

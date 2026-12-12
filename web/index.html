@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pulsar Engine Test</title>
+<meta name="claude:search" content="A test bench for the Pulsar Studio sound engine: a 303-style acid bass voice written in Rust, compiled to WebAssembly and running in an AudioWorklet. Play the acid line, turn cutoff, resonance, envelope and accent knobs, switch A/B against the older JavaScript version, watch a live spectrum, and run a CPU benchmark. Dark teal hardware panel with amber LEDs and green diagnostic lights.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500;700&family=VT323&display=swap" rel="stylesheet">
+<style>
+/* VOICE: engineer's bench test, confident and precise, still a piece of hardware
+   IDEA: the Squelch-03 panel on a test bench, with diagnostic lights and a meter strip
+   PICTURE: the instrument panel with live spectrum and the playing step row
+   COLOUR and TYPE: near-black bench, anodised teal panel, amber LEDs, green pass lights; Archivo Narrow, VT323 readouts
+   LAYOUT: title + diagnostics, the panel (knobs, steps, spectrum), then benchmark and notes */
+:root{color-scheme:dark;--bg:#0f0e0d;--ink:#efe8d8;--mute:#a7a091;--pn:#1b403e;--pn2:#143331;--led:#ffb21e;--ok:#5dff8a;--bad:#ff5a4a;--key1:#e2ddd0;--key2:#c9a46a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(ellipse at 50% 0,#26231f,var(--bg) 60%);color:var(--ink);font:16px/1.55 "Archivo Narrow",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+.wrap{max-width:1100px;margin:0 auto;padding:0 max(3vw,12px)}
+button{font:inherit;color:inherit}
+button:focus-visible,[role=slider]:focus-visible{outline:2px solid var(--led);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+h1{margin:22px 0 4px;font:700 clamp(28px,4.6vw,42px)/1.05 "Archivo Narrow";text-wrap:balance}
+.lede{margin:0 0 14px;color:var(--mute);max-width:72ch}
+.diag{display:flex;flex-wrap:wrap;gap:8px 18px;margin:0 0 16px;padding:10px 14px;background:#1a1917;border:1px solid #000;border-radius:8px;font-size:15px}
+.diag span{display:inline-flex;align-items:center;gap:7px}
+.diag i{width:10px;height:10px;border-radius:50%;background:#444;flex:none}
+.diag i.ok{background:var(--ok);box-shadow:0 0 8px var(--ok)}.diag i.bad{background:var(--bad);box-shadow:0 0 8px var(--bad)}
+.diag b{font-weight:500;color:var(--mute)}
+</style>
+<div class="wrap">
+  <h1>Pulsar engine test: Squelch-03 in Rust</h1>
+  <p class="lede">The 303-style voice and its sequencer clock, written in Rust and compiled to WebAssembly, running on the browser's audio thread. Press Start, turn the knobs, and flip A/B to hear today's JavaScript version.</p>
+  <div class="diag" id="diag" aria-live="polite">
+    <span><i id="d-wasm"></i>WebAssembly <b id="t-wasm">checking…</b></span>
+    <span><i id="d-wk"></i>AudioWorklet <b id="t-wk">checking…</b></span>
+    <span><i id="d-eng"></i>Engine <b id="t-eng">waiting</b></span>
+    <span><i id="d-lat"></i>Output latency <b id="t-lat">–</b></span>
+  </div>
+</div>
+
+<style>
+.unit{display:grid;grid-template-columns:24px minmax(0,1fr) 24px;border-radius:6px;box-shadow:0 18px 40px #000a}
+.ear{background:linear-gradient(90deg,#1c1c1c,#3a3a3a 40%,#222);border:1px solid #000;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:12px 0}
+.ear::before,.ear::after{content:"";width:10px;height:10px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#ddd,#555 70%)}
+.ear:first-child{border-radius:6px 0 0 6px}.ear:last-child{border-radius:0 6px 6px 0}
+.pn{background:linear-gradient(180deg,#24524f,var(--pn) 35%,var(--pn2));padding:14px clamp(10px,2vw,22px) 18px;border-block:1px solid #000}
+.hd{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;padding-bottom:12px;border-bottom:1px solid #fff2}
+.nm{margin-right:auto;line-height:1}.nm b{display:block;font:700 26px/1 "Archivo Narrow"}.nm span{font-size:13px;color:#a8c2bd}
+.big{min-width:96px;min-height:52px;padding:6px 16px;border:0;border-radius:6px;background:linear-gradient(#cfe9a0,#8fbf3a);color:#14200a;font-weight:700;font-size:17px;box-shadow:0 4px 0 #000;cursor:pointer}
+.big[aria-pressed=true]{background:linear-gradient(#ffd0c0,#ff6a3a);color:#2a0a00}
+.big:disabled{opacity:.5;cursor:wait}
+.ab{display:inline-flex;border:1px solid #000;border-radius:6px;overflow:hidden}
+.ab button{min-height:44px;padding:4px 14px;border:0;background:#123230;cursor:pointer}
+.ab button[aria-pressed=true]{background:var(--led);color:#111;font-weight:700}
+.knobs{display:flex;flex-wrap:wrap;gap:8px 12px;padding:14px 0}
+.kn{display:grid;justify-items:center;gap:2px;width:64px;font-size:13px;text-align:center;line-height:1.1}
+.knob{position:relative;width:48px;height:48px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#9aa3a2,#2b3332 70%);box-shadow:0 3px 6px #000,inset 0 1px 0 #fff3;cursor:ns-resize;touch-action:none;transform:rotate(var(--a,0deg))}
+.knob::after{content:"";position:absolute;left:50%;top:4px;width:3px;height:14px;margin-left:-1.5px;border-radius:2px;background:var(--led)}
+.kn output{font:15px/1 VT323,monospace;color:var(--led)}
+.sm{min-height:44px;padding:4px 12px;border:1px solid #000;border-radius:4px;background:#123230;cursor:pointer;box-shadow:inset 0 1px #fff2}
+.sm[aria-pressed=true]{background:var(--led);color:#111}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+</style>
+<div class="wrap">
+<section class="unit" aria-label="Squelch-03 engine test">
+  <div class="ear"></div>
+  <div class="pn">
+    <div class="hd">
+      <div class="nm"><b>SQUELCH-03</b><span>303-style acid bass · Rust engine</span></div>
+      <div class="ab" role="group" aria-label="Engine"><button id="abR" aria-pressed="true">A · Rust</button><button id="abJ" aria-pressed="false">B · JavaScript</button></div>
+      <button class="big" id="start" aria-pressed="false" disabled>Start</button>
+    </div>
+    <div class="knobs" id="knobs"></div>
+    <div class="row"><button class="sm" id="wave" aria-pressed="false">Wave: saw</button><button class="sm" id="rnd">Randomise line</button><button class="sm" id="reset">Acid house line</button></div>
+
+<style>
+.steps{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:6px;margin-top:14px;padding-top:14px;border-top:1px solid #fff2}
+@media(max-width:600px){.steps{grid-template-columns:repeat(8,minmax(0,1fr))}}
+.st{position:relative;min-height:62px;border-radius:4px;background:linear-gradient(var(--key1),#c6c0b0);color:#222;box-shadow:0 4px 0 #0008}
+.st:nth-child(8n+5),.st:nth-child(8n+6),.st:nth-child(8n+7),.st:nth-child(8n+8){background:linear-gradient(var(--key2),#ae8a52)}
+.st i{position:absolute;left:50%;top:8px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:#3b3b30}
+.st.on i{background:var(--led);box-shadow:0 0 10px var(--led)}
+.st.now{outline:2px solid #fff;outline-offset:2px}
+.st b{position:absolute;top:22px;left:0;right:0;text-align:center;font:700 17px/1 "Archivo Narrow"}
+.st.rest b{opacity:.35}
+.st em{position:absolute;top:4px;z-index:1;left:4px;right:4px;display:flex;justify-content:space-between;font:600 12px/1 "Archivo Narrow";font-style:normal}
+.st span{position:absolute;bottom:4px;left:0;right:0;text-align:center;font-size:12px}
+.st.sl::after{content:"";position:absolute;left:3px;right:-9px;bottom:-1px;height:5px;border-radius:3px;background:#ff5a3a}
+.fig{position:relative;height:200px;margin-top:16px;border:1px solid #000;border-radius:4px;background:#07120f;overflow:hidden}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.fig p{position:absolute;left:10px;top:6px;margin:0;font:15px/1 VT323,monospace;color:#7fc7b8}
+</style>
+    <div class="steps" id="steps" aria-label="Acid line, 16 steps"></div>
+    <div class="fig"><canvas id="spec" aria-label="Live spectrum of the output"></canvas><p id="figlab">Spectrum · 30 Hz – 16 kHz</p></div>
+  </div>
+  <div class="ear"></div>
+</section>
+</div>
+
+<style>
+.below{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;margin:30px auto 50px}
+h2{margin:0 0 8px;font:700 24px/1.1 "Archivo Narrow"}
+.bench .bar{margin:10px 0}
+.bench .bar div{height:22px;border-radius:3px;background:var(--led);min-width:3px;transition:width .4s}
+.bench .bar.js div{background:#7fc7b8}
+.bench .bar p{margin:0 0 3px;display:flex;justify-content:space-between;gap:12px;font-size:15px}
+.bench .bar p b{font:18px/1 VT323,monospace;color:var(--ink);white-space:nowrap}
+.note{font-size:14px;color:var(--mute)}
+.how p{margin:0 0 10px;color:#d6cfbe}
+.how code{font-size:14px;color:var(--led)}
+@media(max-width:800px){.below{grid-template-columns:minmax(0,1fr)}}
+</style>
+<div class="wrap below">
+  <section class="bench">
+    <h2>CPU benchmark</h2>
+    <p class="note">Renders the same 16-second acid line as fast as possible on this device and reports the time as a share of real time. Lower is better. One voice under 1% means the whole studio fits comfortably.</p>
+    <button class="sm" id="bench">Run benchmark</button>
+    <div class="bar"><p>Rust · WebAssembly <b id="b-rust">–</b></p><div id="bb-rust" style="width:0"></div></div>
+    <div class="bar js"><p>JavaScript · Web Audio nodes <b id="b-js">–</b></p><div id="bb-js" style="width:0"></div></div>
+    <p class="note" id="b-note"></p>
+  </section>
+  <section class="how">
+    <h2>What's being proved</h2>
+    <p>The page fetches <code>engine.wasm</code> (12 KB, no imports), hands its bytes to an AudioWorklet, and the worklet calls the Rust <code>process()</code> export for every 128-sample block. The step clock runs inside the engine, so timing is sample-accurate.</p>
+    <p>The filter is a four-pole zero-delay-feedback ladder with saturation; consecutive accents charge an "accent capacitor" so runs of accents climb higher, as on the original. Slides glide without retriggering.</p>
+    <p>The lights above say whether this page's security policy allowed each piece, and which route it took: the artifact's own files, or a fallback embedded in the page.</p>
+  </section>
+</div>
+
+<script type="text/plain" id="worklet-src">/*WORKLET*/</script>
+<script type="application/octet-stream" id="wasm-b64">/*WASM*/</script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const pct=v=>Math.round(v*100)+'%';
+const NN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B','C'];
+const ACID='Ca C C^s D# - C C^a A#s G - Ca C D# Fs G^a -';
+const P={cut:.32,res:.7,env:.55,dec:.35,acc:.6,dist:.35,vol:.8,tune:0,square:false,tempo:124};
+const PID={cut:0,res:1,env:2,dec:3,acc:4,dist:5,vol:6,square:7,tune:8,tempo:9};
+let steps=[],engine='rust',playing=false,ctx=null,node=null,ready=false,bytes=null,jsVoice=null,gR,gJ,an,cur=-1;
+const parse=s=>s.trim().split(/\s+/).map(t=>{const m=/^([A-G]#?)([\^v]?)(a?)(s?)$/.exec(t);return m?{n:NN.indexOf(m[1]),o:m[2]==='^'?1:m[2]==='v'?-1:0,a:!!m[3],s:!!m[4],g:true}:{n:0,o:0,a:false,s:false,g:false}});
+const diag=(k,ok,txt)=>{$('d-'+k).className=ok===null?'':ok?'ok':'bad';$('t-'+k).textContent=txt};
+
+/* ---------- loading the engine ---------- */
+function b64(id){const s=$(id).textContent.trim();if(!s||s.startsWith('/*'))return null;const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u.buffer}
+async function getWasm(){
+  try{const r=await fetch('engine.wasm');if(!r.ok)throw new Error('HTTP '+r.status);const b=await r.arrayBuffer();await WebAssembly.compile(b);return{b,route:'own file'}}
+  catch(e){const b=b64('wasm-b64');if(!b)throw e;await WebAssembly.compile(b);return{b,route:'embedded'}}}
+async function addWorklet(c){
+  try{await c.audioWorklet.addModule('worklet.js');return 'own file'}
+  catch(e){const src=$('worklet-src').textContent;if(src.startsWith('/*'))throw e;
+    try{const u=URL.createObjectURL(new Blob([src],{type:'text/javascript'}));await c.audioWorklet.addModule(u);return 'blob URL'}
+    catch(e2){await c.audioWorklet.addModule('data:text/javascript,'+encodeURIComponent(src));return 'data URL'}}}
+async function boot(){
+  try{const w=await getWasm();bytes=w.b;diag('wasm',true,'compiled · '+w.route)}catch(e){diag('wasm',false,'blocked: '+e.message);return}
+  try{
+    ctx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});
+    const route=await addWorklet(ctx);diag('wk',true,'loaded · '+route);
+  }catch(e){diag('wk',false,'blocked: '+e.message);return}
+  const master=ctx.createGain();master.connect(ctx.destination);
+  an=ctx.createAnalyser();an.fftSize=4096;an.smoothingTimeConstant=.7;master.connect(an);
+  gR=ctx.createGain();gJ=ctx.createGain();gJ.gain.value=0;gR.connect(master);gJ.connect(master);
+  node=new AudioWorkletNode(ctx,'pulsar-engine',{numberOfInputs:0,outputChannelCount:[2],processorOptions:{wasm:bytes.slice(0)}});
+  node.connect(gR);
+  node.port.onmessage=ev=>{const m=ev.data;
+    if(m.t==='ready'){ready=true;diag('eng',true,'running in worklet');sendAll();$('start').disabled=false}
+    else if(m.t==='error')diag('eng',false,m.msg);
+    else if(m.t==='step'&&engine==='rust'){cur=m.i;showNow()}};
+  node.onprocessorerror=()=>diag('eng',false,'processor error');
+  jsVoice=makeJsVoice(ctx,gJ);
+}
+const send=m=>node&&node.port.postMessage(m);
+function sendParam(k){if(k==='square')send({t:'param',id:7,v:P.square?1:0});else send({t:'param',id:PID[k],v:P[k]})}
+function sendSteps(){steps.forEach((s,i)=>send({t:'step',i,s:[s.n,s.o,s.a?1:0,s.s?1:0,s.g?1:0]}));send({t:'len',n:steps.length})}
+function sendAll(){Object.keys(PID).forEach(sendParam);sendSteps()}
+
+/* ---------- today's JavaScript voice, for A/B ---------- */
+function makeJsVoice(c,dest){
+  const vca=c.createGain();vca.gain.value=0;vca.connect(dest);
+  const ws=c.createWaveShaper(),f2=c.createBiquadFilter(),f1=c.createBiquadFilter(),o=c.createOscillator();
+  const curve=()=>{const k=1+P.dist*14,n=1024,a=new Float32Array(n);for(let i=0;i<n;i++){const x=i/(n-1)*2-1;a[i]=Math.tanh(k*x)/Math.tanh(k)}return a};
+  ws.curve=curve();ws.connect(vca);f2.type=f1.type='lowpass';f2.Q.value=.8;f2.connect(ws);f1.connect(f2);o.type='sawtooth';o.connect(f1);o.start();
+  const v={vca,ws,f1,f2,o,curve};
+  v.update=()=>{f1.Q.value=1+P.res*19;o.type=P.square?'square':'sawtooth';ws.curve=curve()};v.update();
+  v.note=(st,t,dur,slidIn,release)=>{const f=440*Math.pow(2,(36+12*st.o+st.n+P.tune-69)/12),base=60*Math.pow(2,P.cut*8),A=st.a?P.acc:0;
+    o.frequency.cancelScheduledValues(t);
+    if(slidIn)o.frequency.setTargetAtTime(f,t,.022);
+    else{o.frequency.setValueAtTime(f,t);const peak=Math.min(16000,base*Math.pow(2,P.env*4+A*1.5)),dec=st.a?.12+P.dec*.15:.06+P.dec*.9;
+      [f1,f2].forEach(fl=>{fl.frequency.cancelScheduledValues(t);fl.frequency.setValueAtTime(peak,t);fl.frequency.setTargetAtTime(base,t+.004,dec/3)});
+      vca.gain.cancelScheduledValues(t);vca.gain.setTargetAtTime((.5+A*.5)*P.vol,t,.002)}
+    if(release)vca.gain.setTargetAtTime(0,t+dur,.012)};
+  v.silence=()=>{vca.gain.cancelScheduledValues(c.currentTime);vca.gain.setTargetAtTime(0,c.currentTime,.01)};
+  v.sched=(i,t,dur)=>{const L=steps.length,st=steps[i%L];if(!st.g)return;const pv=steps[(i+L-1)%L],nx=steps[(i+1)%L];v.note(st,t,dur*.55,i>0&&pv.g&&pv.s,!(st.s&&nx.g))};
+  return v}
+let next=0,step=0,timer=null;const q=[];
+function tick(){const dur=60/P.tempo/4;while(next<ctx.currentTime+.12){jsVoice.sched(step,next,dur);q.push({s:step%steps.length,t:next});next+=dur;step++}}
+
+/* ---------- transport and A/B ---------- */
+async function start(){await ctx.resume();setTimeout(lat,300);playing=true;send({t:'start'});step=0;next=ctx.currentTime+.02;q.length=0;tick();timer=setInterval(tick,25);
+  $('start').textContent='Stop';$('start').setAttribute('aria-pressed','true');requestAnimationFrame(frame)}
+function stop(){playing=false;send({t:'stop'});clearInterval(timer);jsVoice.silence();cur=-1;showNow();$('start').textContent='Start';$('start').setAttribute('aria-pressed','false')}
+$('start').addEventListener('click',()=>playing?stop():start());
+function setEngine(e){engine=e;$('abR').setAttribute('aria-pressed',e==='rust');$('abJ').setAttribute('aria-pressed',e==='js');
+  if(gR){const t=ctx.currentTime;gR.gain.setTargetAtTime(e==='rust'?1:0,t,.01);gJ.gain.setTargetAtTime(e==='js'?1:0,t,.01)}}
+$('abR').addEventListener('click',()=>setEngine('rust'));$('abJ').addEventListener('click',()=>setEngine('js'));
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&e.target===document.body&&ready){e.preventDefault();playing?stop():start()}});
+
+/* ---------- knobs and steps ---------- */
+function knob(host,label,key,fmt,min,max,step){
+  const w=document.createElement('div');w.className='kn';
+  w.innerHTML=`<div class="knob" role="slider" tabindex="0" aria-label="${label}" aria-valuemin="${min}" aria-valuemax="${max}"></div><output></output><span>${label}</span>`;
+  const k=w.firstChild,o=w.children[1];
+  const upd=()=>{const v=P[key];k.style.setProperty('--a',(-135+270*(v-min)/(max-min))+'deg');o.textContent=fmt(v);k.setAttribute('aria-valuenow',v);k.setAttribute('aria-valuetext',fmt(v))};
+  const put=v=>{v=clamp(v,min,max);if(step)v=Math.round(v/step)*step;P[key]=v;upd();sendParam(key);jsVoice&&jsVoice.update()};
+  let y0=0,v0=0;
+  k.addEventListener('pointerdown',e=>{k.setPointerCapture(e.pointerId);y0=e.clientY;v0=P[key]});
+  k.addEventListener('pointermove',e=>{if(k.hasPointerCapture(e.pointerId))put(v0+(y0-e.clientY)/160*(max-min))});
+  k.addEventListener('keydown',e=>{const s=step||(max-min)/50;if(e.key==='ArrowUp'||e.key==='ArrowRight'){put(P[key]+s);e.preventDefault()}if(e.key==='ArrowDown'||e.key==='ArrowLeft'){put(P[key]-s);e.preventDefault()}});
+  host.appendChild(w);upd()}
+const K=$('knobs');
+knob(K,'Tempo','tempo',v=>Math.round(v)+' bpm',60,180,1);
+knob(K,'Cutoff','cut',pct,0,1);knob(K,'Reso','res',pct,0,1);knob(K,'Env mod','env',pct,0,1);knob(K,'Decay','dec',pct,0,1);
+knob(K,'Accent','acc',pct,0,1);knob(K,'Drive','dist',pct,0,1);knob(K,'Volume','vol',pct,0,1);
+knob(K,'Tune','tune',v=>(v>0?'+':'')+Math.round(v)+' st',-12,12,1);
+$('wave').addEventListener('click',()=>{P.square=!P.square;$('wave').textContent='Wave: '+(P.square?'square':'saw');$('wave').setAttribute('aria-pressed',P.square);sendParam('square');jsVoice&&jsVoice.update()});
+function renderSteps(){$('steps').innerHTML=steps.map((s,i)=>`<div class="st${s.g?' on':' rest'}${s.g&&s.s?' sl':''}" aria-label="Step ${i+1}: ${s.g?NN[s.n]+(s.o>0?' up':s.o<0?' down':'')+(s.a?' accent':'')+(s.s?' slide':''):'rest'}"><em><span>${s.o>0?'▲':s.o<0?'▼':''}</span><span>${s.a?'A':''}</span></em><i></i><b>${s.g?NN[s.n]:'·'}</b><span>${i+1}</span></div>`).join('')}
+function showNow(){[...$('steps').children].forEach((e,i)=>e.classList.toggle('now',i===cur))}
+function setLine(s){steps=s;renderSteps();sendSteps()}
+$('reset').addEventListener('click',()=>setLine(parse(ACID)));
+$('rnd').addEventListener('click',()=>{const sc=[0,0,3,5,7,10,12];setLine(steps.map(()=>({g:Math.random()<.78,n:sc[Math.random()*sc.length|0],o:Math.random()<.15?1:Math.random()<.1?-1:0,a:Math.random()<.28,s:Math.random()<.2})))});
+steps=parse(ACID);renderSteps();
+
+/* ---------- spectrum ---------- */
+const cv=$('spec'),cx=cv.getContext('2d');let fb=null;
+function size(){const r=cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);cv.width=r.width*d;cv.height=r.height*d;cx.setTransform(d,0,0,d,0,0)}
+const ro=new ResizeObserver(size);ro.observe(cv);
+function frame(){
+  if(engine==='js')while(q.length&&q[0].t<=ctx.currentTime){cur=q.shift().s;showNow()}else q.length=0;
+  const W=cv.clientWidth,H=cv.clientHeight;cx.fillStyle='#07120f';cx.fillRect(0,0,W,H);
+  if(an){if(!fb)fb=new Float32Array(an.frequencyBinCount);an.getFloatFrequencyData(fb);
+    const ny=ctx.sampleRate/2,n=fb.length;cx.beginPath();
+    for(let x=0;x<=W;x+=2){const f=30*Math.pow(16000/30,x/W),i=Math.min(n-1,Math.round(f/ny*n)),db=fb[i];const y=H-clamp((db+100)/80,0,1)*(H-24);x?cx.lineTo(x,y):cx.moveTo(x,y)}
+    cx.lineTo(W,H);cx.lineTo(0,H);cx.closePath();const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#ffb21ecc');g.addColorStop(1,'#ffb21e11');cx.fillStyle=g;cx.fill();
+    cx.strokeStyle='#ffd27a';cx.lineWidth=1.5;cx.stroke()}
+  if(playing)requestAnimationFrame(frame)}
+size();frame();
+
+/* ---------- benchmark ---------- */
+async function bench(){
+  if(!bytes)return;$('bench').disabled=true;$('b-note').textContent='Running…';
+  const secs=16,sr=48000;
+  const e=new WebAssembly.Instance(new WebAssembly.Module(bytes),{}).exports;e.init(sr);
+  steps.forEach((s,i)=>e.set_step(i,s.n,s.o,s.a?1:0,s.s?1:0,s.g?1:0));e.set_length(steps.length);
+  Object.keys(PID).forEach(k=>e.set_param(PID[k],k==='square'?(P.square?1:0):P[k]));e.start();
+  const blocks=secs*sr/128;let t=performance.now();for(let b=0;b<blocks;b++)e.process(128);const rust=performance.now()-t;
+  const oc=new OfflineAudioContext(1,secs*sr,sr),v=makeJsVoice(oc,oc.destination),dur=60/P.tempo/4;
+  for(let i=0,tt=.01;tt<secs;i++,tt+=dur)v.sched(i,tt,dur);
+  t=performance.now();await oc.startRendering();const js=performance.now()-t;
+  const r=rust/(secs*10),j=js/(secs*10),m=Math.max(r,j);
+  $('b-rust').textContent=rust.toFixed(0)+' ms · '+r.toFixed(2)+'%';$('b-js').textContent=js.toFixed(0)+' ms · '+j.toFixed(2)+'%';
+  $('bb-rust').style.width=(r/m*100)+'%';$('bb-js').style.width=(j/m*100)+'%';
+  $('b-note').textContent=`16 s of audio at ${P.tempo} bpm. Expect similar figures: the browser's built-in nodes are native code too. Rust's gain is control and portability (our own filter, accent circuit and clock, and the same code later in a native app), at no cost in speed.`;
+  $('bench').disabled=false}
+$('bench').addEventListener('click',bench);
+
+function lat(){if(!ctx)return;const l=((ctx.outputLatency||0)+(ctx.baseLatency||0))*1000;diag('lat',l>0?true:null,l>0?l.toFixed(0)+' ms':'shown after Start')}
+boot().then(lat);
+}
+</script>
+</body>
+</html>

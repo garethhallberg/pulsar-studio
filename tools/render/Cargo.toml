@@ -1,0 +1,11 @@
+[package]
+name = "pulsar-render"
+description = "Offline renderer: plays the engine to a WAV file. Used for listening tests and golden files."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+pulsar-wasm = { path = "../../crates/pulsar-wasm" }
+pulsar-seq = { path = "../../crates/pulsar-seq" }

@@ -1,0 +1,9 @@
+[package]
+name = "pulsar-dsp"
+description = "Pulsar Studio sound engines: oscillators, filters, envelopes, voices. no_std, no allocation."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+libm = "0.2"
