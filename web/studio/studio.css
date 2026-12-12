@@ -129,3 +129,49 @@ h1{margin:20px 0 4px;font:700 clamp(30px,5vw,46px)/1.05 "Archivo Narrow";text-wr
 .len span{padding:0 4px 0 8px;font-size:12px;color:var(--sub)}
 .st.off{opacity:.28;pointer-events:none}
 .mx .c.off{opacity:.25;pointer-events:none}
+
+/* View tabs */
+.tabs{display:flex;gap:4px;width:100%;border-top:1px solid #fff1;padding-top:10px}
+.tabs button{min-height:40px;padding:4px 18px;border:1px solid #555;border-radius:6px 6px 0 0;background:#222;cursor:pointer;font-weight:700}
+.tabs button[aria-selected=true]{background:#efe6cf;color:#1b1a19;border-color:#efe6cf}
+[hidden]{display:none!important}
+
+/* Mixer */
+.mixer{margin-bottom:30px}
+.mixwrap{display:flex;gap:10px;align-items:stretch;overflow-x:auto;padding:14px;background:linear-gradient(#2c2b2a,#1b1a19);border:1px solid #000;border-radius:8px;box-shadow:0 18px 40px #000a}
+.strips{display:flex;gap:10px;flex:1}
+.strip,.masterstrip{flex:1;min-width:150px;display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 6px 12px;border-radius:6px;background:linear-gradient(#3a3a3d,#242426);border:1px solid #000;border-top:4px solid var(--led,#efe6cf)}
+.masterstrip{flex:0 0 150px;border-top-color:#efe6cf}
+.strip h3,.masterstrip h3{margin:0;font:700 16px/1 "Archivo Narrow";letter-spacing:.04em;color:#efe6cf}
+.strip .kn{width:54px}.strip .knob{width:38px;height:38px}
+.eqk,.sendk{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 4px}
+.eqk{padding-bottom:6px;border-bottom:1px solid #fff1}
+.fadebay{display:flex;align-items:flex-end;gap:10px;margin-top:auto}
+.strip .ft,.masterstrip .ft{height:190px;width:30px}
+.meter{display:flex;gap:3px;height:190px;padding:2px;margin-bottom:26px;background:#0b0b0b;border:1px solid #000;border-radius:3px}
+.meter i{width:7px;align-self:flex-end;height:0;background:linear-gradient(to top,#5dff8a 0%,#5dff8a 70%,#ffd23a 85%,#ff4a3a 100%);background-size:100% 190px;background-position:bottom;border-radius:1px}
+.meter.clip{box-shadow:0 0 0 2px #ff4a3a}
+.ms{display:flex;gap:6px}.ms .sm{min-width:44px;font-weight:700}
+.ms [data-k=mute][aria-pressed=true]{background:#ff6a3a;color:#111}.ms [data-k=solo][aria-pressed=true]{background:#ffd23a;color:#111}
+.strip.muted .fadebay{opacity:.45}
+
+/* Pedalboard */
+.board{display:flex;flex-wrap:wrap;gap:6px 34px;margin-top:16px;padding:14px 16px 18px;border-radius:8px;background:repeating-linear-gradient(90deg,#1d1c1b 0 6px,#232220 6px 12px);border:1px solid #000}
+.board .lab{color:#a49d8c;font-size:13px;margin:4px 0 8px}
+.pedals{display:flex;flex-wrap:wrap;gap:14px;margin-bottom:8px}
+.pedal{position:relative;width:250px;padding:12px 12px 14px;border-radius:10px;background:linear-gradient(170deg,color-mix(in srgb,var(--pc) 85%,#fff 15%),var(--pc) 40%,color-mix(in srgb,var(--pc) 70%,#000 30%));box-shadow:0 10px 18px #000a,inset 0 1px 0 #fff4;color:#fff;display:grid;gap:8px}
+.pedal::before,.pedal::after{content:"";position:absolute;top:8px;width:8px;height:8px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#eee,#666 70%)}
+.pedal::before{left:8px}.pedal::after{right:8px}
+.pedal .pk{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 4px;padding:6px 4px;background:#0003;border-radius:6px}
+.pedal .kn{width:48px;color:#fff}.pedal .knob{width:34px;height:34px;--k1:#e8e8e8;--k2:#777;--kp:#111}
+.pedal .kn output{color:#fff}
+.plabel{text-align:center;line-height:1.05}.plabel b{display:block;font:700 22px/1 "Archivo Narrow";letter-spacing:.08em}.plabel span{font-size:12px;opacity:.85}
+.pled{display:flex;align-items:center;justify-content:center;gap:10px;min-height:14px}
+.pled i{width:10px;height:10px;border-radius:50%;background:#ff3a2a;box-shadow:0 0 10px #ff3a2a}
+.pedal.bypassed .pled i{background:#4a1612;box-shadow:none}
+.gr{display:block;width:90px;height:8px;background:#0006;border-radius:4px;overflow:hidden}.gr b{display:block;height:100%;width:0;background:#ffd23a;margin-left:auto}
+.fsw{justify-self:center;width:64px;height:64px;border-radius:50%;border:3px solid #222;background:radial-gradient(circle at 40% 35%,#f4f4f4,#9a9a9a 60%,#5a5a5a);box-shadow:0 4px 0 #111,0 6px 10px #0008;cursor:pointer}
+.fsw:active{transform:translateY(3px);box-shadow:0 1px 0 #111}
+.fsw:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.pedal.bypassed{filter:saturate(.6) brightness(.85)}
+@media(max-width:600px){.pedal{width:100%}}

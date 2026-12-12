@@ -1,0 +1,187 @@
+// The Mixer view: a channel strip per unit, the master section, and the
+// pedalboard (two send pedals and two master pedals), with live meters.
+// Fader and mute are the same values as each unit's Level knob and Mute
+// button in the Rack view.
+
+import { UNIT, P, MIX, FX } from './engine.js';
+import { knob, fader, pct, clamp } from './ui.js';
+
+const ECHO_TIMES = [[1, '1/16'], [2, '1/8'], [3, '3/16'], [4, '1/4'], [6, '3/8'], [8, '1/2']];
+
+const defaults = () => ({
+  strips: {
+    p16: { pan: 0.5, eq: [0.5, 0.5, 0.5], echo: 0, hall: 0.1, solo: false },
+    v9: { pan: 0.5, eq: [0.5, 0.5, 0.5], echo: 0, hall: 0.08, solo: false },
+    sq: { pan: 0.5, eq: [0.5, 0.5, 0.5], echo: 0.2, hall: 0, solo: false },
+    nv: { pan: 0.5, eq: [0.5, 0.5, 0.5], echo: 0.15, hall: 0.35, solo: false },
+  },
+  echo: { on: true, time: 2, feedback: 0.45, tone: 0.5, wow: 0.3, ret: 0.6 },
+  hall: { on: true, size: 0.6, damp: 0.5, ret: 0.5 },
+  glue: { on: true, squash: 0.35, release: 0.4 },
+  wall: { on: true, ceiling: -0.3 },
+});
+
+export function createMixer(engine, units, master, save) {
+  const st = defaults();
+  const host = document.getElementById('mixer');
+  const byKey = Object.fromEntries(units.map((u) => [u.key, u]));
+  const g = (id, v) => engine.param(UNIT.global, id, v);
+  const s = (key, id, v) => engine.param(UNIT[key], id, v);
+
+  // ---- engine sync ----
+  const pushStrip = (key) => {
+    const x = st.strips[key];
+    s(key, MIX.pan, x.pan);
+    x.eq.forEach((v, i) => s(key, MIX.eqLow + i, v));
+    s(key, MIX.sendEcho, x.echo);
+    s(key, MIX.sendHall, x.hall);
+    s(key, MIX.solo, x.solo ? 1 : 0);
+  };
+  const pushFx = () => {
+    const { echo, hall, glue, wall } = st;
+    g(FX.echoOn, echo.on ? 1 : 0); g(FX.echoSteps, ECHO_TIMES[echo.time][0]); g(FX.echoFeedback, echo.feedback);
+    g(FX.echoTone, echo.tone); g(FX.echoWow, echo.wow); g(FX.echoReturn, echo.ret);
+    g(FX.hallOn, hall.on ? 1 : 0); g(FX.hallSize, hall.size); g(FX.hallDamp, hall.damp); g(FX.hallReturn, hall.ret);
+    g(FX.glueOn, glue.on ? 1 : 0); g(FX.glueSquash, glue.squash); g(FX.glueRelease, glue.release);
+    g(FX.wallOn, wall.on ? 1 : 0); g(FX.wallCeiling, wall.ceiling);
+  };
+  const push = () => { units.forEach((u) => pushStrip(u.key)); pushFx(); };
+
+  // ---- panel ----
+  const meters = {};
+  const meterEl = (id) => { const m = document.createElement('div'); m.className = 'meter'; m.innerHTML = '<i></i><i></i>'; meters[id] = m; return m; };
+
+  function strip(u) {
+    const x = st.strips[u.key];
+    const el = document.createElement('section');
+    el.className = 'strip ' + u.key;
+    el.setAttribute('aria-label', u.name + ' channel');
+    el.style.setProperty('--led', getComputedStyle(u.el).getPropertyValue('--led'));
+    el.innerHTML = `<h3></h3><div class="eqk"></div><div class="sendk"></div><div class="pank"></div>
+      <div class="fadebay"></div><div class="ms"><button class="sm" data-k="mute">M</button><button class="sm" data-k="solo">S</button></div>`;
+    el.querySelector('h3').textContent = u.name;
+    const eq = el.querySelector('.eqk'), sends = el.querySelector('.sendk'), pan = el.querySelector('.pank');
+    const dbf = (v) => { const d = Math.round((v - 0.5) * 24); return (d > 0 ? '+' : '') + d + ' dB'; };
+    ['High', 'Mid', 'Low'].forEach((n, j) => { const i = 2 - j; knob(eq, n, () => x.eq[i], (v) => { x.eq[i] = v; s(u.key, MIX.eqLow + i, v); }, dbf, 0, 1, save); });
+    knob(sends, 'Echo', () => x.echo, (v) => { x.echo = v; s(u.key, MIX.sendEcho, v); }, pct, 0, 1, save);
+    knob(sends, 'Hall', () => x.hall, (v) => { x.hall = v; s(u.key, MIX.sendHall, v); }, pct, 0, 1, save);
+    knob(pan, 'Pan', () => x.pan, (v) => { x.pan = v; s(u.key, MIX.pan, v); },
+      (v) => { const p = Math.round((v - 0.5) * 200); return p === 0 ? 'C' : (p < 0 ? 'L' + -p : 'R' + p); }, 0, 1, save);
+    const bay = el.querySelector('.fadebay');
+    u.updFader = fader(bay, 'Level', () => u.vol, (v) => { u.vol = v; u.onLevel(); u.updVol && u.updVol(); }, pct, save);
+    bay.appendChild(meterEl(u.key));
+    const ms = el.querySelector('.ms');
+    const draw = () => {
+      ms.querySelector('[data-k=mute]').setAttribute('aria-pressed', u.mute);
+      ms.querySelector('[data-k=solo]').setAttribute('aria-pressed', x.solo);
+      el.classList.toggle('muted', u.mute);
+    };
+    ms.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      if (b.dataset.k === 'mute') { u.mute = !u.mute; u.onMute(); u.drawMute(); }
+      else { x.solo = !x.solo; s(u.key, MIX.solo, x.solo ? 1 : 0); }
+      draw(); save();
+    });
+    u.onVolChange = () => { u.updFader && u.updFader(); draw(); };
+    draw();
+    return el;
+  }
+
+  function pedal({ name, sub, color, knobs, on, setOn, gr }) {
+    const el = document.createElement('section');
+    el.className = 'pedal';
+    el.style.setProperty('--pc', color);
+    el.innerHTML = `<div class="pk"></div><div class="plabel"><b></b><span></span></div><div class="pled"><i></i>${gr ? '<em class="gr"><b></b></em>' : ''}</div><button class="fsw" aria-pressed="false"></button>`;
+    el.querySelector('.plabel b').textContent = name;
+    el.querySelector('.plabel span').textContent = sub;
+    const k = el.querySelector('.pk');
+    knobs.forEach((d) => knob(k, d.label, d.get, d.set, d.fmt, d.min ?? 0, d.max ?? 1, save));
+    const foot = el.querySelector('.fsw');
+    foot.setAttribute('aria-label', name + ' on/off');
+    const draw = () => { foot.setAttribute('aria-pressed', on()); el.classList.toggle('bypassed', !on()); };
+    foot.addEventListener('click', () => { setOn(!on()); draw(); save(); });
+    draw();
+    if (gr) meters[gr] = el.querySelector('.gr b');
+    return el;
+  }
+
+  function render() {
+    host.innerHTML = `<div class="mixwrap"><div class="strips"></div><section class="masterstrip" aria-label="Master"><h3>MASTER</h3><div class="fadebay"></div></section></div>
+      <div class="board"><div class="pgroup"><p class="lab">Send pedals · each channel's Echo and Hall knobs feed these</p><div class="pedals" data-r="sends"></div></div>
+      <div class="pgroup"><p class="lab">Master pedals · on the whole mix, in this order</p><div class="pedals" data-r="master"></div></div></div>`;
+    const strips = host.querySelector('.strips');
+    units.forEach((u) => strips.appendChild(strip(u)));
+    const mb = host.querySelector('.masterstrip .fadebay');
+    master.updFader = fader(mb, 'Master', master.get, (v) => { master.set(v); }, pct, save);
+    mb.appendChild(meterEl('master'));
+
+    const { echo, hall, glue, wall } = st;
+    const sends = host.querySelector('[data-r=sends]'), mp = host.querySelector('[data-r=master]');
+    sends.appendChild(pedal({
+      name: 'TAPE ECHO', sub: 'Tempo-synced tape delay', color: '#3d6b45',
+      on: () => echo.on, setOn: (v) => { echo.on = v; g(FX.echoOn, v ? 1 : 0); },
+      knobs: [
+        { label: 'Time', get: () => echo.time, set: (v) => { echo.time = Math.round(v); g(FX.echoSteps, ECHO_TIMES[echo.time][0]); }, fmt: (v) => ECHO_TIMES[Math.round(v)][1], min: 0, max: ECHO_TIMES.length - 1 },
+        { label: 'Repeats', get: () => echo.feedback, set: (v) => { echo.feedback = v; g(FX.echoFeedback, v); }, fmt: pct },
+        { label: 'Tone', get: () => echo.tone, set: (v) => { echo.tone = v; g(FX.echoTone, v); }, fmt: pct },
+        { label: 'Wow', get: () => echo.wow, set: (v) => { echo.wow = v; g(FX.echoWow, v); }, fmt: pct },
+        { label: 'Level', get: () => echo.ret, set: (v) => { echo.ret = v; g(FX.echoReturn, v); }, fmt: pct },
+      ],
+    }));
+    sends.appendChild(pedal({
+      name: 'HALL', sub: 'Stereo hall reverb', color: '#2f4f8f',
+      on: () => hall.on, setOn: (v) => { hall.on = v; g(FX.hallOn, v ? 1 : 0); },
+      knobs: [
+        { label: 'Size', get: () => hall.size, set: (v) => { hall.size = v; g(FX.hallSize, v); }, fmt: pct },
+        { label: 'Damp', get: () => hall.damp, set: (v) => { hall.damp = v; g(FX.hallDamp, v); }, fmt: pct },
+        { label: 'Level', get: () => hall.ret, set: (v) => { hall.ret = v; g(FX.hallReturn, v); }, fmt: pct },
+      ],
+    }));
+    mp.appendChild(pedal({
+      name: 'GLUE', sub: 'Bus compressor 4:1', color: '#b8641e', gr: 'glue',
+      on: () => glue.on, setOn: (v) => { glue.on = v; g(FX.glueOn, v ? 1 : 0); },
+      knobs: [
+        { label: 'Squash', get: () => glue.squash, set: (v) => { glue.squash = v; g(FX.glueSquash, v); }, fmt: (v) => '-' + Math.round(v * 24) + ' dB' },
+        { label: 'Release', get: () => glue.release, set: (v) => { glue.release = v; g(FX.glueRelease, v); }, fmt: (v) => Math.round(50 + v * 550) + ' ms' },
+      ],
+    }));
+    mp.appendChild(pedal({
+      name: 'WALL', sub: 'Limiter', color: '#9a2b2b', gr: 'wall',
+      on: () => wall.on, setOn: (v) => { wall.on = v; g(FX.wallOn, v ? 1 : 0); },
+      knobs: [{ label: 'Ceiling', get: () => wall.ceiling, set: (v) => { wall.ceiling = v; g(FX.wallCeiling, v); }, fmt: (v) => v.toFixed(1) + ' dB', min: -12, max: 0 }],
+    }));
+  }
+
+  // ---- meters ----
+  const held = {};
+  const toH = (p) => clamp((20 * Math.log10(Math.max(p, 1e-6)) + 60) / 63, 0, 1);
+  engine.onMeters = (m) => {
+    if (host.hidden) return;
+    const set = (id, l, r) => {
+      const el = meters[id];
+      if (!el) return;
+      const h = held[id] || (held[id] = [0, 0]);
+      h[0] = Math.max(toH(l), h[0] * 0.86); h[1] = Math.max(toH(r), h[1] * 0.86);
+      el.children[0].style.height = (h[0] * 100) + '%';
+      el.children[1].style.height = (h[1] * 100) + '%';
+      el.classList.toggle('clip', l >= 0.99 || r >= 0.99);
+    };
+    units.forEach((u, i) => set(u.key, m[i * 2], m[i * 2 + 1]));
+    set('master', m[8], m[9]);
+    for (const [id, v] of [['glue', m[10]], ['wall', m[11]]]) if (meters[id]) meters[id].style.width = clamp(v / 12, 0, 1) * 100 + '%';
+  };
+
+  return {
+    render, push,
+    state: () => st,
+    restore: (o) => {
+      if (!o) return;
+      for (const k of Object.keys(st.strips)) if (o.strips && o.strips[k]) Object.assign(st.strips[k], o.strips[k]);
+      for (const k of ['echo', 'hall', 'glue', 'wall']) if (o[k]) Object.assign(st[k], o[k]);
+      st.echo.time = clamp(Math.round(st.echo.time), 0, ECHO_TIMES.length - 1);
+    },
+    sync: () => { units.forEach((u) => { u.updFader && u.updFader(); u.onVolChange && u.onVolChange(); }); master.updFader && master.updFader(); },
+    byKey,
+  };
+}

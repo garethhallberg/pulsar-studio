@@ -1,12 +1,12 @@
 //! Engine behaviour tests, run natively with `cargo test`.
 
 use pulsar_engine::{param, unit, Engine};
-use pulsar_render::{load_acid_house, load_bass, load_chords, load_drums, render};
+use pulsar_render::{load_acid_house, load_bass, load_chords, load_drums, new_engine, render};
 
 const SR: u32 = 48_000;
 
-fn engine() -> Engine {
-    let mut e = Engine::new();
+fn engine() -> Box<Engine> {
+    let mut e = new_engine();
     e.prepare(SR as f32);
     e.set_param(unit::GLOBAL, param::TEMPO, 124.0);
     e
@@ -102,8 +102,8 @@ fn every_drum_voice_sounds_and_decays() {
             let mut e = engine();
             e.drum_trigger(u, v, false);
             let (l, _) = render(&mut e, 4.0, SR);
-            let head = rms(&l[..4800]);
-            assert!(head > 0.005, "unit {u} voice {v} too quiet: {head}");
+            let head = peak(&l[..4800]);
+            assert!(head > 0.05, "unit {u} voice {v} too quiet: {head}");
             assert!(l.iter().all(|x| x.is_finite()));
             assert!(rms(&l[l.len() - 4800..]) < 1e-4, "unit {u} voice {v} doesn't decay");
         }
@@ -234,4 +234,131 @@ fn arpeggio_plays_single_notes() {
         max_voices = max_voices.max(e.nv.synth.held_voices());
     }
     assert_eq!(max_voices, 1, "arp should hold one note at a time");
+}
+
+// ---- mixer -----------------------------------------------------------------
+
+fn peak(x: &[f32]) -> f32 {
+    x.iter().fold(0.0f32, |m, v| m.max(v.abs()))
+}
+
+#[test]
+fn solo_isolates_a_channel() {
+    let mut e = engine();
+    load_acid_house(&mut e);
+    e.set_param(unit::SQ, param::SOLO, 1.0);
+    e.start();
+    let (with_solo, _) = render(&mut e, 3.0, SR);
+    let mut f = engine();
+    load_acid_house(&mut f);
+    mute_all_but(&mut f, unit::SQ);
+    f.start();
+    let (only_bass, _) = render(&mut f, 3.0, SR);
+    let diff: f32 = with_solo.iter().zip(&only_bass).map(|(a, b)| (a - b).abs()).sum::<f32>() / with_solo.len() as f32;
+    assert!(diff < 1e-3, "solo should equal muting the others: {diff}");
+}
+
+#[test]
+fn echo_send_repeats_after_the_hit() {
+    let mut e = engine();
+    e.set_param(unit::P16, param::SEND_ECHO, 1.0);
+    e.set_param(unit::GLOBAL, param::ECHO_STEPS, 4.0); // a quarter note at 124 bpm = 0.484 s
+    e.set_param(unit::GLOBAL, param::ECHO_FEEDBACK, 0.0);
+    e.set_param(unit::GLOBAL, param::ECHO_WOW, 0.0);
+    e.start(); // syncs the echo to the tempo
+    e.stop();
+    e.drum_trigger(unit::P16, 5, false); // short rimshot
+    let (l, _) = render(&mut e, 1.0, SR);
+    let echo_at = (0.484 * SR as f32) as usize;
+    assert!(rms(&l[echo_at - 200..echo_at + 1500]) > 0.01, "no echo at the delay time");
+    assert!(rms(&l[echo_at / 2..echo_at / 2 + 1500]) < 1e-3, "nothing should sound halfway");
+}
+
+#[test]
+fn hall_send_leaves_a_tail() {
+    let tail = |send: f32| {
+        let mut e = engine();
+        e.set_param(unit::P16, param::SEND_HALL, send);
+        e.drum_trigger(unit::P16, 5, false);
+        let (l, _) = render(&mut e, 1.5, SR);
+        rms(&l[SR as usize / 2..])
+    };
+    assert!(tail(1.0) > tail(0.0) * 20.0 + 1e-4, "{} vs {}", tail(1.0), tail(0.0));
+}
+
+#[test]
+fn limiter_holds_the_ceiling() {
+    let mut e = engine();
+    load_acid_house(&mut e);
+    e.set_param(unit::GLOBAL, param::MASTER, 1.0);
+    e.set_param(unit::GLOBAL, param::WALL_CEILING, -6.0);
+    for u in [unit::P16, unit::V9, unit::SQ, unit::NV] {
+        e.set_param(u, param::LEVEL, 1.0);
+    }
+    e.start();
+    let (l, r) = render(&mut e, 4.0, SR);
+    let ceiling = 10f32.powf(-6.0 / 20.0);
+    assert!(peak(&l).max(peak(&r)) <= ceiling + 1e-4, "peak {} over ceiling {}", peak(&l), ceiling);
+}
+
+#[test]
+fn eq_high_shelf_changes_the_top_end() {
+    let hat = |high: f32| {
+        let mut e = engine();
+        e.set_param(unit::V9, param::EQ_HIGH, high);
+        render(&mut e, 0.05, SR); // let the EQ settle
+        e.drum_trigger(unit::V9, 8, false); // open hat
+        rms(&render(&mut e, 0.3, SR).0)
+    };
+    let (up, down) = (hat(1.0), hat(0.0));
+    assert!(up > down * 3.0, "+12 dB {up} vs -12 dB {down}");
+}
+
+#[test]
+fn meters_report_and_reset() {
+    let mut e = engine();
+    load_acid_house(&mut e);
+    e.start();
+    render(&mut e, 0.5, SR);
+    let m = *e.take_meters();
+    assert!(m[8] > 0.01 && m[9] > 0.01, "master meters empty: {:?}", &m[8..10]);
+    let again = *e.take_meters();
+    assert_eq!(again[8], 0.0, "meters should reset after reading");
+}
+
+#[test]
+fn pan_moves_a_mono_channel() {
+    let mut e = engine();
+    mute_all_but(&mut e, unit::P16);
+    e.set_param(unit::GLOBAL, param::GLUE_ON, 0.0);
+    e.set_param(unit::P16, param::PAN, 0.0); // hard left
+    render(&mut e, 0.05, SR); // let the pan glide settle
+    e.drum_trigger(unit::P16, 1, false);
+    let (l, r) = render(&mut e, 0.3, SR);
+    assert!(rms(&r) < rms(&l) * 0.01, "L {} R {}", rms(&l), rms(&r));
+}
+
+#[test]
+fn in_place_init_matches_new() {
+    // `Engine::new()` builds on the stack, so give this thread a big one.
+    let run = |e: &mut Engine| {
+        e.prepare(SR as f32);
+        e.set_param(unit::GLOBAL, param::TEMPO, 124.0);
+        load_acid_house(e);
+        e.set_param(unit::NV, param::SEND_HALL, 0.5);
+        e.set_param(unit::SQ, param::SEND_ECHO, 0.5);
+        e.start();
+        render(e, 2.0, SR)
+    };
+    let from_new = std::thread::Builder::new()
+        .stack_size(64 << 20)
+        .spawn(move || {
+            let mut e = Box::new(Engine::new());
+            run(&mut e)
+        })
+        .unwrap()
+        .join()
+        .unwrap();
+    let from_init_at = run(&mut new_engine());
+    assert_eq!(from_new, from_init_at);
 }

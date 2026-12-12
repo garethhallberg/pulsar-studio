@@ -1,42 +1,11 @@
 //! The rack's units. Each owns its sound engine and its pattern, and is
 //! stepped by the shared clock; each loops its own pattern length, so a
-//! 7-step bass line phases against 16-step drums.
+//! 7-step bass line phases against 16-step drums. Levels, mutes and effects
+//! live in the mixer; units output their raw signal.
 
-use pulsar_dsp::math::{clamp, powf};
-use pulsar_dsp::smooth::Smoothed;
+use pulsar_dsp::math::powf;
 use pulsar_dsp::{Hit, Juno, KitDef, Voice303, KIT_VOICES};
 use pulsar_seq::{ArpMode, ChordPattern, ChordStep, DrumPattern, NotePattern, NoteStep, CHORD_NOTES, MAX_STEPS};
-
-/// Level and mute shared by every unit, smoothed so changes never click.
-pub struct Channel {
-    level: f32,
-    muted: bool,
-    gain: Smoothed,
-}
-
-impl Channel {
-    pub const fn new(level: f32) -> Self {
-        Self { level, muted: false, gain: Smoothed::new(level) }
-    }
-    pub fn prepare(&mut self, sr: f32) {
-        self.gain.prepare(sr, 0.01);
-    }
-    pub fn set_level(&mut self, v: f32) {
-        self.level = clamp(v, 0.0, 1.0);
-        self.update();
-    }
-    pub fn set_muted(&mut self, m: bool) {
-        self.muted = m;
-        self.update();
-    }
-    fn update(&mut self) {
-        self.gain.set(if self.muted { 0.0 } else { self.level });
-    }
-    #[inline]
-    pub fn tick(&mut self) -> f32 {
-        self.gain.tick()
-    }
-}
 
 // ---------------------------------------------------------------------------
 // Drum machines
@@ -57,7 +26,6 @@ pub struct DrumUnit {
     /// Accent gain multiplier minus one, from the accent "voice" level.
     pub accent_level: f32,
     pub pattern: DrumPattern<KIT_VOICES>,
-    pub channel: Channel,
 }
 
 const ACCENT_BOOST: f32 = 0.45;
@@ -82,7 +50,6 @@ impl DrumUnit {
             knobs: [VoiceKnobs { level: 0.7, tune: 0.5, decay: 0.5 }; KIT_VOICES],
             accent_level: 0.6,
             pattern: DrumPattern::empty(),
-            channel: Channel::new(0.8),
         }
     }
 
@@ -90,7 +57,6 @@ impl DrumUnit {
         for h in self.hits.iter_mut() {
             h.prepare(sr);
         }
-        self.channel.prepare(sr);
     }
 
     pub fn trigger(&mut self, voice: usize, accent: bool) {
@@ -125,7 +91,7 @@ impl DrumUnit {
                 s += h.tick();
             }
         }
-        s * 0.7 * self.channel.tick()
+        s * 0.7
     }
 }
 
@@ -139,19 +105,17 @@ const BASS_GATE: f64 = 0.55;
 pub struct BassUnit {
     pub voice: Voice303,
     pub pattern: NotePattern,
-    pub channel: Channel,
     /// Samples until the gate closes; `u32::MAX` = held for a slide.
     gate_left: u32,
 }
 
 impl BassUnit {
     pub const fn new() -> Self {
-        Self { voice: Voice303::new(), pattern: NotePattern::empty(), channel: Channel::new(0.7), gate_left: 0 }
+        Self { voice: Voice303::new(), pattern: NotePattern::empty(), gate_left: 0 }
     }
 
     pub fn prepare(&mut self, sr: f32) {
         self.voice.prepare(sr);
-        self.channel.prepare(sr);
     }
 
     pub fn on_step(&mut self, n: u64, step_samples: f64) {
@@ -187,7 +151,7 @@ impl BassUnit {
                 self.voice.gate_off();
             }
         }
-        self.voice.tick() * self.channel.tick()
+        self.voice.tick()
     }
 }
 
@@ -207,7 +171,6 @@ pub struct ChordUnit {
     pub arp: ArpMode,
     /// 0..1 note length.
     pub gate: f32,
-    pub channel: Channel,
     held: [u8; CHORD_NOTES],
     held_count: usize,
     release_in: u32,
@@ -222,7 +185,6 @@ impl ChordUnit {
             pattern: ChordPattern::empty(),
             arp: ArpMode::Off,
             gate: 0.5,
-            channel: Channel::new(0.6),
             held: [0; CHORD_NOTES],
             held_count: 0,
             release_in: 0,
@@ -233,7 +195,6 @@ impl ChordUnit {
 
     pub fn prepare(&mut self, sr: f32) {
         self.synth.prepare(sr);
-        self.channel.prepare(sr);
     }
 
     fn release(&mut self) {
@@ -327,9 +288,7 @@ impl ChordUnit {
                 self.release();
             }
         }
-        let (l, r) = self.synth.tick();
-        let g = self.channel.tick();
-        (l * g, r * g)
+        self.synth.tick()
     }
 }
 

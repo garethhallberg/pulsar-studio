@@ -7,7 +7,6 @@
 //! Renders the rack's "Acid house" groove: both drum boxes, the bass line and
 //! the chord stabs, through the master, to a stereo WAV.
 
-use pulsar_engine::Engine;
 use pulsar_render::{load_acid_house, render, write_wav_stereo};
 use std::time::Instant;
 
@@ -17,7 +16,7 @@ fn main() {
     let seconds: f32 = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(16.0);
     let sr = 48_000u32;
 
-    let mut e = Engine::new();
+    let mut e = pulsar_render::new_engine();
     e.prepare(sr as f32);
     load_acid_house(&mut e);
     e.start();

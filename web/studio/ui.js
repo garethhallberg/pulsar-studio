@@ -87,10 +87,10 @@ export function shell(u, theme, save) {
   document.getElementById('rack').appendChild(el);
   u.el = el;
   const q = (r) => el.querySelector(`[data-r="${r}"]`);
-  knob(q('vol'), 'Level', () => u.vol, (v) => { u.vol = v; u.onLevel(); }, pct, 0, 1, save);
+  u.updVol = knob(q('vol'), 'Level', () => u.vol, (v) => { u.vol = v; u.onLevel(); u.onVolChange && u.onVolChange(); }, pct, 0, 1, save);
   u.drawMute = () => { q('mute').setAttribute('aria-pressed', u.mute); el.classList.toggle('off', u.mute); };
   u.drawLen = () => { q('len').textContent = u.len + ' steps'; };
-  q('mute').addEventListener('click', () => { u.mute = !u.mute; u.onMute(); u.drawMute(); save(); });
+  q('mute').addEventListener('click', () => { u.mute = !u.mute; u.onMute(); u.drawMute(); u.onVolChange && u.onVolChange(); save(); });
   q('lenDown').addEventListener('click', () => { u.len = Math.max(1, u.len - 1); u.onLength(); u.drawLen(); save(); });
   q('lenUp').addEventListener('click', () => { u.len = Math.min(16, u.len + 1); u.onLength(); u.drawLen(); save(); });
   q('clr').addEventListener('click', () => { u.onClear(); save(); });

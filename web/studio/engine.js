@@ -7,6 +7,14 @@
 export const UNIT = { p16: 0, v9: 1, sq: 2, nv: 3, global: 255 };
 export const P = { level: 0, mute: 1, length: 2, accent: 3, arp: 3, gate: 4, tempo: 0, swing: 1, master: 2 };
 export const SQ = { cut: 10, res: 11, env: 12, dec: 13, acc: 14, dist: 15, vol: 16, square: 17, tune: 18 };
+// Mixer strip ids (per unit) and pedal ids (global unit).
+export const MIX = { pan: 40, eqLow: 41, eqMid: 42, eqHigh: 43, sendEcho: 44, sendHall: 45, solo: 46 };
+export const FX = {
+  echoOn: 10, echoSteps: 11, echoFeedback: 12, echoTone: 13, echoWow: 14, echoReturn: 15,
+  hallOn: 20, hallSize: 21, hallDamp: 22, hallReturn: 23,
+  glueOn: 30, glueSquash: 31, glueRelease: 32, wallOn: 40, wallCeiling: 41,
+};
+
 export const NV = {
   lfoRate: 10, lfoDelay: 11, dcoLfo: 12, pwm: 13, saw: 14, pulse: 15, sub: 16, noise: 17, hpf: 18, cut: 19, res: 20,
   env: 21, vcfLfo: 22, kbd: 23, vca: 24, level: 25, A: 26, D: 27, S: 28, R: 29, chorus: 30,
@@ -19,6 +27,7 @@ export class Engine {
     this.ready = false;
     this.queue = [];
     this.onStep = () => {};
+    this.onMeters = () => {};
     this.onStatus = () => {};
   }
 
@@ -61,6 +70,8 @@ export class Engine {
           resolve();
         } else if (m.t === 'step') {
           this.onStep(m.n, m.at);
+        } else if (m.t === 'meters') {
+          this.onMeters(m.m);
         }
       };
     });

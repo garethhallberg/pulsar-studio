@@ -1,0 +1,275 @@
+//! The mixer: a strip per unit (EQ, pan, fader, mute, solo, two post-fader
+//! sends, meter), two send pedals (tape echo and hall reverb) and the master
+//! chain (glue compressor and limiter), with meters for the UI.
+
+use pulsar_dsp::fx::{Eq3, Glue, Hall, PeakMeter, TapeEcho, Wall};
+use pulsar_dsp::math::{clamp, sinf, PI};
+use pulsar_dsp::smooth::Smoothed;
+use core::f32::consts::{FRAC_1_SQRT_2, SQRT_2};
+
+pub const STRIPS: usize = 4;
+/// Meter slots: L/R per strip, then master L/R, compressor and limiter
+/// gain reduction (dB).
+pub const METERS: usize = STRIPS * 2 + 4;
+
+/// Fader position 0..1 to gain: 0.8 is unity, 1.0 is about +4 dB.
+#[inline]
+pub fn fader_gain(v: f32) -> f32 {
+    let x = clamp(v, 0.0, 1.0) * 1.25;
+    x * x
+}
+
+pub struct Strip {
+    pub level: f32,
+    pub muted: bool,
+    pub solo: bool,
+    pub pan: f32,
+    pub send_a: f32,
+    pub send_b: f32,
+    eq: Eq3,
+    gain: Smoothed,
+    pan_l: Smoothed,
+    pan_r: Smoothed,
+    meter: [PeakMeter; 2],
+}
+
+impl Strip {
+    pub const fn new(level: f32) -> Self {
+        Self {
+            level,
+            muted: false,
+            solo: false,
+            pan: 0.5,
+            send_a: 0.0,
+            send_b: 0.0,
+            eq: Eq3::new(),
+            gain: Smoothed::new(1.0),
+            pan_l: Smoothed::new(FRAC_1_SQRT_2),
+            pan_r: Smoothed::new(FRAC_1_SQRT_2),
+            meter: [PeakMeter::new(), PeakMeter::new()],
+        }
+    }
+
+    pub fn prepare(&mut self, sr: f32) {
+        self.eq.prepare(sr);
+        self.gain.prepare(sr, 0.01);
+        self.pan_l.prepare(sr, 0.01);
+        self.pan_r.prepare(sr, 0.01);
+        // Start at the set values rather than gliding up from silence.
+        self.gain.reset(if self.muted { 0.0 } else { fader_gain(self.level) });
+        let (pl, pr) = Self::pan_gains(self.pan);
+        self.pan_l.reset(pl);
+        self.pan_r.reset(pr);
+    }
+
+    /// Constant-power pan law.
+    fn pan_gains(p: f32) -> (f32, f32) {
+        let a = p * PI * 0.5;
+        (sinf(PI * 0.5 - a), sinf(a))
+    }
+
+    pub fn set_pan(&mut self, p: f32) {
+        self.pan = clamp(p, 0.0, 1.0);
+        let (pl, pr) = Self::pan_gains(self.pan);
+        self.pan_l.set(pl);
+        self.pan_r.set(pr);
+    }
+
+    /// `band` 0..2; `v` 0..1 maps to -12..+12 dB.
+    pub fn set_eq(&mut self, band: usize, v: f32) {
+        self.eq.set_gain(band, (clamp(v, 0.0, 1.0) - 0.5) * 24.0);
+    }
+
+    /// Process one stereo sample. Returns (left, right, send A, send B).
+    #[inline]
+    fn tick(&mut self, l: f32, r: f32, audible: bool) -> (f32, f32, f32, f32) {
+        self.gain.set(if audible { fader_gain(self.level) } else { 0.0 });
+        let (l, r) = self.eq.tick(l, r);
+        let g = self.gain.tick();
+        // Equal-power pan is 1/√2 at centre, so rescale to unity there.
+        let ol = l * self.pan_l.tick() * SQRT_2 * g;
+        let or = r * self.pan_r.tick() * SQRT_2 * g;
+        self.meter[0].feed(ol);
+        self.meter[1].feed(or);
+        let mono = (ol + or) * 0.5;
+        (ol, or, mono * self.send_a, mono * self.send_b)
+    }
+}
+
+pub struct Mixer {
+    pub strips: [Strip; STRIPS],
+    pub echo: TapeEcho,
+    pub echo_on: bool,
+    pub echo_return: f32,
+    /// Echo time as a number of 16th-note steps.
+    pub echo_steps: f32,
+    pub hall: Hall,
+    pub hall_on: bool,
+    pub hall_return: f32,
+    hall_size: f32,
+    hall_damp: f32,
+    pub glue: Glue,
+    pub glue_on: bool,
+    glue_squash: f32,
+    glue_release: f32,
+    pub wall: Wall,
+    pub wall_on: bool,
+    pub master: Smoothed,
+    echo_mix: Smoothed,
+    hall_mix: Smoothed,
+    meters: [PeakMeter; 2],
+    meter_out: [f32; METERS],
+}
+
+impl Mixer {
+    pub const fn new() -> Self {
+        Self {
+            strips: [Strip::new(0.8), Strip::new(0.8), Strip::new(0.7), Strip::new(0.6)],
+            echo: TapeEcho::new(),
+            echo_on: true,
+            echo_return: 0.6,
+            echo_steps: 3.0,
+            hall: Hall::new(),
+            hall_on: true,
+            hall_return: 0.5,
+            hall_size: 0.6,
+            hall_damp: 0.5,
+            glue: Glue::new(),
+            glue_on: true,
+            glue_squash: 0.35,
+            glue_release: 0.4,
+            wall: Wall::new(),
+            wall_on: true,
+            master: Smoothed::new(0.85),
+            echo_mix: Smoothed::new(0.6),
+            hall_mix: Smoothed::new(0.5),
+            meters: [PeakMeter::new(), PeakMeter::new()],
+            meter_out: [0.0; METERS],
+        }
+    }
+
+    /// Initialise in place, so the echo and reverb buffers are never built on
+    /// the stack or stored as literal zeros in the WebAssembly binary.
+    ///
+    /// # Safety
+    /// `p` must be valid for writes and properly aligned.
+    pub unsafe fn init_at(p: *mut Self) {
+        use core::ptr::addr_of_mut;
+        TapeEcho::init_at(addr_of_mut!((*p).echo));
+        Hall::init_at(addr_of_mut!((*p).hall));
+        addr_of_mut!((*p).strips).write([Strip::new(0.8), Strip::new(0.8), Strip::new(0.7), Strip::new(0.6)]);
+        addr_of_mut!((*p).echo_on).write(true);
+        addr_of_mut!((*p).echo_return).write(0.6);
+        addr_of_mut!((*p).echo_steps).write(3.0);
+        addr_of_mut!((*p).hall_on).write(true);
+        addr_of_mut!((*p).hall_return).write(0.5);
+        addr_of_mut!((*p).hall_size).write(0.6);
+        addr_of_mut!((*p).hall_damp).write(0.5);
+        addr_of_mut!((*p).glue).write(Glue::new());
+        addr_of_mut!((*p).glue_on).write(true);
+        addr_of_mut!((*p).glue_squash).write(0.35);
+        addr_of_mut!((*p).glue_release).write(0.4);
+        addr_of_mut!((*p).wall).write(Wall::new());
+        addr_of_mut!((*p).wall_on).write(true);
+        addr_of_mut!((*p).master).write(Smoothed::new(0.85));
+        addr_of_mut!((*p).echo_mix).write(Smoothed::new(0.6));
+        addr_of_mut!((*p).hall_mix).write(Smoothed::new(0.5));
+        addr_of_mut!((*p).meters).write([PeakMeter::new(), PeakMeter::new()]);
+        addr_of_mut!((*p).meter_out).write([0.0; METERS]);
+    }
+
+    pub fn prepare(&mut self, sr: f32) {
+        for s in self.strips.iter_mut() {
+            s.prepare(sr);
+        }
+        self.echo.prepare(sr);
+        self.hall.prepare(sr);
+        self.hall.set(self.hall_size, self.hall_damp);
+        self.glue.prepare(sr);
+        self.glue.set(self.glue_squash, self.glue_release);
+        self.wall.prepare(sr);
+        self.master.prepare(sr, 0.01);
+        self.echo_mix.prepare(sr, 0.02);
+        self.hall_mix.prepare(sr, 0.02);
+    }
+
+    pub fn set_hall(&mut self, size: Option<f32>, damp: Option<f32>) {
+        if let Some(s) = size {
+            self.hall_size = s;
+        }
+        if let Some(d) = damp {
+            self.hall_damp = d;
+        }
+        self.hall.set(self.hall_size, self.hall_damp);
+    }
+
+    pub fn set_glue(&mut self, squash: Option<f32>, release: Option<f32>) {
+        if let Some(s) = squash {
+            self.glue_squash = s;
+        }
+        if let Some(r) = release {
+            self.glue_release = r;
+        }
+        self.glue.set(self.glue_squash, self.glue_release);
+    }
+
+    /// Mix one sample. `inputs` are each unit's stereo output, pre-fader.
+    #[inline]
+    pub fn tick(&mut self, inputs: [(f32, f32); STRIPS]) -> (f32, f32) {
+        let any_solo = self.strips.iter().any(|s| s.solo);
+        let (mut l, mut r, mut a, mut b) = (0.0, 0.0, 0.0, 0.0);
+        for (s, (il, ir)) in self.strips.iter_mut().zip(inputs) {
+            let audible = !s.muted && (!any_solo || s.solo);
+            let (ol, or, sa, sb) = s.tick(il, ir, audible);
+            l += ol;
+            r += or;
+            a += sa;
+            b += sb;
+        }
+        // Send effects. Their tails keep ringing when switched off; only the
+        // input is cut, like a stompbox with trails.
+        let (el, er) = self.echo.tick(if self.echo_on { a } else { 0.0 });
+        let em = self.echo_mix.tick();
+        self.echo_mix.set(self.echo_return);
+        let (hl, hr) = self.hall.tick(if self.hall_on { b } else { 0.0 });
+        let hm = self.hall_mix.tick();
+        self.hall_mix.set(self.hall_return);
+        l += el * em + hl * hm;
+        r += er * em + hr * hm;
+
+        let m = self.master.tick();
+        let (mut l, mut r) = (l * m, r * m);
+        if self.glue_on {
+            (l, r) = self.glue.tick(l, r);
+        }
+        if self.wall_on {
+            (l, r) = self.wall.tick(l, r);
+        } else {
+            // Even with the limiter off, never pass hard digital overs.
+            l = pulsar_dsp::math::tanhf(l);
+            r = pulsar_dsp::math::tanhf(r);
+        }
+        self.meters[0].feed(l);
+        self.meters[1].feed(r);
+        (l, r)
+    }
+
+    /// Peaks since the last call, then reset: see `METERS` for the layout.
+    pub fn take_meters(&mut self) -> &[f32; METERS] {
+        for (i, s) in self.strips.iter_mut().enumerate() {
+            self.meter_out[i * 2] = s.meter[0].take();
+            self.meter_out[i * 2 + 1] = s.meter[1].take();
+        }
+        self.meter_out[STRIPS * 2] = self.meters[0].take();
+        self.meter_out[STRIPS * 2 + 1] = self.meters[1].take();
+        self.meter_out[STRIPS * 2 + 2] = if self.glue_on { self.glue.reduction() } else { 0.0 };
+        self.meter_out[STRIPS * 2 + 3] = if self.wall_on { self.wall.reduction() } else { 0.0 };
+        &self.meter_out
+    }
+}
+
+impl Default for Mixer {
+    fn default() -> Self {
+        Self::new()
+    }
+}

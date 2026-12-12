@@ -18,14 +18,18 @@ mod exports {
     use core::ptr::addr_of_mut;
     use pulsar_seq::NoteStep;
 
-    static mut ENGINE: Engine = Engine::new();
+    use core::mem::MaybeUninit;
+
+    // Uninitialised (so it costs nothing in the binary) until `init`.
+    static mut ENGINE: MaybeUninit<Engine> = MaybeUninit::uninit();
     static mut OUT_L: [f32; BLOCK] = [0.0; BLOCK];
     static mut OUT_R: [f32; BLOCK] = [0.0; BLOCK];
 
     #[inline]
     fn engine() -> &'static mut Engine {
-        // SAFETY: the AudioWorklet is single-threaded and owns the only instance.
-        unsafe { &mut *addr_of_mut!(ENGINE) }
+        // SAFETY: the AudioWorklet is single-threaded, owns the only instance,
+        // and calls `init` before anything else.
+        unsafe { (*addr_of_mut!(ENGINE)).assume_init_mut() }
     }
 
     fn step(note: u32, octave: i32, accent: u32, slide: u32, gate: u32) -> NoteStep {
@@ -34,6 +38,7 @@ mod exports {
 
     #[no_mangle]
     pub extern "C" fn init(sample_rate: f32) {
+        unsafe { Engine::init_at((*addr_of_mut!(ENGINE)).as_mut_ptr()) };
         engine().prepare(sample_rate);
     }
 
@@ -109,6 +114,24 @@ mod exports {
     #[no_mangle]
     pub extern "C" fn stop() {
         engine().stop();
+    }
+
+    static mut METER_OUT: [f32; pulsar_engine::mixer::METERS] = [0.0; pulsar_engine::mixer::METERS];
+
+    /// Take the meter peaks since the last call into a buffer and return it:
+    /// L/R per unit, master L/R, compressor and limiter reduction in dB.
+    #[no_mangle]
+    pub extern "C" fn take_meters() -> *const f32 {
+        let m = *engine().take_meters();
+        unsafe {
+            *addr_of_mut!(METER_OUT) = m;
+            addr_of_mut!(METER_OUT) as *const f32
+        }
+    }
+
+    #[no_mangle]
+    pub extern "C" fn meter_count() -> u32 {
+        pulsar_engine::mixer::METERS as u32
     }
 
     #[no_mangle]

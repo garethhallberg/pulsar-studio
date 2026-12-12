@@ -6,8 +6,12 @@
 //! - **noise** through up to two filters, with a hand-clap mode that fires
 //!   three quick bursts before the tail;
 //! - **metal**: six detuned square waves through a band-pass and high-pass,
-//!   the classic analogue cymbal and hi-hat recipe;
-//! - a **drive** stage for punch.
+//!   the classic analogue cymbal and hi-hat recipe, with an optional second,
+//!   lower band on its own decay (the 808 cymbal splits its metal in two);
+//! - a **drive** stage for punch;
+//! - an optional **crusher** that quantises the noise and metal sources to a
+//!   few bits and holds them at a lower clock rate, for the grain of the
+//!   909's 6-bit cymbal samples.
 //!
 //! A `DrumSpec` describes one instrument as plain data, and `Hit` plays it.
 //! The 808- and 909-style kits are tables of specs in `kits`.
@@ -124,8 +128,16 @@ pub struct DrumSpec {
     pub metal_mult: f32,
     pub metal_bp: f32,
     pub metal_hp: f32,
+    /// Second, lower metal band (band-pass only) with its own decay; 0 = off.
+    pub metal_low_level: f32,
+    pub metal_low_bp: f32,
+    pub metal_low_decay: Decay,
     /// `tanh` drive amount; 0 = clean.
     pub drive: f32,
+    /// Quantise noise and metal sources to this many bits; 0 = off.
+    pub crush_bits: u8,
+    /// Sample-and-hold rate for the crushed sources, in Hz.
+    pub crush_hz: f32,
 }
 
 impl DrumSpec {
@@ -144,7 +156,12 @@ impl DrumSpec {
         metal_mult: 1.0,
         metal_bp: 10_000.0,
         metal_hp: 7_000.0,
+        metal_low_level: 0.0,
+        metal_low_bp: 3_440.0,
+        metal_low_decay: Decay::new(0.3, 0.0),
         drive: 0.0,
+        crush_bits: 0,
+        crush_hz: 30_000.0,
     };
 }
 
@@ -196,6 +213,12 @@ pub struct Hit {
     metal_mul: f32,
     metal_bp: Svf,
     metal_hp: Svf,
+    metal_low_amp: f32,
+    metal_low_mul: f32,
+    metal_low_bp: Svf,
+    crush_phase: f32,
+    crush_noise: f32,
+    crush_metal: f32,
     drive_norm: f32,
 }
 
@@ -227,6 +250,12 @@ impl Hit {
             metal_mul: 0.0,
             metal_bp: Svf::new(),
             metal_hp: Svf::new(),
+            metal_low_amp: 0.0,
+            metal_low_mul: 0.0,
+            metal_low_bp: Svf::new(),
+            crush_phase: 1.0,
+            crush_noise: 0.0,
+            crush_metal: 0.0,
             drive_norm: 1.0,
         }
     }
@@ -240,6 +269,7 @@ impl Hit {
         }
         self.metal_bp.prepare(sample_rate);
         self.metal_hp.prepare(sample_rate);
+        self.metal_low_bp.prepare(sample_rate);
         for o in self.metal_osc.iter_mut() {
             o.prepare(sample_rate);
         }
@@ -299,8 +329,13 @@ impl Hit {
         self.metal_mul = mul_for(tc_for(spec.metal_decay.seconds(decay_knob)), sr);
         self.metal_bp.reset();
         self.metal_hp.reset();
-        self.metal_bp.set(spec.metal_bp, 0.8);
-        self.metal_hp.set(spec.metal_hp, 0.7);
+        self.metal_bp.set(spec.metal_bp * tune, 0.8);
+        self.metal_hp.set(spec.metal_hp * tune, 0.7);
+        self.metal_low_amp = 1.0;
+        self.metal_low_mul = mul_for(tc_for(spec.metal_low_decay.seconds(decay_knob)), sr);
+        self.metal_low_bp.reset();
+        self.metal_low_bp.set(spec.metal_low_bp * tune, 0.9);
+        self.crush_phase = 1.0;
 
         self.drive_norm = if spec.drive > 0.0 { 1.0 / tanhf(spec.drive) } else { 1.0 };
     }
@@ -312,6 +347,14 @@ impl Hit {
         self.noise_mul = self.noise_mul.min(fast);
         self.clap_tail_mul = self.clap_tail_mul.min(fast);
         self.metal_mul = self.metal_mul.min(fast);
+        self.metal_low_mul = self.metal_low_mul.min(fast);
+    }
+
+    /// Quantise to `bits` (signed), as a low-resolution sample would be.
+    #[inline]
+    fn quantise(x: f32, bits: u8) -> f32 {
+        let steps = ((1u32 << (bits.clamp(2, 16) - 1)) - 1) as f32;
+        libm::roundf(x.clamp(-1.0, 1.0) * steps) / steps
     }
 
     #[inline]
@@ -368,8 +411,24 @@ impl Hit {
 
         // Noise
         let noise_env = if spec.clap { self.clap_env() } else { self.noise_amp };
+        // The crusher's sample-and-hold clock, shared by noise and metal.
+        let crush = spec.crush_bits > 0;
+        let mut fresh = false;
+        if crush {
+            self.crush_phase += spec.crush_hz * self.inv_sr;
+            if self.crush_phase >= 1.0 {
+                self.crush_phase -= 1.0;
+                fresh = true;
+            }
+        }
         if spec.noise_level > 0.0 && noise_env > 1e-5 {
             let mut n = self.noise.tick();
+            if crush {
+                if fresh {
+                    self.crush_noise = Self::quantise(n, spec.crush_bits);
+                }
+                n = self.crush_noise;
+            }
             for (f, fs) in self.noise_svf.iter_mut().zip(spec.noise_filters) {
                 if fs.freq > 0.0 {
                     n = f.tick(n, fs.mode);
@@ -380,15 +439,31 @@ impl Hit {
         self.noise_amp *= if spec.clap { self.clap_burst_mul } else { self.noise_mul };
 
         // Metal
-        if spec.metal_level > 0.0 && self.metal_amp > 1e-5 {
-            let mut m = 0.0;
+        let metal_on = spec.metal_level > 0.0 && self.metal_amp > 1e-5;
+        let low_on = spec.metal_low_level > 0.0 && self.metal_low_amp > 1e-5;
+        if metal_on || low_on {
+            let mut raw = 0.0;
             for (o, f) in self.metal_osc.iter_mut().zip(METAL_FREQS) {
-                m += o.tick(f * spec.metal_mult * self.tune, Wave::Square);
+                raw += o.tick(f * spec.metal_mult * self.tune, Wave::Square);
             }
-            let m = self.metal_hp.tick(self.metal_bp.tick(m * 0.25, SvfMode::Band), SvfMode::High);
-            out += m * self.metal_amp * spec.metal_level * 2.0;
+            raw *= 0.25;
+            if crush {
+                if fresh {
+                    self.crush_metal = Self::quantise(raw, spec.crush_bits);
+                }
+                raw = self.crush_metal;
+            }
+            if metal_on {
+                let m = self.metal_hp.tick(self.metal_bp.tick(raw, SvfMode::Band), SvfMode::High);
+                out += m * self.metal_amp * spec.metal_level * 2.0;
+            }
+            if low_on {
+                let m = self.metal_low_bp.tick(raw, SvfMode::Band);
+                out += m * self.metal_low_amp * spec.metal_low_level * 2.0;
+            }
         }
         self.metal_amp *= self.metal_mul;
+        self.metal_low_amp *= self.metal_low_mul;
 
         if spec.drive > 0.0 {
             out = tanhf(out * spec.drive) * self.drive_norm;
@@ -398,7 +473,8 @@ impl Hit {
         let still = self.tone_amp + self.snap_amp > 1e-5
             || (!spec.clap && self.noise_amp > 1e-5 && spec.noise_level > 0.0)
             || (spec.clap && (self.t < CLAP_TAIL_AT || self.clap_tail_amp > 1e-5))
-            || (self.metal_amp > 1e-5 && spec.metal_level > 0.0);
+            || (self.metal_amp > 1e-5 && spec.metal_level > 0.0)
+            || (self.metal_low_amp > 1e-5 && spec.metal_low_level > 0.0);
         if !still {
             self.active = false;
         }

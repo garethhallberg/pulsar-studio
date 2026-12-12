@@ -114,6 +114,21 @@ pub fn write_wav_stereo(path: &str, left: &[f32], right: &[f32], sr: u32) -> std
     Ok(())
 }
 
+/// A heap-allocated engine, built in place. The engine holds its delay lines
+/// inline (about 1.4 MB), so building one on a thread's stack can overflow it.
+pub fn new_engine() -> Box<Engine> {
+    use std::alloc::{alloc, handle_alloc_error, Layout};
+    let layout = Layout::new::<Engine>();
+    unsafe {
+        let p = alloc(layout) as *mut Engine;
+        if p.is_null() {
+            handle_alloc_error(layout);
+        }
+        Engine::init_at(p);
+        Box::from_raw(p)
+    }
+}
+
 /// Render `seconds` of the engine as it stands, in 128-frame blocks.
 pub fn render(e: &mut Engine, seconds: f32, sr: u32) -> (Vec<f32>, Vec<f32>) {
     let n = (seconds * sr as f32) as usize;

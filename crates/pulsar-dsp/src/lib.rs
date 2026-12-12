@@ -17,6 +17,7 @@ pub mod chorus;
 pub mod drums;
 pub mod env;
 pub mod filter;
+pub mod fx;
 pub mod juno;
 pub mod kits;
 pub mod math;

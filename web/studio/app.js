@@ -7,6 +7,7 @@ import { drumUnit } from './units/drums.js';
 import { bassUnit } from './units/bass.js';
 import { novaUnit } from './units/nova.js';
 import { SONGS } from './songs.js';
+import { createMixer } from './mixer.js';
 
 const $ = (id) => document.getElementById(id);
 const STORE = 'pulsarStudio';
@@ -19,7 +20,7 @@ const save = () => {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
     try {
-      const o = { tempo, swing, mvol };
+      const o = { tempo, swing, mvol, mix: mixer.state() };
       units.forEach((u) => (o[u.key] = u.state()));
       localStorage.setItem(STORE, JSON.stringify(o));
     } catch (e) { /* storage unavailable: the rack still works */ }
@@ -29,6 +30,25 @@ const save = () => {
 const units = [drumUnit('p16', engine, save), drumUnit('v9', engine, save), bassUnit(engine, save), novaUnit(engine, save)];
 units.forEach((u) => (u.playing = () => playing));
 
+// Master level is shared by the transport knob and the mixer's master fader.
+let updMasterKnob = null;
+const master = {
+  get: () => mvol,
+  set: (v) => { mvol = v; engine.param(UNIT.global, P.master, mvol); updMasterKnob && updMasterKnob(); master.updFader && master.updFader(); },
+};
+const mixer = createMixer(engine, units, master, save);
+
+// ---- views ----
+function showView(v) {
+  const mix = v === 'mixer';
+  $('rack').hidden = mix;
+  $('mixer').hidden = !mix;
+  document.querySelectorAll('.tabs button').forEach((b) => b.setAttribute('aria-selected', b.dataset.v === v));
+  if (mix) mixer.sync();
+  try { sessionStorage.setItem('pulsarView', v); } catch (e) { /* fine */ }
+}
+document.querySelector('.tabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) showView(b.dataset.v); });
+
 // ---- transport ----
 const sendGlobal = () => { engine.param(UNIT.global, P.tempo, tempo); engine.param(UNIT.global, P.swing, swing); engine.param(UNIT.global, P.master, mvol); };
 function masterKnobs() {
@@ -36,7 +56,7 @@ function masterKnobs() {
   m.innerHTML = '';
   knob(m, 'Tempo', () => tempo, (v) => { tempo = Math.round(v); $('lcd').textContent = tempo; engine.param(UNIT.global, P.tempo, tempo); }, (v) => Math.round(v), 60, 180, save);
   knob(m, 'Swing', () => swing, (v) => { swing = v; engine.param(UNIT.global, P.swing, swing); }, pct, 0, 0.6, save);
-  knob(m, 'Master', () => mvol, (v) => { mvol = v; engine.param(UNIT.global, P.master, mvol); }, pct, 0, 1, save);
+  updMasterKnob = knob(m, 'Master', () => mvol, (v) => { mvol = v; engine.param(UNIT.global, P.master, mvol); master.updFader && master.updFader(); }, pct, 0, 1, save);
   $('lcd').textContent = tempo;
 }
 
@@ -90,14 +110,15 @@ $('songs').insertAdjacentHTML('beforeend', Object.keys(SONGS).map((n) => `<butto
 $('songs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) loadSong(b.dataset.s); });
 
 // ---- state ----
-const pushAll = () => { sendGlobal(); units.forEach((u) => u.push()); };
-const renderAll = () => { masterKnobs(); units.forEach((u) => u.render()); };
+const pushAll = () => { sendGlobal(); units.forEach((u) => u.push()); mixer.push(); };
+const renderAll = () => { masterKnobs(); units.forEach((u) => u.render()); mixer.render(); };
 
 let saved = null;
 try { saved = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e) { saved = null; }
 if (saved) {
   tempo = saved.tempo || 120; swing = saved.swing || 0; mvol = saved.mvol ?? 0.85;
   units.forEach((u) => saved[u.key] && u.restore(saved[u.key]));
+  mixer.restore(saved.mix);
   pushAll(); renderAll();
 } else {
   loadSong('Acid house');
@@ -110,3 +131,6 @@ engine.onStatus = (ok, text) => {
   $('start').disabled = !ok;
 };
 engine.boot();
+let startView = 'rack';
+try { startView = sessionStorage.getItem('pulsarView') || 'rack'; } catch (e) { /* fine */ }
+showView(startView);

@@ -216,7 +216,7 @@ mod tests {
         let mut hits = [0u64; 4];
         let mut n = 0;
         for s in 0..24_001u64 {
-            if let Some(_) = c.tick() {
+            if c.tick().is_some() {
                 hits[n] = s;
                 n += 1;
                 if n == 4 {

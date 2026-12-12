@@ -7,7 +7,9 @@
 //
 // Messages from the UI are calls: {f: '<export name>', a: [args]}. Only the
 // engine's own setter exports are allowed. Back to the UI go {t:'ready'},
-// {t:'error', msg} and {t:'step', n} (the global step, -1 when stopped).
+// {t:'error', msg}, {t:'step', n} (the global step, -1 when stopped) and
+// {t:'meters', m} about 30 times a second (peaks per channel, master, and
+// compressor/limiter gain reduction).
 
 const CALLABLE = new Set([
   'set_param', 'set_drum_voice', 'set_drum_step', 'drum_trigger', 'set_bass_step', 'bass_audition',
@@ -19,6 +21,7 @@ class PulsarEngine extends AudioWorkletProcessor {
     super();
     this.ok = false;
     this.last = -2;
+    this.blocks = 0;
     try {
       const mod = new WebAssembly.Module(options.processorOptions.wasm);
       this.e = new WebAssembly.Instance(mod, {}).exports;
@@ -54,6 +57,12 @@ class PulsarEngine extends AudioWorkletProcessor {
     if (this.e.memory.buffer !== this.buf) this.bind();
     out[0].set(n === 128 ? this.l : this.l.subarray(0, n));
     if (out[1]) out[1].set(n === 128 ? this.r : this.r.subarray(0, n));
+    if (++this.blocks >= 12) {
+      this.blocks = 0;
+      const n = this.e.meter_count();
+      const m = new Float32Array(this.e.memory.buffer, this.e.take_meters(), n).slice();
+      this.port.postMessage({ t: 'meters', m });
+    }
     const s = this.e.current_step();
     if (s !== this.last) {
       this.last = s;

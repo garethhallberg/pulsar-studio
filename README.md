@@ -20,6 +20,27 @@ All four run on one sample-accurate clock inside the engine. Each loops its own
 pattern length (1–16 in the UI, up to 64 in the engine), so lines of different
 lengths phase against each other.
 
+They feed a **mixer** (`pulsar-engine::mixer`): a strip per unit with 3-band EQ,
+constant-power pan, fader, mute, solo, two post-fader sends and a peak meter;
+two send pedals (**Tape Echo**, tempo-synced with wow, flutter and saturating
+feedback; **Hall**, a Freeverb-style stereo reverb); and a master chain of
+**Glue** (4:1 bus compressor with auto make-up) and **Wall** (peak limiter with
+a soft ceiling).
+
+### How the kits are tuned
+
+The 808-style and 909-style kits are tables of `DrumSpec` in `kits.rs`, tuned
+from published analyses of the original circuits (TR-808 service notes; Gordon
+Reid's *Synth Secrets*; Werner, Abel and Smith's CCRMA papers on the 808 bass
+drum and cymbal). The key differences they capture:
+
+- 808: bridged-T resonators that ring and decay on their own, so pitches barely
+  sweep. Kick ~56 Hz, snare ~238/476 Hz, toms 90/135/185 Hz, cowbell 540/800 Hz
+  through ~2.64 kHz, cymbal metal split into ~3.4 kHz and ~7 kHz bands.
+- 909: a hard-swept, waveshaped kick (~330 → ~55 Hz) with click and drive; a
+  180/330 Hz snare with brighter noise; hats, crash and ride synthesised and
+  crushed to 6 bits at ~30 kHz to echo the original's 6-bit cymbal samples.
+
 ## Layout
 
 ```
@@ -47,8 +68,8 @@ web/
 
 ```sh
 rustup target add wasm32-unknown-unknown   # once
-cargo test --release                       # 19 tests across clock, patterns, every drum voice, bass, chords, mixing
-./build-wasm.sh                            # → web/studio/engine.wasm (~68 KB, no imports)
+cargo test --release                       # 27 tests: clock, patterns, every drum voice, bass, chords, mixer, pedals
+./build-wasm.sh                            # → web/studio/engine.wasm (~72 KB, no imports)
 python3 tools/bundle.py                    # → dist/
 cd dist/studio && python3 -m http.server   # an AudioWorklet needs http, not file://
 ```
@@ -73,9 +94,17 @@ sysroot and run `BUILD_STD=1 ./build-wasm.sh`, which builds `core` from source.
   `process(128)` per render quantum and copies left/right out of linear memory.
   UI messages are `{f: '<export>', a: [args]}`, checked against a whitelist.
   It posts the global step back; each unit shows `step % its length`.
-- **UI**: one module per box. Each unit pushes its full state to the engine on
-  load and sends single changes as they happen. State is kept in
-  `localStorage` under `pulsarStudio`.
+- **UI**: one module per box, plus `mixer.js` for the Mixer view (strips,
+  master, stompbox pedals, meters). Each unit pushes its full state to the
+  engine on load and sends single changes as they happen. The worklet posts
+  meter peaks about 30 times a second. State is kept in `localStorage` under
+  `pulsarStudio`.
+
+Render every drum voice of both kits to `/tmp/voices/` for listening:
+
+```sh
+cargo run -p pulsar-render --release --example voices
+```
 
 ## Engine rules
 
@@ -83,12 +112,17 @@ sysroot and run `BUILD_STD=1 ./build-wasm.sh`, which builds `core` from source.
 - Every processor: `new()` (const), `prepare(sample_rate)`, then `tick()` per sample.
 - UI parameters arrive normalised 0..1 and are smoothed inside the engine.
 - The clock lives in the engine; the UI never schedules notes.
+- Large buffers (tape echo, reverb) are initialised in place (`init_at`) so the
+  wasm static is uninitialised memory, not megabytes of zeros in the binary.
+  Natively, use `pulsar_render::new_engine()`, which builds one on the heap
+  the same way (the engine is about 1.4 MB, too big for a thread's stack).
 
 ## Performance
 
-16 s of the full four-unit groove renders in about 0.73 s natively on a slow
-two-core cloud VM (about 4.6% of real time). Expect a fraction of that on an
-M1 Pro.
+16 s of the full groove through the mixer, echo and reverb renders in about
+1.7 s natively on a two-core 2.1 GHz Xeon cloud VM (about 11% of real time).
+Run `cargo run -p pulsar-render --release -- acid.wav 16` to see the figure on
+your own machine.
 
 ## Design
 

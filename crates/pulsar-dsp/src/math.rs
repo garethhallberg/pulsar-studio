@@ -1,7 +1,7 @@
 //! Small maths helpers. `libm` provides the transcendental functions that
 //! `core` lacks on `no_std` targets.
 
-pub use libm::{expf, powf, tanf, tanhf};
+pub use libm::{expf, powf, sinf, tanf, tanhf};
 
 pub const PI: f32 = core::f32::consts::PI;
 

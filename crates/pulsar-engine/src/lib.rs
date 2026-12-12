@@ -9,10 +9,11 @@
 
 #![no_std]
 
+pub mod mixer;
 pub mod units;
 
-use pulsar_dsp::math::{clamp, tanhf};
-use pulsar_dsp::smooth::Smoothed;
+use mixer::{Mixer, METERS};
+use pulsar_dsp::math::clamp;
 use pulsar_dsp::{KIT_808, KIT_909, KIT_VOICES};
 use pulsar_seq::{ArpMode, ChordStep, Clock, NoteStep, CHORD_NOTES, MAX_STEPS};
 use units::{clamp_len, BassUnit, ChordUnit, DrumUnit};
@@ -28,10 +29,17 @@ pub mod unit {
 
 /// Parameter ids. Ids below 10 are the same for every unit.
 pub mod param {
-    // every unit
+    // every unit (level, mute and the mixer strip live in the mixer)
     pub const LEVEL: u32 = 0;
     pub const MUTE: u32 = 1;
     pub const LENGTH: u32 = 2;
+    pub const PAN: u32 = 40;
+    pub const EQ_LOW: u32 = 41;
+    pub const EQ_MID: u32 = 42;
+    pub const EQ_HIGH: u32 = 43;
+    pub const SEND_ECHO: u32 = 44;
+    pub const SEND_HALL: u32 = 45;
+    pub const SOLO: u32 = 46;
     // drums
     pub const ACCENT_LEVEL: u32 = 3;
     // chord unit sequencing
@@ -73,6 +81,24 @@ pub mod param {
     pub const TEMPO: u32 = 0;
     pub const SWING: u32 = 1;
     pub const MASTER: u32 = 2;
+    // send pedals
+    pub const ECHO_ON: u32 = 10;
+    /// Echo time in 16th-note steps (1 = 1/16, 3 = dotted 1/8, 4 = 1/4 ...).
+    pub const ECHO_STEPS: u32 = 11;
+    pub const ECHO_FEEDBACK: u32 = 12;
+    pub const ECHO_TONE: u32 = 13;
+    pub const ECHO_WOW: u32 = 14;
+    pub const ECHO_RETURN: u32 = 15;
+    pub const HALL_ON: u32 = 20;
+    pub const HALL_SIZE: u32 = 21;
+    pub const HALL_DAMP: u32 = 22;
+    pub const HALL_RETURN: u32 = 23;
+    // master pedals
+    pub const GLUE_ON: u32 = 30;
+    pub const GLUE_SQUASH: u32 = 31;
+    pub const GLUE_RELEASE: u32 = 32;
+    pub const WALL_ON: u32 = 40;
+    pub const WALL_CEILING: u32 = 41;
 }
 
 pub struct Engine {
@@ -82,7 +108,7 @@ pub struct Engine {
     pub v9: DrumUnit,
     pub sq: BassUnit,
     pub nv: ChordUnit,
-    master: Smoothed,
+    pub mix: Mixer,
     current_step: i64,
 }
 
@@ -95,9 +121,26 @@ impl Engine {
             v9: DrumUnit::new(&KIT_909, 2000),
             sq: BassUnit::new(),
             nv: ChordUnit::new(),
-            master: Smoothed::new(0.85),
+            mix: Mixer::new(),
             current_step: -1,
         }
+    }
+
+    /// Initialise in place (no stack copy of the large mixer buffers).
+    /// Used for the WebAssembly static; equivalent to `Engine::new()`.
+    ///
+    /// # Safety
+    /// `p` must be valid for writes and properly aligned.
+    pub unsafe fn init_at(p: *mut Self) {
+        use core::ptr::addr_of_mut;
+        addr_of_mut!((*p).sr).write(48_000.0);
+        addr_of_mut!((*p).clock).write(Clock::new());
+        addr_of_mut!((*p).p16).write(DrumUnit::new(&KIT_808, 1000));
+        addr_of_mut!((*p).v9).write(DrumUnit::new(&KIT_909, 2000));
+        addr_of_mut!((*p).sq).write(BassUnit::new());
+        addr_of_mut!((*p).nv).write(ChordUnit::new());
+        Mixer::init_at(addr_of_mut!((*p).mix));
+        addr_of_mut!((*p).current_step).write(-1);
     }
 
     pub fn prepare(&mut self, sample_rate: f32) {
@@ -107,7 +150,17 @@ impl Engine {
         self.v9.prepare(sample_rate);
         self.sq.prepare(sample_rate);
         self.nv.prepare(sample_rate);
-        self.master.prepare(sample_rate, 0.01);
+        self.mix.prepare(sample_rate);
+        self.sync_echo(true);
+    }
+
+    /// Set the echo time from the tempo; `snap` skips the tape-speed glide.
+    fn sync_echo(&mut self, snap: bool) {
+        let secs = self.clock.step_samples() * self.mix.echo_steps as f64 / self.sr as f64;
+        self.mix.echo.set_time(secs as f32);
+        if snap {
+            self.mix.echo.snap_time();
+        }
     }
 
     fn drums(&mut self, u: u32) -> Option<&mut DrumUnit> {
@@ -120,35 +173,56 @@ impl Engine {
 
     pub fn set_param(&mut self, u: u32, id: u32, v: f32) {
         if u == unit::GLOBAL {
+            let on = v >= 0.5;
+            let m = &mut self.mix;
             match id {
                 param::TEMPO => self.clock.set_tempo(v),
                 param::SWING => self.clock.set_swing(v),
-                param::MASTER => self.master.set(clamp(v, 0.0, 1.0)),
+                param::MASTER => m.master.set(clamp(v, 0.0, 1.0)),
+                param::ECHO_ON => m.echo_on = on,
+                param::ECHO_STEPS => m.echo_steps = clamp(v, 0.25, 16.0),
+                param::ECHO_FEEDBACK => m.echo.feedback = clamp(v, 0.0, 1.0) * 0.95,
+                param::ECHO_TONE => m.echo.set_tone(v),
+                param::ECHO_WOW => m.echo.set_wow(v),
+                param::ECHO_RETURN => m.echo_return = clamp(v, 0.0, 1.0),
+                param::HALL_ON => m.hall_on = on,
+                param::HALL_SIZE => m.set_hall(Some(v), None),
+                param::HALL_DAMP => m.set_hall(None, Some(v)),
+                param::HALL_RETURN => m.hall_return = clamp(v, 0.0, 1.0),
+                param::GLUE_ON => m.glue_on = on,
+                param::GLUE_SQUASH => m.set_glue(Some(v), None),
+                param::GLUE_RELEASE => m.set_glue(None, Some(v)),
+                param::WALL_ON => m.wall_on = on,
+                param::WALL_CEILING => m.wall.set_ceiling(v),
                 _ => {}
             }
             return;
         }
-        // Shared ids
-        if id < 3 {
-            let ch = match u {
-                unit::P16 => &mut self.p16.channel,
-                unit::V9 => &mut self.v9.channel,
-                unit::SQ => &mut self.sq.channel,
-                unit::NV => &mut self.nv.channel,
-                _ => return,
-            };
+        // Mixer strip ids
+        if (u as usize) < mixer::STRIPS && (id < 2 || (param::PAN..=param::SOLO).contains(&id)) {
+            let st = &mut self.mix.strips[u as usize];
             match id {
-                param::LEVEL => ch.set_level(v),
-                param::MUTE => ch.set_muted(v >= 0.5),
-                _ => {
-                    let n = clamp_len(v as usize);
-                    match u {
-                        unit::P16 => self.p16.pattern.len = n,
-                        unit::V9 => self.v9.pattern.len = n,
-                        unit::SQ => self.sq.pattern.len = n,
-                        _ => self.nv.pattern.len = n,
-                    }
-                }
+                param::LEVEL => st.level = clamp(v, 0.0, 1.0),
+                param::MUTE => st.muted = v >= 0.5,
+                param::PAN => st.set_pan(v),
+                param::EQ_LOW => st.set_eq(0, v),
+                param::EQ_MID => st.set_eq(1, v),
+                param::EQ_HIGH => st.set_eq(2, v),
+                param::SEND_ECHO => st.send_a = clamp(v, 0.0, 1.0),
+                param::SEND_HALL => st.send_b = clamp(v, 0.0, 1.0),
+                param::SOLO => st.solo = v >= 0.5,
+                _ => {}
+            }
+            return;
+        }
+        if id == param::LENGTH {
+            let n = clamp_len(v as usize);
+            match u {
+                unit::P16 => self.p16.pattern.len = n,
+                unit::V9 => self.v9.pattern.len = n,
+                unit::SQ => self.sq.pattern.len = n,
+                unit::NV => self.nv.pattern.len = n,
+                _ => {}
             }
             return;
         }
@@ -291,6 +365,7 @@ impl Engine {
 
     pub fn start(&mut self) {
         self.clock.start();
+        self.sync_echo(true);
     }
 
     pub fn stop(&mut self) {
@@ -310,9 +385,15 @@ impl Engine {
         self.current_step
     }
 
+    /// Peak levels since the last call; layout in `mixer::METERS`.
+    pub fn take_meters(&mut self) -> &[f32; METERS] {
+        self.mix.take_meters()
+    }
+
     /// Render stereo audio.
     pub fn process(&mut self, left: &mut [f32], right: &mut [f32]) {
         let step_samples = self.clock.step_samples();
+        self.sync_echo(false);
         for (l, r) in left.iter_mut().zip(right.iter_mut()) {
             if let Some(n) = self.clock.tick() {
                 self.current_step = n as i64;
@@ -321,12 +402,11 @@ impl Engine {
                 self.sq.on_step(n, step_samples);
                 self.nv.on_step(n, step_samples);
             }
-            let mono = self.p16.tick() + self.v9.tick() + self.sq.tick();
-            let (cl, cr) = self.nv.tick();
-            let m = self.master.tick();
-            // Gentle soft clip on the master so overs are round, not harsh.
-            *l = tanhf((mono + cl) * m * 0.9);
-            *r = tanhf((mono + cr) * m * 0.9);
+            let d1 = self.p16.tick();
+            let d2 = self.v9.tick();
+            let b = self.sq.tick();
+            let c = self.nv.tick();
+            (*l, *r) = self.mix.tick([(d1, d1), (d2, d2), (b, b), c]);
         }
     }
 }
