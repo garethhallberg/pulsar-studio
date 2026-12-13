@@ -3,7 +3,7 @@
 // keyboard. The engine does the voices, chorus and sequencing.
 
 import { UNIT, P, NV } from '../engine.js';
-import { knob, fader, pct, shell, clamp, banked, restoreBanks, BANKS } from '../ui.js';
+import { knob, fader, pct, shell, clamp, banked, restoreBanks, BANKS, playable, hasKeys, typing } from '../ui.js';
 
 const THEME = { pn: 'linear-gradient(180deg,#4a2540,#3a1c33 35%,#2c1527)', tx: '#f6ecf2', sub: '#d6b3c8', led: '#ff6fae', btn: '#24101f',
   key1: '#efe3ea', key1b: '#d6c3cf', key2: '#a85a86', key2b: '#874568', k1: '#9a8a94', k2: '#2a1a26', kp: '#ff6fae' };
@@ -81,7 +81,7 @@ export function novaUnit(engine, save) {
     <p class="lab">Chord set</p><div class="tog" data-r="sets" style="margin:0 0 10px"></div>
     <p class="lab" data-r="nl"></p><div class="pads" data-r="pads"></div><div class="tog" data-r="ntog"></div>
     <div class="tog" style="align-items:center"><button class="sm" data-r="mode"></button><button class="sm" data-r="arp"></button><div class="knobs" data-r="gk"></div></div>
-    <p class="hint">Play live on a computer keyboard: <kbd>A</kbd>–<kbd>K</kbd> are the notes, <kbd>Z</kbd> / <kbd>X</kbd> shift octave (<span data-r="oct">0</span>).</p>
+    <p class="hint">Play live on a computer keyboard when this panel shows <b>⌨ Keys</b> (click it to take them): <kbd>A</kbd>–<kbd>K</kbd> are the notes, <kbd>Z</kbd> / <kbd>X</kbd> shift octave (<span data-r="oct">0</span>).</p>
    </div><div>
     <p class="lab">Patch</p><div class="tog" data-r="patches" style="margin:0 0 10px"></div>
     <div class="secs" data-r="secs"></div>
@@ -180,7 +180,7 @@ export function novaUnit(engine, save) {
   const KEYS = 'awsedftgyhujk', held = {};
   let oct = 0;
   document.addEventListener('keydown', (e) => {
-    if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+    if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || !hasKeys(u) || typing(e)) return;
     const k = e.key.toLowerCase();
     if (k === 'z' || k === 'x') { oct = clamp(oct + (k === 'x' ? 1 : -1), -2, 2); q('oct').textContent = (oct > 0 ? '+' : '') + oct; return; }
     const i = KEYS.indexOf(k);
@@ -193,6 +193,8 @@ export function novaUnit(engine, save) {
   const up = (k) => { if (held[k] != null) { engine.call('chord_note_off', held[k]); delete held[k]; } };
   document.addEventListener('keyup', (e) => up(e.key.toLowerCase()));
   window.addEventListener('blur', () => Object.keys(held).forEach(up));
+  u.releaseKeys = () => Object.keys(held).forEach(up);
+  playable(u);
 
   u.onClear = () => { u.steps.fill(-1); u.steps.forEach((_, i) => sendStep(i)); u.renderSteps(); u.renderSeq(); u.drawBanks(); };
   const tok = (x) => (x === '-' ? -1 : x === '=' ? -2 : clamp((+x || 1) - 1, 0, 7));

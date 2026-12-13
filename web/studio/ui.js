@@ -26,7 +26,7 @@ export function restoreBanks(u, s, field, fix) {
   const list = Array.isArray(s.banks) ? s.banks : s[field] ? [{ [field]: s[field], len: s.len }] : [];
   u.banks = Array.from({ length: BANKS }, (_, i) => {
     const b = u.makeBank(), o = list[i];
-    if (o) { fix(b, o[field]); b.len = Math.min(16, Math.max(1, o.len || 16)); }
+    if (o) { fix(b, o[field]); b.len = Math.min(u.maxLen || 16, Math.max(1, o.len || 16)); }
     return b;
   });
   u.bank = Math.min(BANKS - 1, Math.max(0, s.bank | 0));
@@ -123,7 +123,7 @@ export function shell(u, theme, save) {
   u.drawLen = () => { q('len').textContent = u.len + ' steps'; };
   q('mute').addEventListener('click', () => { u.mute = !u.mute; u.onMute(); u.drawMute(); u.onVolChange && u.onVolChange(); save(); });
   q('lenDown').addEventListener('click', () => { u.len = Math.max(1, u.len - 1); u.onLength(); u.drawLen(); save(); });
-  q('lenUp').addEventListener('click', () => { u.len = Math.min(16, u.len + 1); u.onLength(); u.drawLen(); save(); });
+  q('lenUp').addEventListener('click', () => { u.len = Math.min(u.maxLen || 16, u.len + 1); u.onLength(); u.drawLen(); save(); });
   q('clr').addEventListener('click', () => { u.onClear(); save(); });
 
   // ---- banks ----
@@ -160,3 +160,36 @@ export function shell(u, theme, save) {
   });
   return q;
 }
+
+// ---- computer keyboard: plays the synth touched last ----
+const keyUnits = [];
+let keyUnit = null;
+
+/** Let the computer keyboard play `u`. The synth touched last gets the keys. */
+export function playable(u) {
+  keyUnits.push(u);
+  const badge = document.createElement('span');
+  badge.className = 'keysbadge';
+  badge.textContent = '\u2328 Keys';
+  badge.title = 'The computer keyboard (A to K) plays this synth. Click another synth to move it there.';
+  u.el.querySelector('.nm').appendChild(badge);
+  u.el.addEventListener('pointerdown', () => setKeyUnit(u), true);
+  if (!keyUnit) setKeyUnit(u);
+}
+
+export function setKeyUnit(u) {
+  if (keyUnit === u) return;
+  const old = keyUnit;
+  keyUnit = u;
+  keyUnits.forEach((x) => x.el.classList.toggle('keys', x === u));
+  if (old && old.releaseKeys) old.releaseKeys();
+}
+
+/** True if the computer keyboard should play `u` now. */
+export const hasKeys = (u) => keyUnit === u;
+
+/** True if a key press belongs to a text field rather than the synths. */
+export const typing = (e) => {
+  const t = e.target;
+  return !!t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+};

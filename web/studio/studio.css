@@ -80,16 +80,16 @@ h1{margin:20px 0 4px;font:700 clamp(30px,5vw,46px)/1.05 "Archivo Narrow";text-wr
 .ft i{position:absolute;left:2px;right:2px;height:16px;bottom:calc(var(--p,.5)*(100% - 16px));border-radius:2px;background:linear-gradient(#f2f2f2,#9c9c9c);box-shadow:0 2px 3px #000}
 .ft i::after{content:"";position:absolute;left:3px;right:3px;top:7px;height:2px;background:var(--led)}
 .fd output{font:14px/1 VT323,monospace;color:var(--led)}
-.sq .st,.nv .st{min-height:64px}
-.sq .st b,.nv .st b{position:absolute;top:22px;left:0;right:0;font:700 18px/1 "Archivo Narrow";text-align:center}
+.sq .st,.nv .st,.ob .st{min-height:64px}
+.sq .st b,.nv .st b,.ob .st b{position:absolute;top:22px;left:0;right:0;font:700 18px/1 "Archivo Narrow";text-align:center}
 .nv .st b{font-size:14px;top:26px;white-space:nowrap;overflow:hidden}
-.sq .st.rest b,.nv .st.rest b{opacity:.35}
-.sq .st em span{position:static;font-size:12px}
+.sq .st.rest b,.nv .st.rest b,.ob .st.rest b{opacity:.35}
+.sq .st em span,.ob .st em span{position:static;font-size:12px}
 .st.sl::after{content:"";position:absolute;left:3px;right:-9px;bottom:-1px;height:5px;border-radius:3px;background:#ff5a3a;z-index:1}
-.sq .st em{top:4px}
-.sq .st em{position:absolute;top:3px;left:4px;right:4px;display:flex;justify-content:space-between;font:600 11px/1 "Archivo Narrow";font-style:normal}
-.sq .st.sel,.nv .st.sel{outline:3px solid var(--led);outline-offset:1px}
-.sq .st.now,.nv .st.now{outline:2px solid #fff}
+.sq .st em,.ob .st em{top:4px}
+.sq .st em,.ob .st em{position:absolute;top:3px;left:4px;right:4px;display:flex;justify-content:space-between;font:600 11px/1 "Archivo Narrow";font-style:normal}
+.sq .st.sel,.nv .st.sel,.ob .st.sel{outline:3px solid var(--led);outline-offset:1px}
+.sq .st.now,.nv .st.now,.ob .st.now{outline:2px solid #fff}
 .ed{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px 22px;padding:12px 0}
 @media(max-width:720px){.ed{grid-template-columns:minmax(0,1fr)}}
 .kb{position:relative;height:118px;display:flex;gap:3px}
@@ -285,3 +285,16 @@ dialog.export .go{background:#b8ff3a;color:#111;border-color:#000}
 .take .sm:disabled{opacity:.45;cursor:default}
 .take .info{font:18px/1 VT323,monospace;color:var(--mute);min-width:15ch}
 dialog.export .takenote{margin:0;padding:8px 10px;border-radius:5px;background:#ff3a3a14;border:1px solid #ff3a3a44;font-size:14px}
+
+/* ---- Orbit-1 ---- */
+.obg{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.4fr);gap:14px 22px;padding:12px 0}
+.obg .knobs{margin-top:8px}
+.obpg{align-items:center}
+.obpg [data-r=pages]{display:inline-flex;gap:4px;flex-wrap:wrap}
+.obpg .sm:disabled{opacity:.35;cursor:default}
+.ob .tog .sm{min-height:38px;padding:2px 10px}
+@media (max-width:900px){.obg,.nvg{grid-template-columns:1fr}}
+
+/* ---- which synth the computer keyboard plays ---- */
+.keysbadge{display:none;margin-left:8px;padding:1px 7px;border-radius:9px;background:var(--led);color:#111;font:700 11px/1.6 "Archivo Narrow";letter-spacing:.03em;vertical-align:middle}
+.unit.keys .keysbadge{display:inline-block}

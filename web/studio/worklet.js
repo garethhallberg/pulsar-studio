@@ -17,7 +17,7 @@ const CALLABLE = new Set([
   'set_param', 'set_drum_voice', 'set_drum_step', 'drum_trigger', 'set_bass_step', 'bass_audition',
   'set_chord_step', 'chord_note_on', 'chord_note_off', 'start', 'stop',
   'set_length', 'select_bank', 'set_mode', 'set_section', 'set_song_length', 'set_song_entry', 'trigger_section',
-  'schedule',
+  'schedule', 'set_orbit_step', 'orbit_key_on', 'orbit_key_off',
 ]);
 
 class PulsarEngine extends AudioWorkletProcessor {

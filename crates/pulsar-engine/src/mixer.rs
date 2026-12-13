@@ -7,7 +7,7 @@ use pulsar_dsp::math::{clamp, sinf, PI};
 use pulsar_dsp::smooth::Smoothed;
 use core::f32::consts::{FRAC_1_SQRT_2, SQRT_2};
 
-pub const STRIPS: usize = 4;
+pub const STRIPS: usize = 5;
 /// Meter slots: L/R per strip, then master L/R, compressor and limiter
 /// gain reduction (dB).
 pub const METERS: usize = STRIPS * 2 + 4;
@@ -130,7 +130,7 @@ pub struct Mixer {
 impl Mixer {
     pub const fn new() -> Self {
         Self {
-            strips: [Strip::new(0.8), Strip::new(0.8), Strip::new(0.7), Strip::new(0.6)],
+            strips: [Strip::new(0.8), Strip::new(0.8), Strip::new(0.7), Strip::new(0.6), Strip::new(0.6)],
             echo: TapeEcho::new(),
             echo_on: true,
             section_echo: true,
@@ -165,7 +165,7 @@ impl Mixer {
         use core::ptr::addr_of_mut;
         TapeEcho::init_at(addr_of_mut!((*p).echo));
         Hall::init_at(addr_of_mut!((*p).hall));
-        addr_of_mut!((*p).strips).write([Strip::new(0.8), Strip::new(0.8), Strip::new(0.7), Strip::new(0.6)]);
+        addr_of_mut!((*p).strips).write([Strip::new(0.8), Strip::new(0.8), Strip::new(0.7), Strip::new(0.6), Strip::new(0.6)]);
         addr_of_mut!((*p).echo_on).write(true);
         addr_of_mut!((*p).section_echo).write(true);
         addr_of_mut!((*p).section_hall).write(true);

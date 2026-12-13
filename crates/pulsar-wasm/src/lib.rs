@@ -94,12 +94,12 @@ mod exports {
     #[no_mangle]
     pub extern "C" fn set_section(
         i: u32, bars: u32, tempo: f32,
-        b0: u32, b1: u32, b2: u32, b3: u32,
-        f0: u32, f1: u32, f2: u32, f3: u32,
+        b0: u32, b1: u32, b2: u32, b3: u32, b4: u32,
+        f0: u32, f1: u32, f2: u32, f3: u32, f4: u32,
         mutes: u32, fx: u32,
     ) {
-        let b = [b0, b1, b2, b3].map(|x| x.min(255) as u8);
-        let f = [f0, f1, f2, f3].map(|x| x.min(255) as u8);
+        let b = [b0, b1, b2, b3, b4].map(|x| x.min(255) as u8);
+        let f = [f0, f1, f2, f3, f4].map(|x| x.min(255) as u8);
         engine().set_section(i as usize, bars, tempo, b, f, mutes, fx);
     }
 
@@ -169,6 +169,21 @@ mod exports {
     #[no_mangle]
     pub extern "C" fn set_bass_step(bank: u32, i: u32, note: u32, octave: i32, accent: u32, slide: u32, gate: u32) {
         engine().set_bass_step(bank as usize, i as usize, step(note, octave, accent, slide, gate));
+    }
+
+    #[no_mangle]
+    pub extern "C" fn set_orbit_step(bank: u32, i: u32, note: u32, octave: i32, accent: u32, tie: u32, gate: u32) {
+        engine().set_orbit_step(bank as usize, i as usize, step(note, octave, accent, tie, gate));
+    }
+
+    #[no_mangle]
+    pub extern "C" fn orbit_key_on(note: i32, velocity: f32) {
+        engine().orbit_key_on(note, velocity);
+    }
+
+    #[no_mangle]
+    pub extern "C" fn orbit_key_off(note: i32) {
+        engine().orbit_key_off(note);
     }
 
     #[no_mangle]

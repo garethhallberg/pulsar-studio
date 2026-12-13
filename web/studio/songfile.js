@@ -12,7 +12,7 @@
 
 export const FORMAT = 'pulsar-song';
 export const VERSION = 1;
-export const UNIT_KEYS = ['p16', 'v9', 'sq', 'nv'];
+export const UNIT_KEYS = ['p16', 'v9', 'sq', 'nv', 'ob'];
 
 /** Studio state → file text. */
 export function toFile(name, s) {

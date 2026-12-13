@@ -6,6 +6,7 @@ import { knob, pct } from './ui.js';
 import { drumUnit } from './units/drums.js';
 import { bassUnit } from './units/bass.js';
 import { novaUnit } from './units/nova.js';
+import { orbitUnit } from './units/orbit.js';
 import { SONGS } from './songs.js';
 import { createMixer } from './mixer.js';
 import { createSong } from './song.js';
@@ -32,7 +33,7 @@ const save = () => {
   }, 250);
 };
 
-const units = [drumUnit('p16', engine, save), drumUnit('v9', engine, save), bassUnit(engine, save), novaUnit(engine, save)];
+const units = [drumUnit('p16', engine, save), drumUnit('v9', engine, save), bassUnit(engine, save), novaUnit(engine, save), orbitUnit(engine, save)];
 units.forEach((u) => (u.playing = () => playing));
 
 // Master level is shared by the transport knob and the mixer's master fader.
@@ -101,7 +102,8 @@ function frame() {
   const now = engine.now();
   while (pending.length && pending[0].at <= now) {
     const m = pending.shift(), n = m.n;
-    units.forEach((u, i) => { const b = (m.pb >>> (8 * i)) & 255; u.setPlayBank(n < 0 || b === 255 ? null : b); });
+    // Playing banks: four bits per unit in rack order, 15 = none.
+    units.forEach((u, i) => { const b = (m.pb >>> (4 * i)) & 15; u.setPlayBank(n < 0 || b === 15 ? null : b); });
     units.forEach((u) => u.show(n));
     song.show(m);
     if (n >= 0 && Math.round(m.bpm) !== tempo) $('lcd').textContent = Math.round(m.bpm);

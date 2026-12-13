@@ -17,10 +17,34 @@ engine spike: [Pulsar Engine Test](https://claude.ai/artifact/Gvnp6Ptjj81LV8wM5U
 | Vector-9 | 909-style drums | `kits::KIT_909` played by `drums::Hit` |
 | Squelch-03 | 303-style bass | `voice303::Voice303` |
 | Nova-6 | Juno-style chords | `juno::Juno` (6 voices) + `chorus::Chorus` |
+| Orbit-1 | SH-101-style monosynth | `orbit::Orbit` |
 
-All four run on one sample-accurate clock inside the engine. Each loops its own
-pattern length (1–16 in the UI, up to 64 in the engine), so lines of different
+All five run on one sample-accurate clock inside the engine. Each loops its own
+pattern length (1–16 steps in the UI, 1–64 for Orbit-1), so lines of different
 lengths phase against each other.
+
+### Orbit-1
+
+An SH-101-style monosynth for leads and melodies. One oscillator phase drives
+the saw, the pulse and the sub (a flip-flop divider: one octave down, two down,
+or two down at 25% width), mixed with noise on sliders, into the ladder filter
+(cutoff, resonance, envelope, LFO, keyboard follow) and an amp that follows the
+ADSR or the gate. The LFO is triangle, square, random (sample and hold) or
+noise, for vibrato, filter movement and pulse-width modulation (PWM can also
+follow the envelope). Range 16'/8'/4'/2'; portamento off, on, or auto (glides
+only between tied or overlapping notes). Its sequencer runs up to 64 steps,
+shown 16 at a time with page buttons that follow the playhead; a step holds a
+note, an octave, an accent and a tie. Six patches: Classic lead, Square lead,
+PWM lead, Acid lead, Sub bass and Noise sweep.
+
+The computer keyboard plays whichever synth (Nova-6 or Orbit-1) was clicked
+last; a **⌨ Keys** badge shows which. Orbit-1's live keys use last-note
+priority, so overlapping notes glide in auto portamento.
+
+Adding a fifth box changed a few interfaces: sections carry five banks and
+fills (the four-bank form still parses, with Orbit-1 sitting out), playing
+banks are reported four bits per unit (15 = none), there are five mixer
+strips, and songs saved before Orbit-1 open with it empty.
 
 They feed a **mixer** (`pulsar-engine::mixer`): a strip per unit with 3-band EQ,
 constant-power pan, fader, mute, solo, two post-fader sends and a peak meter;
@@ -68,10 +92,11 @@ crates/
   pulsar-dsp/     no_std DSP: PolyBLEP oscillators, ZDF ladder, state-variable
                   filter, envelopes (decay, amp, ADSR), noise, smoothing;
                   drum synthesis (drums.rs) and the kit tables (kits.rs);
-                  the 303-style voice; the Juno-style polysynth and chorus
+                  the 303-style voice; the Juno-style polysynth and chorus;
+                  the SH-101-style monosynth (orbit.rs)
   pulsar-seq/     no_std sequencing: clock with swing; note, drum and chord
                   patterns; arpeggiator modes
-  pulsar-engine/  no_std engine: the four units with 8 banks each, the mixer,
+  pulsar-engine/  no_std engine: the five units with 8 banks each, the mixer,
                   sections and song/live modes (song.rs), and the flat
                   parameter/step API the UI drives
   pulsar-wasm/    extern "C" exports over the engine for the AudioWorklet
@@ -93,7 +118,7 @@ web/
                   song.js (Song view), songs.js (grooves), songfile.js
                   (file format), doc.js (New/Open/Save, unsaved changes),
                   export.js (Export Audio), take.js (take recording),
-                  units/{drums,bass,nova}.js, worklet.js, engine.wasm
+                  units/{drums,bass,nova,orbit}.js, worklet.js, engine.wasm
   engine-test/    the original spike page (frozen, with its own wasm)
 songs/            example songs (.pulsar.json), checked by the songfile tests
 ```
@@ -137,7 +162,7 @@ then renamed over it).
 ## Takes
 
 A take is a recorded performance: knob, fader and pedal moves, mutes and
-solos, bank and section changes, live Nova-6 notes and drum hits, each at the
+solos, bank and section changes, live Nova-6 and Orbit-1 notes and drum hits, each at the
 song position it happened. Press **● Rec** in the transport, then **Start**;
 **Stop** ends the take. **Play take** replays it with the song, sample-exact;
 **Clear** throws it away. The take is saved in the song file and included in
@@ -197,8 +222,8 @@ Save file and Open file… buttons download and import the same files.
 
 ```sh
 rustup target add wasm32-unknown-unknown   # once
-cargo test --release                       # 51 tests: clock, patterns, drum voices, bass, chords, mixer, pedals, banks, songs, native calls, mixdown, takes
-./build-wasm.sh                            # → web/studio/engine.wasm (~91 KB, no imports)
+cargo test --release                       # 61 tests: clock, patterns, drum voices, bass, chords, Orbit-1, mixer, pedals, banks, songs, native calls, mixdown, takes
+./build-wasm.sh                            # → web/studio/engine.wasm (~103 KB, no imports)
 node tools/test_songfile.mjs               # song file format + every example in songs/ opens
 python3 tools/serve.py                     # → http://localhost:8000/studio/ (no browser caching)
 ```

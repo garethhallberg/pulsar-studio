@@ -16,7 +16,7 @@ pub enum Call {
     SetLength { unit: u32, bank: usize, len: usize },
     SelectBank { unit: u32, bank: usize },
     SetMode(u32),
-    SetSection { i: usize, bars: u32, tempo: f32, banks: [u8; 4], fills: [u8; 4], mutes: u32, fx: u32 },
+    SetSection { i: usize, bars: u32, tempo: f32, banks: [u8; 5], fills: [u8; 5], mutes: u32, fx: u32 },
     SetSongLength(usize),
     SetSongEntry { i: usize, section: usize },
     TriggerSection(usize),
@@ -28,6 +28,9 @@ pub enum Call {
     ChordNoteOff(i32),
     Start,
     Stop,
+    SetOrbitStep { bank: usize, i: usize, step: NoteStep },
+    OrbitKeyOn { note: i32, velocity: f32 },
+    OrbitKeyOff(i32),
 }
 
 fn step(note: f64, octave: f64, accent: f64, slide: f64, gate: f64) -> NoteStep {
@@ -48,10 +51,11 @@ fn bank_byte(x: f64) -> u8 {
 /// Call names by number, for backends that can't pass strings (the
 /// AudioWorklet's `schedule` export). The order is part of the interface:
 /// `web/studio/engine.js` has the same list. Append only.
-pub const NAMES: [&str; 18] = [
+pub const NAMES: [&str; 21] = [
     "set_param", "set_drum_voice", "set_drum_step", "set_length", "select_bank", "set_mode",
     "set_section", "set_song_length", "set_song_entry", "trigger_section", "drum_trigger",
     "set_bass_step", "bass_audition", "set_chord_step", "chord_note_on", "chord_note_off", "start", "stop",
+    "set_orbit_step", "orbit_key_on", "orbit_key_off",
 ];
 
 impl Call {
@@ -76,18 +80,21 @@ impl Call {
             "select_bank" => Call::SelectBank { unit: u(0)?, bank: us(1)? },
             "set_mode" => Call::SetMode(u(0)?),
             "set_section" => {
-                if a.len() < 13 {
-                    return None;
+                // i, bars, tempo, a bank per unit, a fill per unit, mutes, fx.
+                // Four units (13 arguments) is the format from before Orbit-1:
+                // Orbit-1 then sits the section out.
+                let units = match a.len() {
+                    n if n >= 15 => 5,
+                    13 | 14 => 4,
+                    _ => return None,
+                };
+                let mut banks = [255u8; 5];
+                let mut fills = [255u8; 5];
+                for k in 0..units {
+                    banks[k] = bank_byte(a[3 + k]);
+                    fills[k] = bank_byte(a[3 + units + k]);
                 }
-                Call::SetSection {
-                    i: us(0)?,
-                    bars: u(1)?,
-                    tempo: f(2)?,
-                    banks: [3, 4, 5, 6].map(|k| bank_byte(a[k])),
-                    fills: [7, 8, 9, 10].map(|k| bank_byte(a[k])),
-                    mutes: u(11)?,
-                    fx: u(12)?,
-                }
+                Call::SetSection { i: us(0)?, bars: u(1)?, tempo: f(2)?, banks, fills, mutes: u(3 + 2 * units)?, fx: u(4 + 2 * units)? }
             }
             "set_song_length" => Call::SetSongLength(us(0)?),
             "set_song_entry" => Call::SetSongEntry { i: us(0)?, section: us(1)? },
@@ -119,6 +126,14 @@ impl Call {
             }
             "chord_note_on" => Call::ChordNoteOn { note: n(0)? as i32, velocity: f(1)? },
             "chord_note_off" => Call::ChordNoteOff(n(0)? as i32),
+            "set_orbit_step" => {
+                if a.len() < 7 {
+                    return None;
+                }
+                Call::SetOrbitStep { bank: us(0)?, i: us(1)?, step: step(a[2], a[3], a[4], a[5], a[6]) }
+            }
+            "orbit_key_on" => Call::OrbitKeyOn { note: n(0)? as i32, velocity: f(1)? },
+            "orbit_key_off" => Call::OrbitKeyOff(n(0)? as i32),
             "start" => Call::Start,
             "stop" => Call::Stop,
             _ => return None,
@@ -146,6 +161,9 @@ impl Call {
             Call::ChordNoteOff(note) => e.chord_note_off(note),
             Call::Start => e.start(),
             Call::Stop => e.stop(),
+            Call::SetOrbitStep { bank, i, step } => e.set_orbit_step(bank, i, step),
+            Call::OrbitKeyOn { note, velocity } => e.orbit_key_on(note, velocity),
+            Call::OrbitKeyOff(note) => e.orbit_key_off(note),
         }
     }
 }

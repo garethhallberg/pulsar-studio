@@ -27,7 +27,7 @@ fn step_samples() -> usize {
 }
 
 fn mute_all_but(e: &mut Engine, keep: u32) {
-    for u in [unit::P16, unit::V9, unit::SQ, unit::NV] {
+    for u in [unit::P16, unit::V9, unit::SQ, unit::NV, unit::OB] {
         e.set_param(u, param::MUTE, if u == keep { 0.0 } else { 1.0 });
     }
 }
@@ -320,10 +320,11 @@ fn meters_report_and_reset() {
     load_acid_house(&mut e);
     e.start();
     render(&mut e, 0.5, SR);
+    let master = pulsar_engine::mixer::STRIPS * 2;
     let m = *e.take_meters();
-    assert!(m[8] > 0.01 && m[9] > 0.01, "master meters empty: {:?}", &m[8..10]);
+    assert!(m[master] > 0.01 && m[master + 1] > 0.01, "master meters empty: {:?}", &m[master..master + 2]);
     let again = *e.take_meters();
-    assert_eq!(again[8], 0.0, "meters should reset after reading");
+    assert_eq!(again[master], 0.0, "meters should reset after reading");
 }
 
 #[test]
@@ -379,7 +380,7 @@ fn bank_change_waits_for_the_bar_line() {
     render(&mut e, 0.2, SR);
     e.select_bank(unit::P16, 1); // mid-bar: bank A keeps playing to the bar line
     let (l, _) = render(&mut e, 4.0, SR);
-    let b = e.playing_banks() & 0xff;
+    let b = e.playing_banks() & 0xf;
     assert_eq!(b, 1);
     // RS on step 4 of the second bar onwards, nothing on step 4 of the first
     let s = step_samples();
@@ -395,8 +396,8 @@ fn song_plays_sections_with_banks_mutes_and_fills() {
     load_acid_house(&mut e);
     pulsar_render::load_bass_bank(&mut e, 1, "C^a - - - - - - - - - - - - - - -");
     // section 0: everything, 1 bar; section 1: bass only on bank B, 1 bar
-    e.set_section(0, 1, 0.0, [0, 0, 0, 0], [255; 4], 0, 3);
-    e.set_section(1, 1, 0.0, [255, 255, 1, 255], [255; 4], 0b1000, 3);
+    e.set_section(0, 1, 0.0, [0, 0, 0, 0, 255], [255; 5], 0, 3);
+    e.set_section(1, 1, 0.0, [255, 255, 1, 255, 255], [255; 5], 0b1000, 3);
     e.set_song_entry(0, 0);
     e.set_song_entry(1, 1);
     e.set_song_length(2);
@@ -407,30 +408,30 @@ fn song_plays_sections_with_banks_mutes_and_fills() {
     assert_eq!(e.song_position() >> 8 & 0xff, 0);
     render(&mut e, (bar_samples() as f32) / SR as f32, SR);
     assert_eq!(e.song_position() >> 8 & 0xff, 1, "second section should be playing");
-    assert_eq!(e.playing_banks(), 255 | 255 << 8 | 1 << 16 | 255 << 24);
+    assert_eq!(e.playing_banks(), 15 | 15 << 4 | 1 << 8 | 15 << 12 | 15 << 16);
 }
 
 #[test]
 fn live_mode_switches_on_the_next_bar() {
     let mut e = engine();
-    e.set_section(0, 4, 0.0, [0; 4], [255; 4], 0, 3);
-    e.set_section(1, 4, 0.0, [2; 4], [255; 4], 0, 3);
+    e.set_section(0, 4, 0.0, [0; 5], [255; 5], 0, 3);
+    e.set_section(1, 4, 0.0, [2; 5], [255; 5], 0, 3);
     e.set_mode(2);
     e.trigger_section(0);
     e.start();
     render(&mut e, 0.3, SR);
     e.trigger_section(1);
     assert_eq!(e.queued_section(), 1);
-    assert_eq!(e.playing_banks() & 0xff, 0);
+    assert_eq!(e.playing_banks() & 0xf, 0);
     render(&mut e, (bar_samples() as f32) / SR as f32, SR);
-    assert_eq!(e.playing_banks() & 0xff, 2);
+    assert_eq!(e.playing_banks() & 0xf, 2);
     assert_eq!(e.queued_section(), -1);
 }
 
 #[test]
 fn section_tempo_changes_the_clock() {
     let mut e = engine();
-    e.set_section(0, 1, 100.0, [0; 4], [255; 4], 0, 3);
+    e.set_section(0, 1, 100.0, [0; 5], [255; 5], 0, 3);
     e.set_song_entry(0, 0);
     e.set_song_length(1);
     e.set_mode(1);
@@ -518,4 +519,85 @@ fn stop_and_start_clear_the_schedule() {
     e.schedule(100.0, Call::SetMode(1));
     e.start();
     assert_eq!(e.scheduled(), 0);
+}
+
+// ---- Orbit-1 -----------------------------------------------------------------
+
+fn orbit_note(note: u8, octave: i8, tie: bool) -> pulsar_seq::NoteStep {
+    pulsar_seq::NoteStep { note, octave, accent: false, slide: tie, gate: true }
+}
+
+#[test]
+fn orbit_plays_its_sequence_and_sits_out_when_told() {
+    let mut e = engine();
+    mute_all_but(&mut e, unit::OB);
+    for i in [0, 4, 8, 12] {
+        e.set_orbit_step(0, i, orbit_note(0, 0, false));
+    }
+    e.start();
+    let (l, _) = render(&mut e, 1.0, SR);
+    assert!(rms(&l) > 0.02, "Orbit-1 sequence audible: {}", rms(&l));
+    assert!(l.iter().all(|x| x.is_finite() && x.abs() <= 1.0));
+    // A section with Orbit-1 out: silent.
+    e.stop();
+    e.set_section(0, 4, 0.0, [0, 0, 0, 0, 255], [255; 5], 0, 3);
+    e.set_song_entry(0, 0);
+    e.set_song_length(1);
+    e.set_mode(1);
+    render(&mut e, 1.0, SR);
+    e.start();
+    let (l, _) = render(&mut e, 1.0, SR);
+    assert!(rms(&l) < 1e-3, "sat out: {}", rms(&l));
+    assert_eq!(e.playing_banks() >> 16 & 0xf, 15);
+}
+
+#[test]
+fn orbit_patterns_run_to_64_steps() {
+    let mut e = engine();
+    mute_all_but(&mut e, unit::OB);
+    e.set_length(unit::OB, 0, 64);
+    // One note, on step 40 only.
+    e.set_orbit_step(0, 40, orbit_note(7, 0, false));
+    e.start();
+    let s = step_samples();
+    let (l, _) = render(&mut e, (s * 48) as f32 / SR as f32, SR);
+    assert!(rms(&l[..s * 39]) < 1e-3, "quiet before step 40");
+    assert!(rms(&l[s * 40..s * 41]) > 0.02, "plays on step 40");
+}
+
+#[test]
+fn orbit_ties_hold_the_gate_across_steps() {
+    // Without a tie, the gate (50%) closes mid-step and the note fades; with
+    // a tie the note is still at full level at the end of the step.
+    let level_at_step_end = |tie: bool| {
+        let mut e = engine();
+        mute_all_but(&mut e, unit::OB);
+        e.set_param(unit::OB, param::OB_RELEASE, 0.0);
+        e.set_param(unit::OB, param::OB_SUSTAIN, 1.0);
+        e.set_orbit_step(0, 0, orbit_note(0, 0, tie));
+        e.set_orbit_step(0, 1, orbit_note(0, 0, false));
+        e.start();
+        let s = step_samples();
+        let (l, _) = render(&mut e, s as f32 / SR as f32, SR);
+        rms(&l[s - 600..s])
+    };
+    let (plain, tied) = (level_at_step_end(false), level_at_step_end(true));
+    assert!(tied > 4.0 * plain, "tied {tied} vs plain {plain}");
+}
+
+#[test]
+fn orbit_live_keys_use_last_note_priority() {
+    let mut e = engine();
+    mute_all_but(&mut e, unit::OB);
+    e.set_param(unit::OB, param::OB_RELEASE, 0.0);
+    e.orbit_key_on(60, 1.0);
+    e.orbit_key_on(64, 1.0);
+    let (a, _) = render(&mut e, 0.2, SR);
+    e.orbit_key_off(64); // falls back to 60, still sounding
+    let (b, _) = render(&mut e, 0.2, SR);
+    e.orbit_key_off(60);
+    render(&mut e, 0.2, SR);
+    let (c, _) = render(&mut e, 0.1, SR);
+    assert!(rms(&a) > 0.02 && rms(&b) > 0.02, "{} {}", rms(&a), rms(&b));
+    assert!(rms(&c) < 1e-3, "released: {}", rms(&c));
 }

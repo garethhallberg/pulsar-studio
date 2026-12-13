@@ -14,6 +14,7 @@ const defaults = () => ({
     v9: { pan: 0.5, eq: [0.5, 0.5, 0.5], echo: 0, hall: 0.08, solo: false },
     sq: { pan: 0.5, eq: [0.5, 0.5, 0.5], echo: 0.2, hall: 0, solo: false },
     nv: { pan: 0.5, eq: [0.5, 0.5, 0.5], echo: 0.15, hall: 0.35, solo: false },
+    ob: { pan: 0.5, eq: [0.5, 0.5, 0.5], echo: 0.25, hall: 0.3, solo: false },
   },
   echo: { on: true, time: 2, feedback: 0.45, tone: 0.5, wow: 0.3, ret: 0.6 },
   hall: { on: true, size: 0.6, damp: 0.5, ret: 0.5 },
@@ -168,8 +169,10 @@ export function createMixer(engine, units, master, save) {
       el.classList.toggle('clip', l >= 0.99 || r >= 0.99);
     };
     units.forEach((u, i) => set(u.key, m[i * 2], m[i * 2 + 1]));
-    set('master', m[8], m[9]);
-    for (const [id, v] of [['glue', m[10]], ['wall', m[11]]]) if (meters[id]) meters[id].style.width = clamp(v / 12, 0, 1) * 100 + '%';
+    // After the strips' L/R pairs: master L/R, then glue and wall gain reduction.
+    const M = units.length * 2;
+    set('master', m[M], m[M + 1]);
+    for (const [id, v] of [['glue', m[M + 2]], ['wall', m[M + 3]]]) if (meters[id]) meters[id].style.width = clamp(v / 12, 0, 1) * 100 + '%';
   };
 
   return {

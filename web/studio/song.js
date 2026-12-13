@@ -18,17 +18,18 @@ const HELP = {
 
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const section = (name, bars, banks, o = {}) => ({
-  name, bars, tempo: 0, banks, fills: [-1, -1, -1, -1], mutes: [false, false, false, false], echo: true, hall: true, ...o,
+  name, bars, tempo: 0, banks, fills: banks.map(() => -1), mutes: banks.map(() => false), echo: true, hall: true, ...o,
 });
 
 function starter() {
   return {
     mode: 'pattern',
     sections: [
-      section('Intro', 4, [-1, 0, -1, 0]),
-      section('Groove', 8, [0, 0, 0, 0]),
-      section('Break', 4, [-1, -1, 0, 0]),
-      section('Drop', 8, [0, 0, 0, 0], { echo: false }),
+      // Banks per box in rack order: Pulsar-16, Vector-9, Squelch-03, Nova-6, Orbit-1.
+      section('Intro', 4, [-1, 0, -1, 0, -1]),
+      section('Groove', 8, [0, 0, 0, 0, 0]),
+      section('Break', 4, [-1, -1, 0, 0, -1]),
+      section('Drop', 8, [0, 0, 0, 0, 0], { echo: false }),
     ],
     order: [0, 1, 2, 3],
     cue: 0,
@@ -241,10 +242,11 @@ export function createSong(engine, units, save) {
     st = {
       mode: MODES.includes(o.mode) ? o.mode : 'pattern',
       sections: o.sections.slice(0, n).map((s) => section(String(s.name || 'Section').slice(0, 20), Math.max(1, Math.min(64, s.bars | 0 || 4)),
-        [0, 1, 2, 3].map((k) => bank(s.banks?.[k])), {
+        // Songs from before Orbit-1 have four banks: Orbit-1 sits those sections out.
+        units.map((_, k) => bank(s.banks?.[k])), {
           tempo: s.tempo >= 60 && s.tempo <= 200 ? s.tempo : 0,
-          fills: [0, 1, 2, 3].map((k) => bank(s.fills?.[k])),
-          mutes: [0, 1, 2, 3].map((k) => !!s.mutes?.[k]),
+          fills: units.map((_, k) => bank(s.fills?.[k])),
+          mutes: units.map((_, k) => !!s.mutes?.[k]),
           echo: s.echo !== false, hall: s.hall !== false,
         })),
       order: (Array.isArray(o.order) ? o.order : []).filter((x) => Number.isInteger(x) && x >= 0 && x < n).slice(0, MAX_ORDER),

@@ -10,7 +10,12 @@
 // before the engine is ready are queued and sent once it is, so units can
 // push their state as soon as they're built.
 
-export const UNIT = { p16: 0, v9: 1, sq: 2, nv: 3, global: 255 };
+export const UNIT = { p16: 0, v9: 1, sq: 2, nv: 3, ob: 4, global: 255 };
+// Orbit-1 synth ids (P.gate = 4 is its step gate length).
+export const OB = {
+  range: 10, tune: 11, lfoRate: 12, lfoWave: 13, vib: 14, pw: 15, pwmSrc: 16, pulse: 17, saw: 18, sub: 19, subMode: 20,
+  noise: 21, cut: 22, res: 23, env: 24, vcfLfo: 25, kbd: 26, A: 27, D: 28, S: 29, R: 30, vca: 31, porta: 32, portaMode: 33, vol: 34,
+};
 export const P = { level: 0, mute: 1, length: 2, accent: 3, arp: 3, gate: 4, tempo: 0, swing: 1, master: 2 };
 export const SQ = { cut: 10, res: 11, env: 12, dec: 13, acc: 14, dist: 15, vol: 16, square: 17, tune: 18 };
 // Mixer strip ids (per unit) and pedal ids (global unit).
@@ -32,6 +37,7 @@ export const CALL_NAMES = [
   'set_param', 'set_drum_voice', 'set_drum_step', 'set_length', 'select_bank', 'set_mode',
   'set_section', 'set_song_length', 'set_song_entry', 'trigger_section', 'drum_trigger',
   'set_bass_step', 'bass_audition', 'set_chord_step', 'chord_note_on', 'chord_note_off', 'start', 'stop',
+  'set_orbit_step', 'orbit_key_on', 'orbit_key_off',
 ];
 
 const TAURI = typeof window !== 'undefined' && window.__TAURI__ && window.__TAURI__.core ? window.__TAURI__ : null;

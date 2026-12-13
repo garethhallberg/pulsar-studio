@@ -20,7 +20,7 @@ use pulsar_dsp::math::clamp;
 use pulsar_dsp::{KIT_808, KIT_909, KIT_VOICES};
 use pulsar_seq::{ArpMode, ChordStep, Clock, NoteStep, CHORD_NOTES, MAX_STEPS};
 use song::{Cue, Mode, Section, Song, NONE, STEPS_PER_BAR};
-use units::{clamp_len, BassUnit, ChordUnit, DrumUnit, BANKS};
+use units::{clamp_len, BassUnit, ChordUnit, DrumUnit, OrbitUnit, BANKS};
 
 /// Unit ids, in rack order.
 pub mod unit {
@@ -28,6 +28,7 @@ pub mod unit {
     pub const V9: u32 = 1;
     pub const SQ: u32 = 2;
     pub const NV: u32 = 3;
+    pub const OB: u32 = 4;
     pub const GLOBAL: u32 = 255;
 }
 
@@ -81,6 +82,32 @@ pub mod param {
     pub const NV_SUSTAIN: u32 = 28;
     pub const NV_RELEASE: u32 = 29;
     pub const NV_CHORUS: u32 = 30;
+    // Orbit-1 (monosynth); GATE (4) is its step gate length
+    pub const OB_RANGE: u32 = 10;
+    pub const OB_TUNE: u32 = 11;
+    pub const OB_LFO_RATE: u32 = 12;
+    pub const OB_LFO_WAVE: u32 = 13;
+    pub const OB_VIBRATO: u32 = 14;
+    pub const OB_PW: u32 = 15;
+    pub const OB_PWM_SRC: u32 = 16;
+    pub const OB_PULSE: u32 = 17;
+    pub const OB_SAW: u32 = 18;
+    pub const OB_SUB: u32 = 19;
+    pub const OB_SUB_MODE: u32 = 20;
+    pub const OB_NOISE: u32 = 21;
+    pub const OB_CUTOFF: u32 = 22;
+    pub const OB_RESONANCE: u32 = 23;
+    pub const OB_ENV: u32 = 24;
+    pub const OB_VCF_LFO: u32 = 25;
+    pub const OB_KYBD: u32 = 26;
+    pub const OB_ATTACK: u32 = 27;
+    pub const OB_DECAY: u32 = 28;
+    pub const OB_SUSTAIN: u32 = 29;
+    pub const OB_RELEASE: u32 = 30;
+    pub const OB_VCA_GATE: u32 = 31;
+    pub const OB_PORTA: u32 = 32;
+    pub const OB_PORTA_MODE: u32 = 33;
+    pub const OB_VOLUME: u32 = 34;
     // global
     pub const TEMPO: u32 = 0;
     pub const SWING: u32 = 1;
@@ -112,6 +139,7 @@ pub struct Engine {
     pub v9: DrumUnit,
     pub sq: BassUnit,
     pub nv: ChordUnit,
+    pub ob: OrbitUnit,
     pub mix: Mixer,
     pub song: Song,
     current_step: i64,
@@ -130,6 +158,7 @@ impl Engine {
             v9: DrumUnit::new(&KIT_909, 2000),
             sq: BassUnit::new(),
             nv: ChordUnit::new(),
+            ob: OrbitUnit::new(),
             mix: Mixer::new(),
             song: Song::new(),
             current_step: -1,
@@ -151,6 +180,7 @@ impl Engine {
         addr_of_mut!((*p).v9).write(DrumUnit::new(&KIT_909, 2000));
         addr_of_mut!((*p).sq).write(BassUnit::new());
         addr_of_mut!((*p).nv).write(ChordUnit::new());
+        addr_of_mut!((*p).ob).write(OrbitUnit::new());
         Mixer::init_at(addr_of_mut!((*p).mix));
         addr_of_mut!((*p).song).write(Song::new());
         addr_of_mut!((*p).current_step).write(-1);
@@ -165,6 +195,7 @@ impl Engine {
         self.v9.prepare(sample_rate);
         self.sq.prepare(sample_rate);
         self.nv.prepare(sample_rate);
+        self.ob.prepare(sample_rate);
         self.mix.prepare(sample_rate);
         self.sync_echo(true);
     }
@@ -308,6 +339,44 @@ impl Engine {
                 }
                 self.nv.synth.set_params(p);
             }
+            unit::OB => {
+                if id == param::GATE {
+                    self.ob.gate = clamp(v, 0.05, 1.0);
+                    return;
+                }
+                let mut p = self.ob.voice.params();
+                let on = v >= 0.5;
+                let pick = |n: u32| (v.max(0.0) as u32).min(n) as u8;
+                match id {
+                    param::OB_RANGE => p.range = pick(3),
+                    param::OB_TUNE => p.tune = clamp(v, -12.0, 12.0),
+                    param::OB_LFO_RATE => p.lfo_rate = v,
+                    param::OB_LFO_WAVE => p.lfo_wave = pick(3),
+                    param::OB_VIBRATO => p.vibrato = v,
+                    param::OB_PW => p.pw = v,
+                    param::OB_PWM_SRC => p.pwm_src = pick(2),
+                    param::OB_PULSE => p.pulse = v,
+                    param::OB_SAW => p.saw = v,
+                    param::OB_SUB => p.sub = v,
+                    param::OB_SUB_MODE => p.sub_mode = pick(2),
+                    param::OB_NOISE => p.noise = v,
+                    param::OB_CUTOFF => p.cutoff = v,
+                    param::OB_RESONANCE => p.resonance = v,
+                    param::OB_ENV => p.env_amt = v,
+                    param::OB_VCF_LFO => p.vcf_lfo = v,
+                    param::OB_KYBD => p.kybd = v,
+                    param::OB_ATTACK => p.attack = v,
+                    param::OB_DECAY => p.decay = v,
+                    param::OB_SUSTAIN => p.sustain = v,
+                    param::OB_RELEASE => p.release = v,
+                    param::OB_VCA_GATE => p.gate_vca = on,
+                    param::OB_PORTA => p.porta = v,
+                    param::OB_PORTA_MODE => p.porta_mode = pick(2),
+                    param::OB_VOLUME => p.volume = v,
+                    _ => return,
+                }
+                self.ob.voice.set_params(p);
+            }
             _ => {}
         }
     }
@@ -345,6 +414,7 @@ impl Engine {
             unit::V9 => self.v9.banks[bank].len = n,
             unit::SQ => self.sq.banks[bank].len = n,
             unit::NV => self.nv.banks[bank].len = n,
+            unit::OB => self.ob.banks[bank].len = n,
             _ => {}
         }
     }
@@ -369,6 +439,7 @@ impl Engine {
         self.v9.bank = c.banks[1];
         self.sq.set_bank(c.banks[2]);
         self.nv.set_bank(c.banks[3]);
+        self.ob.set_bank(c.banks[4]);
         for (i, s) in self.mix.strips.iter_mut().enumerate() {
             s.section_muted = c.mutes & (1 << i) != 0;
         }
@@ -397,7 +468,7 @@ impl Engine {
                 tempo: if tempo > 0.0 { clamp(tempo, 20.0, 300.0) } else { 0.0 },
                 banks: banks.map(clean),
                 fills: fills.map(clean),
-                mutes: (mutes & 0x0f) as u8,
+                mutes: (mutes & 0x1f) as u8,
                 fx: (fx & 0b11) as u8,
             };
         }
@@ -428,10 +499,27 @@ impl Engine {
         self.song.queued().map_or(-1, |q| q as i32)
     }
 
-    /// The bank each unit is playing, packed one byte per unit (255 = none).
+    /// The bank each unit is playing, packed four bits per unit in rack
+    /// order (unit `u` at bits `4u..4u+4`; 15 = none).
     pub fn playing_banks(&self) -> u32 {
-        let b = |x: Option<usize>| x.map_or(NONE, |v| v as u8) as u32;
-        b(self.p16.bank) | b(self.v9.bank) << 8 | b(self.sq.bank) << 16 | b(self.nv.bank) << 24
+        let b = |x: Option<usize>| x.map_or(15, |v| (v as u32).min(14));
+        b(self.p16.bank) | b(self.v9.bank) << 4 | b(self.sq.bank) << 8 | b(self.nv.bank) << 12 | b(self.ob.bank) << 16
+    }
+
+    /// Orbit-1 step `i` of `bank` (64 steps; `slide` = tie).
+    pub fn set_orbit_step(&mut self, bank: usize, i: usize, step: NoteStep) {
+        if i < MAX_STEPS && bank < BANKS {
+            self.ob.banks[bank].steps[i] = step;
+        }
+    }
+
+    /// Play Orbit-1 live from the keyboard (MIDI note).
+    pub fn orbit_key_on(&mut self, note: i32, velocity: f32) {
+        self.ob.key_on(note, clamp(velocity, 0.0, 1.0));
+    }
+
+    pub fn orbit_key_off(&mut self, note: i32) {
+        self.ob.key_off(note);
     }
 
     pub fn tempo(&self) -> f32 {
@@ -492,6 +580,7 @@ impl Engine {
         self.song.stop();
         self.sq.stop();
         self.nv.stop();
+        self.ob.stop();
         self.current_step = -1;
         // Back to the panel banks with no section mutes, ready for editing.
         self.apply(self.song_cue_now());
@@ -557,7 +646,8 @@ impl Engine {
                     let d2 = self.v9.tick();
                     let b = self.sq.tick();
                     let c = self.nv.tick();
-                    (*l, *r) = self.mix.tick([(d1, d1), (d2, d2), (b, b), c]);
+                    let o = self.ob.tick();
+                    (*l, *r) = self.mix.tick([(d1, d1), (d2, d2), (b, b), c, (o, o)]);
                     continue;
                 }
                 self.current_step = n as i64;
@@ -569,12 +659,14 @@ impl Engine {
                 self.v9.on_step(n);
                 self.sq.on_step(n, step_samples);
                 self.nv.on_step(n, step_samples);
+                self.ob.on_step(n, step_samples);
             }
             let d1 = self.p16.tick();
             let d2 = self.v9.tick();
             let b = self.sq.tick();
             let c = self.nv.tick();
-            (*l, *r) = self.mix.tick([(d1, d1), (d2, d2), (b, b), c]);
+            let o = self.ob.tick();
+            (*l, *r) = self.mix.tick([(d1, d1), (d2, d2), (b, b), c, (o, o)]);
         }
     }
 }

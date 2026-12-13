@@ -383,12 +383,29 @@ mod tests {
         for (name, a) in cases {
             assert!(Call::parse(name, a).is_some(), "{name} did not parse");
         }
+        for (name, a) in [
+            ("set_section", &[0.0, 4.0, 0.0, 0.0, 1.0, 255.0, 2.0, 3.0, 255.0, 255.0, 7.0, 255.0, 4.0, 17.0, 3.0][..]),
+            ("set_orbit_step", &[1.0, 40.0, 7.0, 1.0, 0.0, 1.0, 1.0][..]),
+            ("orbit_key_on", &[64.0, 0.9][..]),
+            ("orbit_key_off", &[64.0][..]),
+        ] {
+            assert!(Call::parse(name, a).is_some(), "{name} did not parse");
+        }
+        match Call::parse("set_section", &[0.0, 4.0, 0.0, 0.0, 1.0, 255.0, 2.0, 3.0, 255.0, 255.0, 7.0, 255.0, 4.0, 17.0, 3.0]).unwrap() {
+            Call::SetSection { banks, fills, mutes, .. } => {
+                assert_eq!(banks, [0, 1, 255, 2, 3]);
+                assert_eq!(fills, [255, 255, 7, 255, 4]);
+                assert_eq!(mutes, 17);
+            }
+            _ => unreachable!(),
+        }
         assert_eq!(Call::parse("nope", &[]), None);
         assert_eq!(Call::parse("set_param", &[0.0]), None);
         match Call::parse("set_section", cases[6].1).unwrap() {
             Call::SetSection { banks, fills, .. } => {
-                assert_eq!(banks, [0, 1, 255, 2]);
-                assert_eq!(fills, [255, 255, 7, 255]);
+                // The four-unit form from before Orbit-1: Orbit-1 sits out.
+                assert_eq!(banks, [0, 1, 255, 2, 255]);
+                assert_eq!(fills, [255, 255, 7, 255, 255]);
             }
             _ => unreachable!(),
         }

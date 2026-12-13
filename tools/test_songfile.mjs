@@ -7,7 +7,7 @@ const test = (name, f) => { f(); n++; console.log('ok', name); };
 
 const state = {
   tempo: 124, swing: 0.12, master: 0.8,
-  units: { p16: { banks: [{ pat: { BD: [true] }, len: 16 }], bank: 0 }, v9: { banks: [], bank: 2 }, sq: { banks: [], p: { cut: 0.3 } }, nv: { set: 'Deep house' } },
+  units: { p16: { banks: [{ pat: { BD: [true] }, len: 16 }], bank: 0 }, v9: { banks: [], bank: 2 }, sq: { banks: [], p: { cut: 0.3 } }, nv: { set: 'Deep house' }, ob: { patch: 'Classic lead', gate: 0.5 } },
   mixer: { strips: { p16: { level: 0.8 } } },
   song: { mode: 'song', sections: [{ name: 'Intro', bars: 4 }], order: [0] },
   take: { on: true, initial: [['set_param', 2, 10, 0.2]], events: [[4.5, 'set_param', 2, 10, 0.4], [8, 'chord_note_on', 60, 0.8]], end: 8 },
@@ -53,6 +53,11 @@ test('take events are one line each', () => {
   assert.ok(text.includes('[4.5,"set_param",2,10,0.4]'), text.slice(text.indexOf('"take"')));
 });
 
+test('a song from before Orbit-1 opens with Orbit-1 at its defaults', () => {
+  const { ob, ...four } = state.units;
+  assert.equal(fromFile(toFile('x', { ...state, units: four })).state.units.ob, null);
+});
+
 test('a song without a take opens with none', () => {
   const { take, ...rest } = state;
   assert.equal(fromFile(toFile('x', rest)).state.take, null);
@@ -71,6 +76,8 @@ for (const f of readdirSync(dir).filter((f) => f.endsWith('.pulsar.json'))) {
     const { name, state: s } = fromFile(readFileSync(new URL(f, dir), 'utf8'));
     assert.ok(name.length > 0);
     for (const k of ['p16', 'v9', 'sq', 'nv']) assert.ok(s.units[k] && Array.isArray(s.units[k].banks) && s.units[k].banks.length === 8, `${f}: ${k} banks`);
+    // Examples were saved before Orbit-1: it comes back empty (defaults).
+    assert.ok(s.units.ob === null || Array.isArray(s.units.ob.banks), `${f}: ob`);
     assert.ok(s.mixer && s.song, `${f}: mixer and song`);
   });
 }

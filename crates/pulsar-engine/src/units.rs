@@ -7,7 +7,7 @@
 //! plays (or none, to sit a section out) and switches only on bar lines.
 
 use pulsar_dsp::math::powf;
-use pulsar_dsp::{Hit, Juno, KitDef, Voice303, KIT_VOICES};
+use pulsar_dsp::{Hit, Juno, KitDef, Orbit, Voice303, KIT_VOICES};
 use pulsar_seq::{ArpMode, ChordPattern, ChordStep, DrumPattern, NotePattern, NoteStep, CHORD_NOTES, MAX_STEPS};
 
 /// Pattern banks per unit (A–H).
@@ -341,4 +341,133 @@ impl Default for ChordUnit {
 /// Clamp a pattern length from the UI.
 pub fn clamp_len(n: usize) -> usize {
     n.clamp(1, MAX_STEPS)
+}
+
+// ---------------------------------------------------------------------------
+// Orbit-1: SH-101-style monosynth
+// ---------------------------------------------------------------------------
+
+/// Orbit-1's written C, at the 8' range: middle C.
+const ORBIT_BASE_NOTE: i32 = 60;
+/// Live keys held at once, for last-note priority.
+const ORBIT_KEYS: usize = 10;
+
+/// Sequencer for Orbit-1. A step's `slide` flag is a tie: the note runs into
+/// the next one without retriggering the envelopes (and glides in auto
+/// portamento). `accent` plays the step a little harder.
+pub struct OrbitUnit {
+    pub voice: Orbit,
+    pub banks: [NotePattern; BANKS],
+    pub bank: Option<usize>,
+    /// Gate length as a fraction of a step (0.05..1).
+    pub gate: f32,
+    /// Samples until the gate closes; `u32::MAX` = held into a tie.
+    gate_left: u32,
+    /// Live keys held, oldest first (last-note priority).
+    keys: [i8; ORBIT_KEYS],
+    held: usize,
+}
+
+impl OrbitUnit {
+    pub const fn new() -> Self {
+        Self {
+            voice: Orbit::new(),
+            banks: [NotePattern::empty(); BANKS],
+            bank: Some(0),
+            gate: 0.5,
+            gate_left: 0,
+            keys: [0; ORBIT_KEYS],
+            held: 0,
+        }
+    }
+
+    pub fn prepare(&mut self, sr: f32) {
+        self.voice.prepare(sr);
+    }
+
+    pub fn set_bank(&mut self, bank: Option<usize>) {
+        if bank != self.bank {
+            self.bank = bank;
+            if self.gate_left == u32::MAX {
+                self.gate_left = 1;
+            }
+        }
+    }
+
+    pub fn on_step(&mut self, n: u64, step_samples: f64) {
+        let Some(b) = self.bank else { return };
+        let pat = &self.banks[b];
+        let len = pat.len.max(1);
+        let i = (n % len as u64) as usize;
+        let st = pat.step(i);
+        if !st.gate {
+            return;
+        }
+        let prev = pat.step((i + len - 1) % len);
+        let next = pat.step(i + 1);
+        let tied_in = n > 0 && prev.gate && prev.slide && self.gate_left == u32::MAX;
+        let vel = if st.accent { 1.0 } else { 0.7 };
+        self.voice.note_on(st.midi(ORBIT_BASE_NOTE), vel, tied_in);
+        self.gate_left = if st.slide && next.gate { u32::MAX } else { ((step_samples * self.gate as f64) as u32).max(1) };
+    }
+
+    /// A key pressed on the computer keyboard (MIDI note).
+    pub fn key_on(&mut self, note: i32, velocity: f32) {
+        let note = note.clamp(0, 127) as i8;
+        self.remove_key(note);
+        if self.held == ORBIT_KEYS {
+            self.keys.copy_within(1.., 0);
+            self.held -= 1;
+        }
+        self.keys[self.held] = note;
+        self.held += 1;
+        let legato = self.held > 1;
+        self.voice.note_on(note as f32, velocity, legato);
+        self.gate_left = 0;
+    }
+
+    /// A key released: fall back to the last key still held, if any.
+    pub fn key_off(&mut self, note: i32) {
+        let note = note.clamp(0, 127) as i8;
+        let was_top = self.held > 0 && self.keys[self.held - 1] == note;
+        self.remove_key(note);
+        if !was_top {
+            return;
+        }
+        if self.held > 0 {
+            self.voice.note_on(self.keys[self.held - 1] as f32, 0.8, true);
+        } else {
+            self.voice.note_off();
+        }
+    }
+
+    fn remove_key(&mut self, note: i8) {
+        if let Some(i) = self.keys[..self.held].iter().position(|&k| k == note) {
+            self.keys.copy_within(i + 1..self.held, i);
+            self.held -= 1;
+        }
+    }
+
+    pub fn stop(&mut self) {
+        self.voice.stop();
+        self.gate_left = 0;
+        self.held = 0;
+    }
+
+    #[inline]
+    pub fn tick(&mut self) -> f32 {
+        if self.gate_left != 0 && self.gate_left != u32::MAX {
+            self.gate_left -= 1;
+            if self.gate_left == 0 && self.held == 0 {
+                self.voice.note_off();
+            }
+        }
+        self.voice.tick()
+    }
+}
+
+impl Default for OrbitUnit {
+    fn default() -> Self {
+        Self::new()
+    }
 }
