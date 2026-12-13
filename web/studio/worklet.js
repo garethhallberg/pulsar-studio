@@ -7,13 +7,16 @@
 //
 // Messages from the UI are calls: {f: '<export name>', a: [args]}. Only the
 // engine's own setter exports are allowed. Back to the UI go {t:'ready'},
-// {t:'error', msg}, {t:'step', n} (the global step, -1 when stopped) and
+// {t:'error', msg}, {t:'step', n, pb, sp, q, bpm} (the global step, -1 when
+// stopped; the bank each unit plays, packed a byte each; the song position;
+// the queued live section; the clock's tempo) and
 // {t:'meters', m} about 30 times a second (peaks per channel, master, and
 // compressor/limiter gain reduction).
 
 const CALLABLE = new Set([
   'set_param', 'set_drum_voice', 'set_drum_step', 'drum_trigger', 'set_bass_step', 'bass_audition',
   'set_chord_step', 'chord_note_on', 'chord_note_off', 'start', 'stop',
+  'set_length', 'select_bank', 'set_mode', 'set_section', 'set_song_length', 'set_song_entry', 'trigger_section',
 ]);
 
 class PulsarEngine extends AudioWorkletProcessor {
@@ -66,7 +69,8 @@ class PulsarEngine extends AudioWorkletProcessor {
     const s = this.e.current_step();
     if (s !== this.last) {
       this.last = s;
-      this.port.postMessage({ t: 'step', n: s, at: currentTime });
+      const e = this.e;
+      this.port.postMessage({ t: 'step', n: s, at: currentTime, pb: e.playing_banks() >>> 0, sp: e.song_position(), q: e.queued_section(), bpm: e.tempo() });
     }
     return true;
   }

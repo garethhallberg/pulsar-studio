@@ -70,8 +70,72 @@ mod exports {
     }
 
     #[no_mangle]
-    pub extern "C" fn set_drum_step(unit: u32, row: u32, step: u32, on: u32) {
-        engine().set_drum_step(unit, row as usize, step as usize, on != 0);
+    pub extern "C" fn set_drum_step(unit: u32, bank: u32, row: u32, step: u32, on: u32) {
+        engine().set_drum_step(unit, bank as usize, row as usize, step as usize, on != 0);
+    }
+
+    #[no_mangle]
+    pub extern "C" fn set_length(unit: u32, bank: u32, len: u32) {
+        engine().set_length(unit, bank as usize, len as usize);
+    }
+
+    #[no_mangle]
+    pub extern "C" fn select_bank(unit: u32, bank: u32) {
+        engine().select_bank(unit, bank as usize);
+    }
+
+    #[no_mangle]
+    pub extern "C" fn set_mode(mode: u32) {
+        engine().set_mode(mode);
+    }
+
+    /// Banks and fills are 0..7, or 255 for none.
+    #[allow(clippy::too_many_arguments)]
+    #[no_mangle]
+    pub extern "C" fn set_section(
+        i: u32, bars: u32, tempo: f32,
+        b0: u32, b1: u32, b2: u32, b3: u32,
+        f0: u32, f1: u32, f2: u32, f3: u32,
+        mutes: u32, fx: u32,
+    ) {
+        let b = [b0, b1, b2, b3].map(|x| x.min(255) as u8);
+        let f = [f0, f1, f2, f3].map(|x| x.min(255) as u8);
+        engine().set_section(i as usize, bars, tempo, b, f, mutes, fx);
+    }
+
+    #[no_mangle]
+    pub extern "C" fn set_song_length(n: u32) {
+        engine().set_song_length(n as usize);
+    }
+
+    #[no_mangle]
+    pub extern "C" fn set_song_entry(i: u32, section: u32) {
+        engine().set_song_entry(i as usize, section as usize);
+    }
+
+    #[no_mangle]
+    pub extern "C" fn trigger_section(section: u32) {
+        engine().trigger_section(section as usize);
+    }
+
+    #[no_mangle]
+    pub extern "C" fn song_position() -> i32 {
+        engine().song_position()
+    }
+
+    #[no_mangle]
+    pub extern "C" fn queued_section() -> i32 {
+        engine().queued_section()
+    }
+
+    #[no_mangle]
+    pub extern "C" fn playing_banks() -> u32 {
+        engine().playing_banks()
+    }
+
+    #[no_mangle]
+    pub extern "C" fn tempo() -> f32 {
+        engine().tempo()
     }
 
     #[no_mangle]
@@ -80,8 +144,8 @@ mod exports {
     }
 
     #[no_mangle]
-    pub extern "C" fn set_bass_step(i: u32, note: u32, octave: i32, accent: u32, slide: u32, gate: u32) {
-        engine().set_bass_step(i as usize, step(note, octave, accent, slide, gate));
+    pub extern "C" fn set_bass_step(bank: u32, i: u32, note: u32, octave: i32, accent: u32, slide: u32, gate: u32) {
+        engine().set_bass_step(bank as usize, i as usize, step(note, octave, accent, slide, gate));
     }
 
     #[no_mangle]
@@ -91,9 +155,9 @@ mod exports {
 
     #[allow(clippy::too_many_arguments)]
     #[no_mangle]
-    pub extern "C" fn set_chord_step(i: u32, kind: u32, count: u32, n0: u32, n1: u32, n2: u32, n3: u32, n4: u32, n5: u32) {
+    pub extern "C" fn set_chord_step(bank: u32, i: u32, kind: u32, count: u32, n0: u32, n1: u32, n2: u32, n3: u32, n4: u32, n5: u32) {
         let notes = [n0, n1, n2, n3, n4, n5].map(|n| n.min(127) as u8);
-        engine().set_chord_step(i as usize, Engine::chord_step_from(kind, notes, count));
+        engine().set_chord_step(bank as usize, i as usize, Engine::chord_step_from(kind, notes, count));
     }
 
     #[no_mangle]

@@ -25,20 +25,28 @@ pub fn parse_bass_step(tok: &str) -> NoteStep {
 }
 
 pub fn load_bass(engine: &mut Engine, pattern: &str) {
+    load_bass_bank(engine, 0, pattern);
+}
+
+pub fn load_bass_bank(engine: &mut Engine, bank: usize, pattern: &str) {
     let toks: Vec<&str> = pattern.split_whitespace().collect();
     for (i, t) in toks.iter().enumerate() {
-        engine.set_bass_step(i, parse_bass_step(t));
+        engine.set_bass_step(bank, i, parse_bass_step(t));
     }
-    engine.set_param(unit::SQ, param::LENGTH, toks.len().max(1) as f32);
+    engine.set_length(unit::SQ, bank, toks.len().max(1));
 }
 
 /// Drum rows as `("BD", "x...x...")`; `"AC"` is the accent row.
 pub fn load_drums(engine: &mut Engine, u: u32, rows: &[(&str, &str)]) {
+    load_drums_bank(engine, u, 0, rows);
+}
+
+pub fn load_drums_bank(engine: &mut Engine, u: u32, bank: usize, rows: &[(&str, &str)]) {
     let ids = if u == unit::P16 { pulsar_dsp::KIT_808.ids } else { pulsar_dsp::KIT_909.ids };
     for (id, row) in rows {
         let r = if *id == "AC" { ids.len() } else { ids.iter().position(|x| x == id).expect("unknown drum id") };
         for (i, c) in row.chars().enumerate() {
-            engine.set_drum_step(u, r, i, c == 'x');
+            engine.set_drum_step(u, bank, r, i, c == 'x');
         }
     }
 }
@@ -57,9 +65,9 @@ pub fn load_chords(engine: &mut Engine, set: &[&[u8]], steps: &str) {
                 (2, n, c.len() as u32)
             }
         };
-        engine.set_chord_step(i, Engine::chord_step_from(kind, notes, count));
+        engine.set_chord_step(0, i, Engine::chord_step_from(kind, notes, count));
     }
-    engine.set_param(unit::NV, param::LENGTH, toks.len().max(1) as f32);
+    engine.set_length(unit::NV, 0, toks.len().max(1));
 }
 
 /// The "Detroit stabs" chord set: minor-11 stacks on eight roots.

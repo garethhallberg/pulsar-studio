@@ -10,13 +10,15 @@
 #![no_std]
 
 pub mod mixer;
+pub mod song;
 pub mod units;
 
 use mixer::{Mixer, METERS};
 use pulsar_dsp::math::clamp;
 use pulsar_dsp::{KIT_808, KIT_909, KIT_VOICES};
 use pulsar_seq::{ArpMode, ChordStep, Clock, NoteStep, CHORD_NOTES, MAX_STEPS};
-use units::{clamp_len, BassUnit, ChordUnit, DrumUnit};
+use song::{Cue, Mode, Section, Song, NONE, STEPS_PER_BAR};
+use units::{clamp_len, BassUnit, ChordUnit, DrumUnit, BANKS};
 
 /// Unit ids, in rack order.
 pub mod unit {
@@ -109,6 +111,7 @@ pub struct Engine {
     pub sq: BassUnit,
     pub nv: ChordUnit,
     pub mix: Mixer,
+    pub song: Song,
     current_step: i64,
 }
 
@@ -122,6 +125,7 @@ impl Engine {
             sq: BassUnit::new(),
             nv: ChordUnit::new(),
             mix: Mixer::new(),
+            song: Song::new(),
             current_step: -1,
         }
     }
@@ -140,6 +144,7 @@ impl Engine {
         addr_of_mut!((*p).sq).write(BassUnit::new());
         addr_of_mut!((*p).nv).write(ChordUnit::new());
         Mixer::init_at(addr_of_mut!((*p).mix));
+        addr_of_mut!((*p).song).write(Song::new());
         addr_of_mut!((*p).current_step).write(-1);
     }
 
@@ -216,13 +221,10 @@ impl Engine {
             return;
         }
         if id == param::LENGTH {
-            let n = clamp_len(v as usize);
-            match u {
-                unit::P16 => self.p16.pattern.len = n,
-                unit::V9 => self.v9.pattern.len = n,
-                unit::SQ => self.sq.pattern.len = n,
-                unit::NV => self.nv.pattern.len = n,
-                _ => {}
+            // Length of the bank selected on the unit's panel.
+            if (u as usize) < song::UNITS {
+                let b = self.song.panel_banks[u as usize] as usize;
+                self.set_length(u, b, v as usize);
             }
             return;
         }
@@ -310,16 +312,120 @@ impl Engine {
     }
 
     /// `row == KIT_VOICES` is the accent row.
-    pub fn set_drum_step(&mut self, u: u32, row: usize, step: usize, on: bool) {
+    pub fn set_drum_step(&mut self, u: u32, bank: usize, row: usize, step: usize, on: bool) {
         if let Some(d) = self.drums(u) {
-            if step < MAX_STEPS {
+            if step < MAX_STEPS && bank < BANKS {
                 if row < KIT_VOICES {
-                    d.pattern.rows[row][step] = on;
+                    d.banks[bank].rows[row][step] = on;
                 } else if row == KIT_VOICES {
-                    d.pattern.accent[step] = on;
+                    d.banks[bank].accent[step] = on;
                 }
             }
         }
+    }
+
+    /// Pattern length of one bank of one unit.
+    pub fn set_length(&mut self, u: u32, bank: usize, len: usize) {
+        if bank >= BANKS {
+            return;
+        }
+        let n = clamp_len(len);
+        match u {
+            unit::P16 => self.p16.banks[bank].len = n,
+            unit::V9 => self.v9.banks[bank].len = n,
+            unit::SQ => self.sq.banks[bank].len = n,
+            unit::NV => self.nv.banks[bank].len = n,
+            _ => {}
+        }
+    }
+
+    /// Choose the bank a unit plays in Pattern mode (from the next bar line).
+    pub fn select_bank(&mut self, u: u32, bank: usize) {
+        if (u as usize) < song::UNITS && bank < BANKS {
+            self.song.panel_banks[u as usize] = bank as u8;
+            if !self.is_playing() && self.song.mode == Mode::Pattern {
+                self.apply(self.song_cue_now());
+            }
+        }
+    }
+
+    fn song_cue_now(&self) -> Cue {
+        Cue { banks: self.song.panel_banks.map(|b| Some(b as usize)), mutes: 0, fx: 0b11, tempo: None }
+    }
+
+    /// Apply a cue from the song at a bar line.
+    fn apply(&mut self, c: Cue) {
+        self.p16.bank = c.banks[0];
+        self.v9.bank = c.banks[1];
+        self.sq.set_bank(c.banks[2]);
+        self.nv.set_bank(c.banks[3]);
+        for (i, s) in self.mix.strips.iter_mut().enumerate() {
+            s.section_muted = c.mutes & (1 << i) != 0;
+        }
+        self.mix.section_echo = c.fx & 1 != 0;
+        self.mix.section_hall = c.fx & 2 != 0;
+        if let Some(t) = c.tempo {
+            self.clock.set_tempo(t);
+        }
+    }
+
+    /// 0 Pattern, 1 Song, 2 Live.
+    pub fn set_mode(&mut self, mode: u32) {
+        self.song.set_mode(match mode {
+            1 => Mode::Song,
+            2 => Mode::Live,
+            _ => Mode::Pattern,
+        });
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn set_section(&mut self, i: usize, bars: u32, tempo: f32, banks: [u8; song::UNITS], fills: [u8; song::UNITS], mutes: u32, fx: u32) {
+        if i < song::SECTIONS {
+            let clean = |b: u8| if (b as usize) < BANKS { b } else { NONE };
+            self.song.sections[i] = Section {
+                bars: bars.clamp(1, 64) as u8,
+                tempo: if tempo > 0.0 { clamp(tempo, 20.0, 300.0) } else { 0.0 },
+                banks: banks.map(clean),
+                fills: fills.map(clean),
+                mutes: (mutes & 0x0f) as u8,
+                fx: (fx & 0b11) as u8,
+            };
+        }
+    }
+
+    pub fn set_song_length(&mut self, n: usize) {
+        self.song.order_len = n.min(song::ORDER);
+    }
+
+    pub fn set_song_entry(&mut self, i: usize, section: usize) {
+        if i < song::ORDER {
+            self.song.order[i] = (section % song::SECTIONS) as u8;
+        }
+    }
+
+    /// Live mode: play `section` from the next bar line.
+    pub fn trigger_section(&mut self, section: usize) {
+        self.song.trigger(section);
+    }
+
+    /// Packed song position (see `Song::position`), -1 if none.
+    pub fn song_position(&self) -> i32 {
+        self.song.position()
+    }
+
+    /// Section queued in Live mode, or -1.
+    pub fn queued_section(&self) -> i32 {
+        self.song.queued().map_or(-1, |q| q as i32)
+    }
+
+    /// The bank each unit is playing, packed one byte per unit (255 = none).
+    pub fn playing_banks(&self) -> u32 {
+        let b = |x: Option<usize>| x.map_or(NONE, |v| v as u8) as u32;
+        b(self.p16.bank) | b(self.v9.bank) << 8 | b(self.sq.bank) << 16 | b(self.nv.bank) << 24
+    }
+
+    pub fn tempo(&self) -> f32 {
+        self.clock.tempo()
     }
 
     pub fn drum_trigger(&mut self, u: u32, voice: usize, accent: bool) {
@@ -328,9 +434,9 @@ impl Engine {
         }
     }
 
-    pub fn set_bass_step(&mut self, i: usize, step: NoteStep) {
-        if i < MAX_STEPS {
-            self.sq.pattern.steps[i] = step;
+    pub fn set_bass_step(&mut self, bank: usize, i: usize, step: NoteStep) {
+        if i < MAX_STEPS && bank < BANKS {
+            self.sq.banks[bank].steps[i] = step;
         }
     }
 
@@ -339,9 +445,9 @@ impl Engine {
         self.sq.audition(step, 0.22, sr);
     }
 
-    pub fn set_chord_step(&mut self, i: usize, step: ChordStep) {
-        if i < MAX_STEPS {
-            self.nv.pattern.steps[i] = step;
+    pub fn set_chord_step(&mut self, bank: usize, i: usize, step: ChordStep) {
+        if i < MAX_STEPS && bank < BANKS {
+            self.nv.banks[bank].steps[i] = step;
         }
     }
 
@@ -365,14 +471,18 @@ impl Engine {
 
     pub fn start(&mut self) {
         self.clock.start();
+        self.song.start();
         self.sync_echo(true);
     }
 
     pub fn stop(&mut self) {
         self.clock.stop();
+        self.song.stop();
         self.sq.stop();
         self.nv.stop();
         self.current_step = -1;
+        // Back to the panel banks with no section mutes, ready for editing.
+        self.apply(self.song_cue_now());
     }
 
     pub fn is_playing(&self) -> bool {
@@ -397,6 +507,10 @@ impl Engine {
         for (l, r) in left.iter_mut().zip(right.iter_mut()) {
             if let Some(n) = self.clock.tick() {
                 self.current_step = n as i64;
+                if n % STEPS_PER_BAR == 0 {
+                    let cue = self.song.bar_line(n);
+                    self.apply(cue);
+                }
                 self.p16.on_step(n);
                 self.v9.on_step(n);
                 self.sq.on_step(n, step_samples);

@@ -3,7 +3,7 @@
 // keyboard. The engine does the voices, chorus and sequencing.
 
 import { UNIT, P, NV } from '../engine.js';
-import { knob, fader, pct, shell, clamp } from '../ui.js';
+import { knob, fader, pct, shell, clamp, banked, restoreBanks, BANKS } from '../ui.js';
 
 const THEME = { pn: 'linear-gradient(180deg,#4a2540,#3a1c33 35%,#2c1527)', tx: '#f6ecf2', sub: '#d6b3c8', led: '#ff6fae', btn: '#24101f',
   key1: '#efe3ea', key1b: '#d6c3cf', key2: '#a85a86', key2b: '#874568', k1: '#9a8a94', k2: '#2a1a26', kp: '#ff6fae' };
@@ -35,9 +35,11 @@ const SEC = [['LFO', [['Rate', 'lfoRate'], ['Delay', 'lfoDelay']]], ['DCO', [['L
 export function novaUnit(engine, save) {
   const id = UNIT.nv;
   const u = {
-    key: 'nv', name: 'NOVA-6', sub: 'Juno-style chord synth · 6 voices', vol: 0.6, mute: false, len: 16, sel: 0, cur: -1,
-    set: 'Deep house', mode: 'chord', arp: 'up', gate: 0.5, patch: 'House stab', steps: Array(16).fill(-1), p: { ...PATCHES['House stab'] },
+    key: 'nv', kind: 'chords', name: 'NOVA-6', sub: 'Juno-style chord synth · 6 voices', vol: 0.6, mute: false, sel: 0, cur: -1,
+    set: 'Deep house', mode: 'chord', arp: 'up', gate: 0.5, patch: 'House stab', p: { ...PATCHES['House stab'] },
   };
+  banked(u, 'steps', () => ({ steps: Array(16).fill(-1), len: 16 }));
+  u.filled = (b) => u.banks[b].steps.some((c) => c >= 0);
   const chords = () => SETS[u.set] || SETS['Deep house'];
   const active = () => {
     const a = []; let prev = -1;
@@ -48,12 +50,15 @@ export function novaUnit(engine, save) {
   // ---- engine sync ----
   u.onLevel = () => engine.param(id, P.level, u.vol);
   u.onMute = () => engine.param(id, P.mute, u.mute ? 1 : 0);
-  u.onLength = () => { engine.param(id, P.length, u.len); u.renderSteps(); };
-  const sendStep = (i) => {
-    const c = u.steps[i];
-    if (c >= 0) { const n = chords()[c][1].slice(0, 6); const a = [...n, 0, 0, 0, 0, 0, 0].slice(0, 6); engine.call('set_chord_step', i, 2, n.length, ...a); }
-    else engine.call('set_chord_step', i, c === -2 ? 1 : 0, 0, 0, 0, 0, 0, 0, 0);
+  u.onLength = () => { engine.call('set_length', id, u.bank, u.len); u.renderSteps(); };
+  u.onBank = () => { engine.call('select_bank', id, u.bank); u.sel = Math.min(u.sel, u.len - 1); };
+  const sendStep = (i, b = u.bank) => {
+    const c = u.banks[b].steps[i];
+    if (c >= 0) { const n = chords()[c][1].slice(0, 6); const a = [...n, 0, 0, 0, 0, 0, 0].slice(0, 6); engine.call('set_chord_step', b, i, 2, n.length, ...a); }
+    else engine.call('set_chord_step', b, i, c === -2 ? 1 : 0, 0, 0, 0, 0, 0, 0, 0);
   };
+  u.pushBank = (b) => { engine.call('set_length', id, b, u.banks[b].len); for (let i = 0; i < 16; i++) sendStep(i, b); };
+  const pushAllSteps = () => { for (let b = 0; b < BANKS; b++) for (let i = 0; i < 16; i++) sendStep(i, b); };
   const sendSeq = () => { engine.param(id, P.arp, u.mode === 'chord' ? 0 : ARP.indexOf(u.arp) + 1); engine.param(id, P.gate, u.gate); };
   const sendParam = (k) => {
     const p = u.p;
@@ -61,7 +66,7 @@ export function novaUnit(engine, save) {
     else engine.param(id, NV[k], p[k]);
   };
   const sendAllParams = () => Object.keys(NV).forEach(sendParam);
-  u.push = () => { u.onLevel(); u.onMute(); engine.param(id, P.length, u.len); sendSeq(); sendAllParams(); u.steps.forEach((_, i) => sendStep(i)); };
+  u.push = () => { u.onLevel(); u.onMute(); sendSeq(); sendAllParams(); for (let b = 0; b < BANKS; b++) u.pushBank(b); u.onBank(); };
   const audChord = (i, len = 0.5) => {
     if (u.playing()) return;
     engine.resume();
@@ -126,9 +131,9 @@ export function novaUnit(engine, save) {
       h.appendChild(d);
     });
   };
-  u.render = () => { u.renderSteps(); u.renderSeq(); u.renderSynth(); u.drawMute(); u.drawLen(); };
+  u.render = () => { u.renderSteps(); u.renderSeq(); u.renderSynth(); u.drawMute(); u.drawLen(); u.drawBanks(); };
   u.show = (n) => {
-    const s = n < 0 ? -1 : n % u.len;
+    const s = n < 0 || u.playBank !== u.bank ? -1 : n % u.len;
     if (s === u.cur) return;
     u.cur = s;
     q('steps').querySelectorAll('.now').forEach((e) => e.classList.remove('now'));
@@ -141,7 +146,7 @@ export function novaUnit(engine, save) {
     if (!b) return;
     const i = +b.dataset.c;
     u.steps[u.sel] = i; sendStep(u.sel); audChord(i);
-    u.sel = (u.sel + 1) % u.len; save(); u.renderSteps(); u.renderSeq();
+    u.sel = (u.sel + 1) % u.len; save(); u.renderSteps(); u.renderSeq(); u.drawBanks();
   });
   q('ntog').addEventListener('click', (e) => {
     const b = e.target.closest('button');
@@ -150,9 +155,9 @@ export function novaUnit(engine, save) {
     if (t === 'rest' || t === 'hold') { u.steps[u.sel] = t === 'rest' ? -1 : -2; sendStep(u.sel); }
     if (t === 'prev') u.sel = (u.sel + u.len - 1) % u.len;
     if (t === 'next' || t === 'rest' || t === 'hold') u.sel = (u.sel + 1) % u.len;
-    save(); u.renderSteps(); u.renderSeq();
+    save(); u.renderSteps(); u.renderSeq(); u.drawBanks();
   });
-  q('sets').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; u.set = b.dataset.set; u.steps.forEach((_, i) => sendStep(i)); save(); u.renderSteps(); u.renderSeq(); });
+  q('sets').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; u.set = b.dataset.set; pushAllSteps(); save(); u.renderSteps(); u.renderSeq(); });
   q('mode').addEventListener('click', () => { u.mode = u.mode === 'chord' ? 'arp' : 'chord'; sendSeq(); save(); u.renderSeq(); });
   q('arp').addEventListener('click', () => { u.arp = ARP[(ARP.indexOf(u.arp) + 1) % 4]; sendSeq(); save(); u.renderSeq(); });
   q('patches').addEventListener('click', (e) => {
@@ -189,7 +194,7 @@ export function novaUnit(engine, save) {
   document.addEventListener('keyup', (e) => up(e.key.toLowerCase()));
   window.addEventListener('blur', () => Object.keys(held).forEach(up));
 
-  u.onClear = () => { u.steps.fill(-1); u.steps.forEach((_, i) => sendStep(i)); u.renderSteps(); u.renderSeq(); };
+  u.onClear = () => { u.steps.fill(-1); u.steps.forEach((_, i) => sendStep(i)); u.renderSteps(); u.renderSeq(); u.drawBanks(); };
   const tok = (x) => (x === '-' ? -1 : x === '=' ? -2 : clamp((+x || 1) - 1, 0, 7));
   u.load = (o) => {
     u.steps.fill(-1);
@@ -199,14 +204,14 @@ export function novaUnit(engine, save) {
     o.steps.trim().split(/\s+/).slice(0, 16).forEach((x, i) => (u.steps[i] = tok(x)));
     u.len = 16;
   };
-  u.state = () => ({ steps: u.steps, p: u.p, set: u.set, mode: u.mode, arp: u.arp, gate: u.gate, patch: u.patch, vol: u.vol, mute: u.mute, len: u.len });
+  u.state = () => ({ banks: u.banks, bank: u.bank, p: u.p, set: u.set, mode: u.mode, arp: u.arp, gate: u.gate, patch: u.patch, vol: u.vol, mute: u.mute });
   u.restore = (s) => {
-    if (Array.isArray(s.steps) && s.steps.length === 16) u.steps = s.steps.map((x) => (Number.isInteger(x) ? clamp(x, -2, 7) : -1));
+    restoreBanks(u, s, 'steps', (b, steps) => { if (Array.isArray(steps) && steps.length === 16) b.steps = steps.map((x) => (Number.isInteger(x) ? clamp(x, -2, 7) : -1)); });
     Object.assign(u.p, s.p || {});
     if (SETS[s.set]) u.set = s.set;
     ['mode', 'arp', 'patch'].forEach((k) => { if (s[k]) u[k] = s[k]; });
     if (!ARP.includes(u.arp)) u.arp = 'up';
-    u.gate = s.gate ?? u.gate; u.vol = s.vol ?? u.vol; u.mute = !!s.mute; u.len = Math.min(16, Math.max(1, s.len || 16));
+    u.gate = s.gate ?? u.gate; u.vol = s.vol ?? u.vol; u.mute = !!s.mute;
   };
   return u;
 }

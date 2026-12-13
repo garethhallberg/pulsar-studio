@@ -27,6 +27,24 @@ feedback; **Hall**, a Freeverb-style stereo reverb); and a master chain of
 **Glue** (4:1 bus compressor with auto make-up) and **Wall** (peak limiter with
 a soft ceiling).
 
+### Banks, sections and songs
+
+Each unit has eight pattern banks, A–H, each with its own length. Copy and
+Paste move a bank between slots (or between the two drum boxes). The engine's
+`song` module decides which bank each unit plays, in one of three modes:
+
+- **Pattern**: each unit loops the bank chosen on its panel; a change waits for
+  the next bar line.
+- **Song**: a list of **sections** plays in order and loops. A section has a
+  length in bars, a bank per unit (or none, to sit out), an optional fill bank
+  for its last bar, mutes, Echo/Hall on or off, and an optional tempo.
+- **Live**: a section loops until another is cued; the switch happens at the
+  next bar line. Record appends each section played to the song order.
+
+Bar lines are every 16 steps of the global clock, and each unit's position is
+the global step modulo its bank's length, so odd-length patterns keep phasing
+across section changes.
+
 ### How the kits are tuned
 
 The 808-style and 909-style kits are tables of `DrumSpec` in `kits.rs`, tuned
@@ -51,7 +69,8 @@ crates/
                   the 303-style voice; the Juno-style polysynth and chorus
   pulsar-seq/     no_std sequencing: clock with swing; note, drum and chord
                   patterns; arpeggiator modes
-  pulsar-engine/  no_std engine: the four units, the master, and the flat
+  pulsar-engine/  no_std engine: the four units with 8 banks each, the mixer,
+                  sections and song/live modes (song.rs), and the flat
                   parameter/step API the UI drives
   pulsar-wasm/    extern "C" exports over the engine for the AudioWorklet
 tools/
@@ -68,8 +87,8 @@ web/
 
 ```sh
 rustup target add wasm32-unknown-unknown   # once
-cargo test --release                       # 27 tests: clock, patterns, every drum voice, bass, chords, mixer, pedals
-./build-wasm.sh                            # → web/studio/engine.wasm (~72 KB, no imports)
+cargo test --release                       # 36 tests: clock, patterns, every drum voice, bass, chords, mixer, pedals, banks, songs, live mode
+./build-wasm.sh                            # → web/studio/engine.wasm (~82 KB, no imports)
 python3 tools/bundle.py                    # → dist/
 cd dist/studio && python3 -m http.server   # an AudioWorklet needs http, not file://
 ```

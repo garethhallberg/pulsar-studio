@@ -2,7 +2,7 @@
 // rest, octave, accent and slide. Sound and sequencing run in the engine.
 
 import { UNIT, P, SQ } from '../engine.js';
-import { knob, pct, shell, NN } from '../ui.js';
+import { knob, pct, shell, NN, banked, restoreBanks, BANKS } from '../ui.js';
 
 const THEME = { pn: 'linear-gradient(180deg,#24524f,#1b403e 35%,#143331)', tx: '#f4efe2', sub: '#a8c2bd', led: '#ffb21e', btn: '#123230',
   key1: '#e2ddd0', key1b: '#c6c0b0', key2: '#c9a46a', key2b: '#ae8a52', k1: '#9aa3a2', k2: '#2b3332', kp: '#ffb21e' };
@@ -12,23 +12,26 @@ const rest = () => ({ n: 0, o: 0, a: false, s: false, g: false });
 export function bassUnit(engine, save) {
   const id = UNIT.sq;
   const u = {
-    key: 'sq', name: 'SQUELCH-03', sub: '303-style acid bass line', vol: 0.7, mute: false, len: 16, sel: 0, cur: -1,
+    key: 'sq', kind: 'bass', name: 'SQUELCH-03', sub: '303-style acid bass line', vol: 0.7, mute: false, sel: 0, cur: -1,
     p: { wave: 'sawtooth', tune: 0, cut: 0.32, res: 0.7, env: 0.55, dec: 0.35, acc: 0.6, dist: 0.35 },
-    notes: Array.from({ length: 16 }, rest),
   };
+  banked(u, 'notes', () => ({ notes: Array.from({ length: 16 }, rest), len: 16 }));
+  u.filled = (b) => u.banks[b].notes.some((st) => st.g);
 
   // ---- engine sync ----
   u.onLevel = () => engine.param(id, P.level, u.vol);
   u.onMute = () => engine.param(id, P.mute, u.mute ? 1 : 0);
-  u.onLength = () => { engine.param(id, P.length, u.len); u.renderSteps(); };
-  const sendStep = (i) => { const s = u.notes[i]; engine.call('set_bass_step', i, s.n, s.o, s.a ? 1 : 0, s.s ? 1 : 0, s.g ? 1 : 0); };
+  u.onLength = () => { engine.call('set_length', id, u.bank, u.len); u.renderSteps(); };
+  u.onBank = () => { engine.call('select_bank', id, u.bank); u.sel = Math.min(u.sel, u.len - 1); };
+  const sendStep = (i, b = u.bank) => { const s = u.banks[b].notes[i]; engine.call('set_bass_step', b, i, s.n, s.o, s.a ? 1 : 0, s.s ? 1 : 0, s.g ? 1 : 0); };
+  u.pushBank = (b) => { engine.call('set_length', id, b, u.banks[b].len); for (let i = 0; i < 16; i++) sendStep(i, b); };
   const sendParams = () => {
     const p = u.p;
     for (const k of ['cut', 'res', 'env', 'dec', 'acc', 'dist', 'tune']) engine.param(id, SQ[k], p[k]);
     engine.param(id, SQ.square, p.wave === 'square' ? 1 : 0);
     engine.param(id, SQ.vol, 0.8);
   };
-  u.push = () => { u.onLevel(); u.onMute(); engine.param(id, P.length, u.len); sendParams(); u.notes.forEach((_, i) => sendStep(i)); };
+  u.push = () => { u.onLevel(); u.onMute(); sendParams(); for (let b = 0; b < BANKS; b++) u.pushBank(b); u.onBank(); };
   const audition = (i) => {
     const s = u.notes[i];
     if (!s.g || u.playing()) return;
@@ -68,9 +71,9 @@ export function bassUnit(engine, save) {
     k('Decay', 'dec', pct, 0, 1); k('Accent', 'acc', pct, 0, 1); k('Drive', 'dist', pct, 0, 1);
     q('wave').textContent = 'Wave: ' + (p.wave === 'sawtooth' ? 'saw' : 'square');
   };
-  u.render = () => { u.renderSteps(); u.renderEd(); u.renderSynth(); u.drawMute(); u.drawLen(); };
+  u.render = () => { u.renderSteps(); u.renderEd(); u.renderSynth(); u.drawMute(); u.drawLen(); u.drawBanks(); };
   u.show = (n) => {
-    const s = n < 0 ? -1 : n % u.len;
+    const s = n < 0 || u.playBank !== u.bank ? -1 : n % u.len;
     if (s === u.cur) return;
     u.cur = s;
     q('steps').querySelectorAll('.now').forEach((e) => e.classList.remove('now'));
@@ -85,7 +88,7 @@ export function bassUnit(engine, save) {
     st.n = +b.dataset.n; st.g = true;
     sendStep(u.sel); save(); audition(u.sel);
     u.sel = (u.sel + 1) % u.len;
-    u.renderSteps(); u.renderEd();
+    u.renderSteps(); u.renderEd(); u.drawBanks();
   });
   q('tog').addEventListener('click', (e) => {
     const b = e.target.closest('button');
@@ -99,16 +102,16 @@ export function bassUnit(engine, save) {
     if (t === 'prev') u.sel = (u.sel + u.len - 1) % u.len;
     if (t === 'next') u.sel = (u.sel + 1) % u.len;
     if (['g', 'dn', 'up', 'a', 's'].includes(t)) { sendStep(u.sel); if (t !== 'a' && t !== 's') audition(u.sel); }
-    save(); u.renderSteps(); u.renderEd();
+    save(); u.renderSteps(); u.renderEd(); u.drawBanks();
   });
   q('wave').addEventListener('click', () => { u.p.wave = u.p.wave === 'sawtooth' ? 'square' : 'sawtooth'; engine.param(id, SQ.square, u.p.wave === 'square' ? 1 : 0); u.renderSynth(); save(); });
   q('rnd').addEventListener('click', () => {
     const sc = [0, 0, 3, 5, 7, 10, 12];
     u.notes.forEach((st, i) => { Object.assign(st, { g: Math.random() < 0.78, n: sc[Math.random() * sc.length | 0], o: Math.random() < 0.15 ? 1 : Math.random() < 0.1 ? -1 : 0, a: Math.random() < 0.28, s: Math.random() < 0.2 }); sendStep(i); });
-    u.renderSteps(); u.renderEd(); save();
+    u.renderSteps(); u.renderEd(); u.drawBanks(); save();
   });
 
-  u.onClear = () => { u.notes.forEach((st, i) => { Object.assign(st, rest()); sendStep(i); }); u.renderSteps(); u.renderEd(); };
+  u.onClear = () => { u.notes.forEach((st, i) => { Object.assign(st, rest()); sendStep(i); }); u.renderSteps(); u.renderEd(); u.drawBanks(); };
   u.load = (str) => {
     u.notes.forEach((st) => Object.assign(st, rest()));
     const toks = (str || '').trim().split(/\s+/).filter(Boolean);
@@ -118,11 +121,11 @@ export function bassUnit(engine, save) {
     });
     u.len = 16;
   };
-  u.state = () => ({ notes: u.notes, p: u.p, vol: u.vol, mute: u.mute, len: u.len });
+  u.state = () => ({ banks: u.banks, bank: u.bank, p: u.p, vol: u.vol, mute: u.mute });
   u.restore = (s) => {
-    if (Array.isArray(s.notes) && s.notes.length === 16) u.notes = s.notes.map((x) => ({ ...rest(), ...x }));
+    restoreBanks(u, s, 'notes', (b, notes) => { if (Array.isArray(notes) && notes.length === 16) b.notes = notes.map((x) => ({ ...rest(), ...x })); });
     Object.assign(u.p, s.p || {});
-    u.vol = s.vol ?? u.vol; u.mute = !!s.mute; u.len = Math.min(16, Math.max(1, s.len || 16));
+    u.vol = s.vol ?? u.vol; u.mute = !!s.mute;
   };
   return u;
 }

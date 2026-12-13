@@ -8,6 +8,7 @@ import { bassUnit } from './units/bass.js';
 import { novaUnit } from './units/nova.js';
 import { SONGS } from './songs.js';
 import { createMixer } from './mixer.js';
+import { createSong } from './song.js';
 
 const $ = (id) => document.getElementById(id);
 const STORE = 'pulsarStudio';
@@ -20,7 +21,7 @@ const save = () => {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
     try {
-      const o = { tempo, swing, mvol, mix: mixer.state() };
+      const o = { v: 2, tempo, swing, mvol, mix: mixer.state(), song: song.state() };
       units.forEach((u) => (o[u.key] = u.state()));
       localStorage.setItem(STORE, JSON.stringify(o));
     } catch (e) { /* storage unavailable: the rack still works */ }
@@ -37,14 +38,17 @@ const master = {
   set: (v) => { mvol = v; engine.param(UNIT.global, P.master, mvol); updMasterKnob && updMasterKnob(); master.updFader && master.updFader(); },
 };
 const mixer = createMixer(engine, units, master, save);
+const song = createSong(engine, units, save);
 
 // ---- views ----
 function showView(v) {
-  const mix = v === 'mixer';
-  $('rack').hidden = mix;
-  $('mixer').hidden = !mix;
+  if (!['rack', 'mixer', 'song'].includes(v)) v = 'rack';
+  $('rack').hidden = v !== 'rack';
+  $('mixer').hidden = v !== 'mixer';
+  $('song').hidden = v !== 'song';
   document.querySelectorAll('.tabs button').forEach((b) => b.setAttribute('aria-selected', b.dataset.v === v));
-  if (mix) mixer.sync();
+  if (v === 'mixer') mixer.sync();
+  if (v === 'song') song.render();
   try { sessionStorage.setItem('pulsarView', v); } catch (e) { /* fine */ }
 }
 document.querySelector('.tabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) showView(b.dataset.v); });
@@ -62,12 +66,15 @@ function masterKnobs() {
 
 // The worklet reports the step as it renders it; show it when it's heard.
 const pending = [];
-engine.onStep = (n, at) => pending.push({ n, at: at + engine.latency() });
+engine.onStep = (m) => pending.push({ ...m, at: m.at + engine.latency() });
 function frame() {
   const now = engine.ctx ? engine.ctx.currentTime : 0;
   while (pending.length && pending[0].at <= now) {
-    const { n } = pending.shift();
+    const m = pending.shift(), n = m.n;
+    units.forEach((u, i) => { const b = (m.pb >>> (8 * i)) & 255; u.setPlayBank(n < 0 || b === 255 ? null : b); });
     units.forEach((u) => u.show(n));
+    song.show(m);
+    if (n >= 0 && Math.round(m.bpm) !== tempo) $('lcd').textContent = Math.round(m.bpm);
     [...$('beat').children].forEach((b, i) => b.classList.toggle('on', n >= 0 && i === ((n % 16) >> 2)));
   }
   requestAnimationFrame(frame);
@@ -85,7 +92,11 @@ function stop() {
   engine.call('stop');
   playing = false;
   pending.length = 0;
-  units.forEach((u) => u.show(-1));
+  units.forEach((u) => { u.setPlayBank(null); u.show(-1); });
+  song.show({ n: -1 });
+  // A section may have changed the tempo: go back to the panel's.
+  engine.param(UNIT.global, P.tempo, tempo);
+  $('lcd').textContent = tempo;
   [...$('beat').children].forEach((b) => b.classList.remove('on'));
   $('start').textContent = 'Start';
   $('start').setAttribute('aria-pressed', 'false');
@@ -100,6 +111,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && pla
 function loadSong(name) {
   const s = SONGS[name];
   tempo = s.tempo; swing = s.swing;
+  // Into the bank each box is showing, so grooves can fill banks for a song.
   units[0].load(s.p16); units[1].load(s.v9); units[2].load(s.sq); units[3].load(s.nv);
   if (s.sqLen) units[2].len = s.sqLen;
   if (s.nvLen) units[3].len = s.nvLen;
@@ -110,7 +122,7 @@ $('songs').insertAdjacentHTML('beforeend', Object.keys(SONGS).map((n) => `<butto
 $('songs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) loadSong(b.dataset.s); });
 
 // ---- state ----
-const pushAll = () => { sendGlobal(); units.forEach((u) => u.push()); mixer.push(); };
+const pushAll = () => { sendGlobal(); units.forEach((u) => u.push()); mixer.push(); song.push(); };
 const renderAll = () => { masterKnobs(); units.forEach((u) => u.render()); mixer.render(); };
 
 let saved = null;
@@ -119,6 +131,7 @@ if (saved) {
   tempo = saved.tempo || 120; swing = saved.swing || 0; mvol = saved.mvol ?? 0.85;
   units.forEach((u) => saved[u.key] && u.restore(saved[u.key]));
   mixer.restore(saved.mix);
+  song.restore(saved.song);
   pushAll(); renderAll();
 } else {
   loadSong('Acid house');

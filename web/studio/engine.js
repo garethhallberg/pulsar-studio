@@ -26,6 +26,7 @@ export class Engine {
     this.node = null;
     this.ready = false;
     this.queue = [];
+    this.out = [];
     this.onStep = () => {};
     this.onMeters = () => {};
     this.onStatus = () => {};
@@ -69,7 +70,7 @@ export class Engine {
           this.onStatus(false, 'Engine error: ' + m.msg);
           resolve();
         } else if (m.t === 'step') {
-          this.onStep(m.n, m.at);
+          this.onStep(m);
         } else if (m.t === 'meters') {
           this.onMeters(m.m);
         }
@@ -77,10 +78,12 @@ export class Engine {
     });
   }
 
+  /** Calls are batched and sent once per task, so pushing a whole song is one message. */
   call(f, ...a) {
     const m = { f, a };
-    if (this.ready) this.node.port.postMessage(m);
-    else this.queue.push(m);
+    if (!this.ready) { this.queue.push(m); return; }
+    if (!this.out.length) queueMicrotask(() => this.node.port.postMessage(this.out.splice(0)));
+    this.out.push(m);
   }
 
   param(unit, id, v) {

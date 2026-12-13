@@ -142,7 +142,7 @@ fn accent_is_louder() {
 fn drum_pattern_respects_its_own_length() {
     let mut e = engine();
     load_drums(&mut e, unit::P16, &[("RS", "x..")]);
-    e.set_param(unit::P16, param::LENGTH, 3.0);
+    e.set_length(unit::P16, 0, 3);
     e.start();
     let (l, _) = render(&mut e, 2.0, SR);
     let s = step_samples();
@@ -361,4 +361,80 @@ fn in_place_init_matches_new() {
         .unwrap();
     let from_init_at = run(&mut new_engine());
     assert_eq!(from_new, from_init_at);
+}
+
+// ---- banks and songs -------------------------------------------------------
+
+fn bar_samples() -> usize {
+    step_samples() * 16
+}
+
+#[test]
+fn bank_change_waits_for_the_bar_line() {
+    let mut e = engine();
+    mute_all_but(&mut e, unit::P16);
+    load_drums(&mut e, unit::P16, &[("BD", "x...............")]);
+    pulsar_render::load_drums_bank(&mut e, unit::P16, 1, &[("RS", "....x...........")]);
+    e.start();
+    render(&mut e, 0.2, SR);
+    e.select_bank(unit::P16, 1); // mid-bar: bank A keeps playing to the bar line
+    let (l, _) = render(&mut e, 4.0, SR);
+    let b = e.playing_banks() & 0xff;
+    assert_eq!(b, 1);
+    // RS on step 4 of the second bar onwards, nothing on step 4 of the first
+    let s = step_samples();
+    let start = (0.2 * SR as f32) as usize;
+    let at = |step: usize| rms(&l[step * s - start..step * s - start + 800]);
+    assert!(at(4 + 16) > 0.01, "bank B not playing in bar 2");
+    assert!(at(16) < at(4 + 16) * 0.05, "bank A's kick should be gone in bar 2");
+}
+
+#[test]
+fn song_plays_sections_with_banks_mutes_and_fills() {
+    let mut e = engine();
+    load_acid_house(&mut e);
+    pulsar_render::load_bass_bank(&mut e, 1, "C^a - - - - - - - - - - - - - - -");
+    // section 0: everything, 1 bar; section 1: bass only on bank B, 1 bar
+    e.set_section(0, 1, 0.0, [0, 0, 0, 0], [255; 4], 0, 3);
+    e.set_section(1, 1, 0.0, [255, 255, 1, 255], [255; 4], 0b1000, 3);
+    e.set_song_entry(0, 0);
+    e.set_song_entry(1, 1);
+    e.set_song_length(2);
+    e.set_mode(1);
+    e.start();
+    let (l, _) = render(&mut e, 0.05, SR);
+    let _ = l;
+    assert_eq!(e.song_position() >> 8 & 0xff, 0);
+    render(&mut e, (bar_samples() as f32) / SR as f32, SR);
+    assert_eq!(e.song_position() >> 8 & 0xff, 1, "second section should be playing");
+    assert_eq!(e.playing_banks(), 255 | 255 << 8 | 1 << 16 | 255 << 24);
+}
+
+#[test]
+fn live_mode_switches_on_the_next_bar() {
+    let mut e = engine();
+    e.set_section(0, 4, 0.0, [0; 4], [255; 4], 0, 3);
+    e.set_section(1, 4, 0.0, [2; 4], [255; 4], 0, 3);
+    e.set_mode(2);
+    e.trigger_section(0);
+    e.start();
+    render(&mut e, 0.3, SR);
+    e.trigger_section(1);
+    assert_eq!(e.queued_section(), 1);
+    assert_eq!(e.playing_banks() & 0xff, 0);
+    render(&mut e, (bar_samples() as f32) / SR as f32, SR);
+    assert_eq!(e.playing_banks() & 0xff, 2);
+    assert_eq!(e.queued_section(), -1);
+}
+
+#[test]
+fn section_tempo_changes_the_clock() {
+    let mut e = engine();
+    e.set_section(0, 1, 100.0, [0; 4], [255; 4], 0, 3);
+    e.set_song_entry(0, 0);
+    e.set_song_length(1);
+    e.set_mode(1);
+    e.start();
+    render(&mut e, 0.05, SR);
+    assert!((e.tempo() - 100.0).abs() < 1e-3);
 }

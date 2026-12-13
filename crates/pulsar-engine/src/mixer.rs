@@ -22,6 +22,8 @@ pub fn fader_gain(v: f32) -> f32 {
 pub struct Strip {
     pub level: f32,
     pub muted: bool,
+    /// Muted by the playing section (separate from the user's mute).
+    pub section_muted: bool,
     pub solo: bool,
     pub pan: f32,
     pub send_a: f32,
@@ -38,6 +40,7 @@ impl Strip {
         Self {
             level,
             muted: false,
+            section_muted: false,
             solo: false,
             pan: 0.5,
             send_a: 0.0,
@@ -100,6 +103,9 @@ pub struct Mixer {
     pub strips: [Strip; STRIPS],
     pub echo: TapeEcho,
     pub echo_on: bool,
+    /// Pedal gates from the playing section (both on outside songs).
+    pub section_echo: bool,
+    pub section_hall: bool,
     pub echo_return: f32,
     /// Echo time as a number of 16th-note steps.
     pub echo_steps: f32,
@@ -127,6 +133,8 @@ impl Mixer {
             strips: [Strip::new(0.8), Strip::new(0.8), Strip::new(0.7), Strip::new(0.6)],
             echo: TapeEcho::new(),
             echo_on: true,
+            section_echo: true,
+            section_hall: true,
             echo_return: 0.6,
             echo_steps: 3.0,
             hall: Hall::new(),
@@ -159,6 +167,8 @@ impl Mixer {
         Hall::init_at(addr_of_mut!((*p).hall));
         addr_of_mut!((*p).strips).write([Strip::new(0.8), Strip::new(0.8), Strip::new(0.7), Strip::new(0.6)]);
         addr_of_mut!((*p).echo_on).write(true);
+        addr_of_mut!((*p).section_echo).write(true);
+        addr_of_mut!((*p).section_hall).write(true);
         addr_of_mut!((*p).echo_return).write(0.6);
         addr_of_mut!((*p).echo_steps).write(3.0);
         addr_of_mut!((*p).hall_on).write(true);
@@ -219,7 +229,7 @@ impl Mixer {
         let any_solo = self.strips.iter().any(|s| s.solo);
         let (mut l, mut r, mut a, mut b) = (0.0, 0.0, 0.0, 0.0);
         for (s, (il, ir)) in self.strips.iter_mut().zip(inputs) {
-            let audible = !s.muted && (!any_solo || s.solo);
+            let audible = !s.muted && !s.section_muted && (!any_solo || s.solo);
             let (ol, or, sa, sb) = s.tick(il, ir, audible);
             l += ol;
             r += or;
@@ -228,10 +238,10 @@ impl Mixer {
         }
         // Send effects. Their tails keep ringing when switched off; only the
         // input is cut, like a stompbox with trails.
-        let (el, er) = self.echo.tick(if self.echo_on { a } else { 0.0 });
+        let (el, er) = self.echo.tick(if self.echo_on && self.section_echo { a } else { 0.0 });
         let em = self.echo_mix.tick();
         self.echo_mix.set(self.echo_return);
-        let (hl, hr) = self.hall.tick(if self.hall_on { b } else { 0.0 });
+        let (hl, hr) = self.hall.tick(if self.hall_on && self.section_hall { b } else { 0.0 });
         let hm = self.hall_mix.tick();
         self.hall_mix.set(self.hall_return);
         l += el * em + hl * hm;

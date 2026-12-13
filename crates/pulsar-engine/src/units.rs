@@ -2,10 +2,16 @@
 //! stepped by the shared clock; each loops its own pattern length, so a
 //! 7-step bass line phases against 16-step drums. Levels, mutes and effects
 //! live in the mixer; units output their raw signal.
+//!
+//! Every unit has eight pattern banks (A–H). The engine chooses which bank
+//! plays (or none, to sit a section out) and switches only on bar lines.
 
 use pulsar_dsp::math::powf;
 use pulsar_dsp::{Hit, Juno, KitDef, Voice303, KIT_VOICES};
 use pulsar_seq::{ArpMode, ChordPattern, ChordStep, DrumPattern, NotePattern, NoteStep, CHORD_NOTES, MAX_STEPS};
+
+/// Pattern banks per unit (A–H).
+pub const BANKS: usize = 8;
 
 // ---------------------------------------------------------------------------
 // Drum machines
@@ -25,7 +31,9 @@ pub struct DrumUnit {
     pub knobs: [VoiceKnobs; KIT_VOICES],
     /// Accent gain multiplier minus one, from the accent "voice" level.
     pub accent_level: f32,
-    pub pattern: DrumPattern<KIT_VOICES>,
+    pub banks: [DrumPattern<KIT_VOICES>; BANKS],
+    /// The bank playing now; `None` sits the unit out.
+    pub bank: Option<usize>,
 }
 
 const ACCENT_BOOST: f32 = 0.45;
@@ -49,7 +57,8 @@ impl DrumUnit {
             ],
             knobs: [VoiceKnobs { level: 0.7, tune: 0.5, decay: 0.5 }; KIT_VOICES],
             accent_level: 0.6,
-            pattern: DrumPattern::empty(),
+            banks: [DrumPattern::empty(); BANKS],
+            bank: Some(0),
         }
     }
 
@@ -73,14 +82,20 @@ impl DrumUnit {
     }
 
     pub fn on_step(&mut self, n: u64) {
-        let len = self.pattern.len.max(1);
+        let Some(b) = self.bank else { return };
+        let pat = self.banks[b];
+        let len = pat.len.max(1);
         let i = (n % len as u64) as usize;
-        let accent = self.pattern.accent[i];
         for v in 0..KIT_VOICES {
-            if self.pattern.rows[v][i] {
-                self.trigger(v, accent);
+            if pat.rows[v][i] {
+                self.trigger(v, pat.accent[i]);
             }
         }
+    }
+
+    /// Bank playing at global step `n`'s position, for the UI.
+    pub fn position(&self, n: u64) -> Option<usize> {
+        self.bank.map(|b| (n % self.banks[b].len.max(1) as u64) as usize)
     }
 
     #[inline]
@@ -104,29 +119,42 @@ const BASS_GATE: f64 = 0.55;
 
 pub struct BassUnit {
     pub voice: Voice303,
-    pub pattern: NotePattern,
+    pub banks: [NotePattern; BANKS],
+    pub bank: Option<usize>,
     /// Samples until the gate closes; `u32::MAX` = held for a slide.
     gate_left: u32,
 }
 
 impl BassUnit {
     pub const fn new() -> Self {
-        Self { voice: Voice303::new(), pattern: NotePattern::empty(), gate_left: 0 }
+        Self { voice: Voice303::new(), banks: [NotePattern::empty(); BANKS], bank: Some(0), gate_left: 0 }
     }
 
     pub fn prepare(&mut self, sr: f32) {
         self.voice.prepare(sr);
     }
 
+    /// Switch bank (or sit out). Stops a held slide from hanging over.
+    pub fn set_bank(&mut self, bank: Option<usize>) {
+        if bank != self.bank {
+            self.bank = bank;
+            if self.gate_left == u32::MAX {
+                self.gate_left = 1;
+            }
+        }
+    }
+
     pub fn on_step(&mut self, n: u64, step_samples: f64) {
-        let len = self.pattern.len.max(1);
+        let Some(b) = self.bank else { return };
+        let pat = &self.banks[b];
+        let len = pat.len.max(1);
         let i = (n % len as u64) as usize;
-        let st = self.pattern.step(i);
+        let st = pat.step(i);
         if !st.gate {
             return;
         }
-        let prev = self.pattern.step((i + len - 1) % len);
-        let next = self.pattern.step(i + 1);
+        let prev = pat.step((i + len - 1) % len);
+        let next = pat.step(i + 1);
         let slide_in = n > 0 && prev.gate && prev.slide;
         self.voice.note_on(st.midi(BASS_BASE_NOTE), st.accent, slide_in);
         self.gate_left = if st.slide && next.gate { u32::MAX } else { (step_samples * BASS_GATE) as u32 };
@@ -167,7 +195,8 @@ impl Default for BassUnit {
 
 pub struct ChordUnit {
     pub synth: Juno,
-    pub pattern: ChordPattern,
+    pub banks: [ChordPattern; BANKS],
+    pub bank: Option<usize>,
     pub arp: ArpMode,
     /// 0..1 note length.
     pub gate: f32,
@@ -182,7 +211,8 @@ impl ChordUnit {
     pub const fn new() -> Self {
         Self {
             synth: Juno::new(),
-            pattern: ChordPattern::empty(),
+            banks: [ChordPattern::empty(); BANKS],
+            bank: Some(0),
             arp: ArpMode::Off,
             gate: 0.5,
             held: [0; CHORD_NOTES],
@@ -214,12 +244,22 @@ impl ChordUnit {
         x
     }
 
+    /// Switch bank (or sit out), releasing any chord still held.
+    pub fn set_bank(&mut self, bank: Option<usize>) {
+        if bank != self.bank {
+            self.bank = bank;
+            self.release();
+        }
+    }
+
     pub fn on_step(&mut self, n: u64, step_samples: f64) {
-        let len = self.pattern.len.max(1);
+        let Some(b) = self.bank else { return };
+        let pat = &self.banks[b];
+        let len = pat.len.max(1);
         let i = (n % len as u64) as usize;
-        let step = self.pattern.steps[i];
-        let next = self.pattern.steps[(i + 1) % len];
-        let Some((notes, count)) = self.pattern.active(i) else {
+        let step = pat.steps[i];
+        let next = pat.steps[(i + 1) % len];
+        let Some((notes, count)) = pat.active(i) else {
             if self.held_count > 0 && self.release_in == 0 {
                 self.release();
             }

@@ -4,6 +4,36 @@
 export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export const pct = (v) => Math.round(v * 100) + '%';
 export const NN = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B', 'C'];
+export const BANKS = 8;
+export const BANK_NAMES = 'ABCDEFGH';
+
+/**
+ * Give a unit eight pattern banks. `make()` builds an empty bank (an object
+ * with `len` and the unit's pattern field). `u.len` and `u[field]` read and
+ * write the bank being edited, so the rest of the unit's code is unchanged.
+ */
+export function banked(u, field, make) {
+  u.banks = Array.from({ length: BANKS }, make);
+  u.bank = 0;
+  u.playBank = null;
+  u.makeBank = make;
+  Object.defineProperty(u, 'len', { get: () => u.banks[u.bank].len, set: (v) => { u.banks[u.bank].len = v; } });
+  Object.defineProperty(u, field, { get: () => u.banks[u.bank][field], set: (v) => { u.banks[u.bank][field] = v; } });
+}
+
+/** Restore banks from saved state; old saves with one pattern become bank A. */
+export function restoreBanks(u, s, field, fix) {
+  const list = Array.isArray(s.banks) ? s.banks : s[field] ? [{ [field]: s[field], len: s.len }] : [];
+  u.banks = Array.from({ length: BANKS }, (_, i) => {
+    const b = u.makeBank(), o = list[i];
+    if (o) { fix(b, o[field]); b.len = Math.min(16, Math.max(1, o.len || 16)); }
+    return b;
+  });
+  u.bank = Math.min(BANKS - 1, Math.max(0, s.bank | 0));
+}
+
+// One clipboard per kind of unit (drums, bass, chords).
+const clip = {};
 
 /** Drag-up/down rotary knob with arrow-key control. Calls save() after changes. */
 export function knob(host, label, get, set, fmt, min, max, save) {
@@ -81,6 +111,7 @@ export function shell(u, theme, save) {
     <div class="knobs" data-r="vol"></div>
     <div class="len" role="group" aria-label="Pattern length"><span>Length</span><button data-r="lenDown" aria-label="Shorter">−</button><output data-r="len"></output><button data-r="lenUp" aria-label="Longer">+</button></div>
     <button class="sm" data-r="mute" aria-pressed="false">Mute</button><button class="sm" data-r="clr">Clear</button></div>
+    <div class="bk" role="group" aria-label="Pattern banks"><span>Bank</span><div class="bks" data-r="banks"></div><button class="sm" data-r="copy">Copy</button><button class="sm" data-r="paste">Paste</button></div>
     <div data-r="body"></div></div><div class="ear"></div>`;
   el.querySelector('.nm b').textContent = u.name;
   el.querySelector('.nm span').textContent = u.sub;
@@ -94,5 +125,38 @@ export function shell(u, theme, save) {
   q('lenDown').addEventListener('click', () => { u.len = Math.max(1, u.len - 1); u.onLength(); u.drawLen(); save(); });
   q('lenUp').addEventListener('click', () => { u.len = Math.min(16, u.len + 1); u.onLength(); u.drawLen(); save(); });
   q('clr').addEventListener('click', () => { u.onClear(); save(); });
+
+  // ---- banks ----
+  u.drawBanks = () => {
+    q('banks').innerHTML = [...BANK_NAMES].map((n, i) =>
+      `<button data-b="${i}" aria-pressed="${i === u.bank}" class="${u.filled(i) ? 'has' : ''}${i === u.playBank ? ' play' : ''}" aria-label="Bank ${n}${u.filled(i) ? '' : ', empty'}">${n}</button>`).join('');
+    q('paste').disabled = !clip[u.kind];
+  };
+  u.setPlayBank = (b) => {
+    if (b === u.playBank) return;
+    u.playBank = b;
+    q('banks').querySelectorAll('button').forEach((x) => x.classList.toggle('play', +x.dataset.b === b));
+    u.cur = -2; // redraw the playhead on the next step
+  };
+  q('banks').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    u.bank = +b.dataset.b;
+    u.onBank();
+    u.render();
+    save();
+  });
+  q('copy').addEventListener('click', () => {
+    clip[u.kind] = JSON.parse(JSON.stringify(u.banks[u.bank]));
+    document.querySelectorAll('.unit [data-r="paste"]').forEach((x) => x.dispatchEvent(new Event('clip')));
+  });
+  q('paste').addEventListener('clip', () => { q('paste').disabled = !clip[u.kind]; });
+  q('paste').addEventListener('click', () => {
+    if (!clip[u.kind]) return;
+    u.banks[u.bank] = JSON.parse(JSON.stringify(clip[u.kind]));
+    u.pushBank(u.bank);
+    u.render();
+    save();
+  });
   return q;
 }

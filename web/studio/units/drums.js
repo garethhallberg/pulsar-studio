@@ -2,7 +2,7 @@
 // Sound comes from the engine; this module is panel, patterns and state.
 
 import { UNIT, P } from '../engine.js';
-import { knob, pct, shell } from '../ui.js';
+import { knob, pct, shell, banked, restoreBanks, BANKS } from '../ui.js';
 
 const mk = (id, n, lv = 0.7) => ({ id, n, lv, tu: 0.5, dc: 0.5 });
 
@@ -27,24 +27,33 @@ export function drumUnit(key, engine, save) {
   const id = UNIT[key];
   const u = {
     key, name: def.name, sub: def.sub, voices: def.voices.map((v) => ({ ...v })),
-    pat: {}, sel: def.voices[0].id, vol: 0.8, mute: false, len: 16, cur: -1,
+    kind: 'drums', sel: def.voices[0].id, vol: 0.8, mute: false, cur: -1,
   };
-  u.voices.forEach((v) => (u.pat[v.id] = Array(16).fill(false)));
+  const emptyPat = () => Object.fromEntries(def.voices.map((v) => [v.id, Array(16).fill(false)]));
+  banked(u, 'pat', () => ({ pat: emptyPat(), len: 16 }));
+  u.filled = (b) => Object.values(u.banks[b].pat).some((a) => a.some(Boolean));
   const row = (vid) => u.voices.findIndex((v) => v.id === vid); // AC is row 11, the engine's accent row
 
   // ---- engine sync ----
   u.onLevel = () => engine.param(id, P.level, u.vol);
   u.onMute = () => engine.param(id, P.mute, u.mute ? 1 : 0);
-  u.onLength = () => { engine.param(id, P.length, u.len); u.renderSteps(); u.renderMx(); };
+  u.onLength = () => { engine.call('set_length', id, u.bank, u.len); u.renderSteps(); u.renderMx(); };
+  u.onBank = () => engine.call('select_bank', id, u.bank);
   const sendVoice = (v) => {
     const i = row(v.id);
     if (v.id === 'AC') engine.param(id, P.accent, v.lv);
     else engine.call('set_drum_voice', id, i, v.lv, v.tu, v.dc);
   };
-  const sendStep = (vid, i) => engine.call('set_drum_step', id, row(vid), i, u.pat[vid][i] ? 1 : 0);
+  const sendStep = (vid, i, b = u.bank) => engine.call('set_drum_step', id, b, row(vid), i, u.banks[b].pat[vid][i] ? 1 : 0);
+  u.pushBank = (b) => {
+    engine.call('set_length', id, b, u.banks[b].len);
+    u.voices.forEach((v) => { for (let i = 0; i < 16; i++) sendStep(v.id, i, b); });
+  };
   u.push = () => {
-    u.onLevel(); u.onMute(); engine.param(id, P.length, u.len);
-    u.voices.forEach((v) => { sendVoice(v); for (let i = 0; i < 16; i++) sendStep(v.id, i); });
+    u.onLevel(); u.onMute();
+    u.voices.forEach(sendVoice);
+    for (let b = 0; b < BANKS; b++) u.pushBank(b);
+    u.onBank();
   };
   const hit = (vid, acc) => { if (vid !== 'AC') { engine.resume(); engine.call('drum_trigger', id, row(vid), acc ? 1 : 0); } };
 
@@ -76,10 +85,10 @@ export function drumUnit(key, engine, save) {
     q('mx').innerHTML = u.voices.map((v) => `<button class="rl" data-v="${v.id}" aria-pressed="${v.id === u.sel}" aria-label="${v.n}">${v.id}</button>` +
       u.pat[v.id].map((on, i) => `<button class="c${on ? ' on' : ''}${i >= u.len ? ' off' : ''}" data-v="${v.id}" data-i="${i}" aria-pressed="${on}" aria-label="${v.n} step ${i + 1}"></button>`).join('')).join('');
   };
-  u.render = () => { u.renderInst(); u.renderKnobs(); u.renderSteps(); u.renderMx(); u.drawMute(); u.drawLen(); };
+  u.render = () => { u.renderInst(); u.renderKnobs(); u.renderSteps(); u.renderMx(); u.drawMute(); u.drawLen(); u.drawBanks(); };
 
   u.show = (n) => {
-    const s = n < 0 ? -1 : n % u.len;
+    const s = n < 0 || u.playBank !== u.bank ? -1 : n % u.len;
     if (s === u.cur) return;
     u.cur = s;
     q('mx').querySelectorAll('.now').forEach((e) => e.classList.remove('now'));
@@ -95,7 +104,7 @@ export function drumUnit(key, engine, save) {
     a[i] = !a[i];
     sendStep(vid, i);
     save();
-    u.renderSteps(); u.renderMx();
+    u.renderSteps(); u.renderMx(); u.drawBanks();
     if (a[i]) hit(vid, u.pat.AC[i]);
   };
   const select = (vid) => { u.sel = vid; u.renderInst(); u.renderKnobs(); u.renderSteps(); u.renderMx(); hit(vid, false); };
@@ -109,16 +118,16 @@ export function drumUnit(key, engine, save) {
   });
   q('steps').addEventListener('click', (e) => { const b = e.target.closest('.st'); if (b) toggle(u.sel, +b.dataset.i); });
 
-  u.onClear = () => { u.voices.forEach((v) => u.pat[v.id].fill(false)); u.push(); u.renderSteps(); u.renderMx(); };
+  u.onClear = () => { u.voices.forEach((v) => u.pat[v.id].fill(false)); u.pushBank(u.bank); u.renderSteps(); u.renderMx(); u.drawBanks(); };
   u.load = (p) => {
     u.voices.forEach((v) => u.pat[v.id].fill(false));
     Object.entries(p || {}).forEach(([k, s]) => { if (u.pat[k]) u.pat[k] = s.replace(/\s/g, '').padEnd(16, '.').slice(0, 16).split('').map((c) => c === 'x'); });
     u.len = 16;
   };
-  u.state = () => ({ pat: u.pat, vol: u.vol, mute: u.mute, len: u.len, v: u.voices.map(({ lv, tu, dc }) => ({ lv, tu, dc })) });
+  u.state = () => ({ banks: u.banks, bank: u.bank, vol: u.vol, mute: u.mute, v: u.voices.map(({ lv, tu, dc }) => ({ lv, tu, dc })) });
   u.restore = (s) => {
-    Object.entries(s.pat || {}).forEach(([k, a]) => { if (u.pat[k] && Array.isArray(a) && a.length === 16) u.pat[k] = a.map(Boolean); });
-    u.vol = s.vol ?? u.vol; u.mute = !!s.mute; u.len = Math.min(16, Math.max(1, s.len || 16));
+    restoreBanks(u, s, 'pat', (b, pat) => Object.entries(pat || {}).forEach(([k, a]) => { if (b.pat[k] && Array.isArray(a) && a.length === 16) b.pat[k] = a.map(Boolean); }));
+    u.vol = s.vol ?? u.vol; u.mute = !!s.mute;
     (s.v || []).forEach((o, i) => u.voices[i] && Object.assign(u.voices[i], o));
   };
   return u;
