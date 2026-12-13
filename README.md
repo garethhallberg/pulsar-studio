@@ -86,12 +86,15 @@ tools/
   render/         offline renderer to WAV, plus the engine integration tests
   bundle.py       copies web/ into dist/ for publishing
   serve.py        local dev server for web/ with caching turned off
+  test_songfile.mjs  Node tests for the song file format
 web/
   studio/         the rack: index.html, studio.css, app.js, engine.js (worklet
                   client), ui.js (knobs, faders, unit shell, banks), mixer.js,
-                  song.js (Song view), songs.js (grooves),
+                  song.js (Song view), songs.js (grooves), songfile.js
+                  (file format), doc.js (New/Open/Save, unsaved changes),
                   units/{drums,bass,nova}.js, worklet.js, engine.wasm
   engine-test/    the original spike page (frozen, with its own wasm)
+songs/            example songs (.pulsar.json), checked by the songfile tests
 ```
 
 ## The Mac app
@@ -116,12 +119,40 @@ native engine instead of starting an AudioWorklet; the status line shows the
 output device, sample rate and buffer size. No wasm build is needed for the
 app. The app asks Core Audio for 256-frame buffers (about 5 ms at 48 kHz).
 
+The app has a proper menu bar:
+
+| Menu | Items |
+|---|---|
+| File | New Song ⌘N, Open… ⌘O, Open Recent, Close ⌘W, Save ⌘S, Save As… ⇧⌘S, Show Songs Folder |
+| Edit | Undo, Redo, Cut, Copy, Paste, Select All (for text fields) |
+| Transport | Start / Stop (also Space) |
+| View | Rack ⌘1, Mixer ⌘2, Song ⌘3, Enter Full Screen |
+
+Songs are saved in `~/Music/Pulsar`. New, Open, Close and Quit ask before
+throwing away unsaved changes; the window title shows the song name and
+"Edited" when there are changes. Saves are atomic (written beside the file,
+then renamed over it).
+
+## Song files
+
+A song is one `.pulsar.json` file holding the whole studio: tempo, swing,
+master level, all eight banks and the settings of every box, the mixer and
+pedals, and the sections and song order. The format is versioned
+(`"format": "pulsar-song", "version": 1`); `web/studio/songfile.js` reads and
+writes it, rejects foreign or newer files with a clear message, and has a
+place for migrations. Lists of plain values (a row of steps) stay on one
+line, so files diff well in git.
+
+`songs/` has the five grooves as example songs. In the browser version, the
+Save file and Open file… buttons download and import the same files.
+
 ## Build
 
 ```sh
 rustup target add wasm32-unknown-unknown   # once
 cargo test --release                       # 41 tests: clock, patterns, drum voices, bass, chords, mixer, pedals, banks, songs, native calls
 ./build-wasm.sh                            # → web/studio/engine.wasm (~82 KB, no imports)
+node tools/test_songfile.mjs               # song file format + every example in songs/ opens
 python3 tools/serve.py                     # → http://localhost:8000/studio/ (no browser caching)
 ```
 

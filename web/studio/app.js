@@ -1,5 +1,5 @@
-// Pulsar Studio rack: wires the units to the engine, runs the transport UI
-// and keeps state in this browser.
+// Pulsar Studio rack: wires the units to the engine, runs the transport UI,
+// autosaves state and hands whole-studio snapshots to the song document.
 
 import { Engine, UNIT, P } from './engine.js';
 import { knob, pct } from './ui.js';
@@ -9,6 +9,7 @@ import { novaUnit } from './units/nova.js';
 import { SONGS } from './songs.js';
 import { createMixer } from './mixer.js';
 import { createSong } from './song.js';
+import { createDoc } from './doc.js';
 
 const $ = (id) => document.getElementById(id);
 const STORE = 'pulsarStudio';
@@ -25,6 +26,7 @@ const save = () => {
       units.forEach((u) => (o[u.key] = u.state()));
       localStorage.setItem(STORE, JSON.stringify(o));
     } catch (e) { /* storage unavailable: the rack still works */ }
+    if (doc) doc.changed();
   }, 250);
 };
 
@@ -39,6 +41,28 @@ const master = {
 };
 const mixer = createMixer(engine, units, master, save);
 const song = createSong(engine, units, save);
+let doc = null;
+
+// ---- whole-studio state, for song files ----
+const clone = (o) => JSON.parse(JSON.stringify(o));
+const snapshot = () => clone({
+  tempo, swing, master: mvol,
+  units: Object.fromEntries(units.map((u) => [u.key, u.state()])),
+  mixer: mixer.state(),
+  song: song.state(),
+});
+// Captured before anything is restored: what New starts from.
+const DEFAULTS = snapshot();
+/** Replace everything with `s`; parts it lacks go back to their defaults. */
+function applyState(s) {
+  tempo = s.tempo ?? DEFAULTS.tempo; swing = s.swing ?? DEFAULTS.swing; mvol = s.master ?? DEFAULTS.master;
+  units.forEach((u) => { u.restore(clone(DEFAULTS.units[u.key])); if (s.units && s.units[u.key]) u.restore(clone(s.units[u.key])); });
+  mixer.restore(clone(DEFAULTS.mixer)); if (s.mixer) mixer.restore(clone(s.mixer));
+  song.restore(clone(DEFAULTS.song)); if (s.song) song.restore(clone(s.song));
+  pushAll(); renderAll();
+  if (!$('song').hidden) song.render();
+  save();
+}
 
 // ---- views ----
 function showView(v) {
@@ -46,12 +70,12 @@ function showView(v) {
   $('rack').hidden = v !== 'rack';
   $('mixer').hidden = v !== 'mixer';
   $('song').hidden = v !== 'song';
-  document.querySelectorAll('.tabs button').forEach((b) => b.setAttribute('aria-selected', b.dataset.v === v));
+  document.querySelectorAll('.tabs [role=tab]').forEach((b) => b.setAttribute('aria-selected', b.dataset.v === v));
   if (v === 'mixer') mixer.sync();
   if (v === 'song') song.render();
   try { sessionStorage.setItem('pulsarView', v); } catch (e) { /* fine */ }
 }
-document.querySelector('.tabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) showView(b.dataset.v); });
+document.querySelector('.tabs').addEventListener('click', (e) => { const b = e.target.closest('[role=tab]'); if (b) showView(b.dataset.v); });
 
 // ---- transport ----
 const sendGlobal = () => { engine.param(UNIT.global, P.tempo, tempo); engine.param(UNIT.global, P.swing, swing); engine.param(UNIT.global, P.master, mvol); };
@@ -101,7 +125,8 @@ function stop() {
   $('start').textContent = 'Start';
   $('start').setAttribute('aria-pressed', 'false');
 }
-$('start').addEventListener('click', () => (playing ? stop() : start()));
+const togglePlay = () => { if (engine.ready) (playing ? stop() : start()); };
+$('start').addEventListener('click', togglePlay);
 document.addEventListener('keydown', (e) => {
   if (e.code === 'Space' && e.target === document.body && engine.ready) { e.preventDefault(); playing ? stop() : start(); }
 });
@@ -136,6 +161,12 @@ if (saved) {
 } else {
   loadSong('Acid house');
 }
+
+// ---- song document (File menu in the app, buttons in a browser) ----
+doc = createDoc({
+  snapshot, apply: applyState, defaults: () => clone(DEFAULTS),
+  stop: () => { if (playing) stop(); }, togglePlay, showView,
+});
 
 // ---- engine ----
 engine.onStatus = (ok, text) => {

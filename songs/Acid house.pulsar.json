@@ -1,0 +1,1542 @@
+{
+ "format": "pulsar-song",
+ "version": 1,
+ "name": "Acid house",
+ "tempo": 124,
+ "swing": 0.12,
+ "master": 0.85,
+ "units": {
+  "p16": {
+   "banks": [
+    {
+     "pat": {
+      "BD": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "SD": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "LT": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "MT": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "HT": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "RS": [false,false,false,false,false,false,true,false,false,false,false,false,false,false,true,false],
+      "CP": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "CB": [false,false,false,true,false,false,false,false,false,true,false,false,false,false,true,false],
+      "CY": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "OH": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "CH": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "AC": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false]
+     },
+     "len": 16
+    },
+    {
+     "pat": {
+      "BD": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "SD": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "LT": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "MT": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "HT": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "RS": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "CP": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "CB": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "CY": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "OH": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "CH": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "AC": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false]
+     },
+     "len": 16
+    },
+    {
+     "pat": {
+      "BD": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "SD": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "LT": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "MT": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "HT": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "RS": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "CP": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "CB": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "CY": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "OH": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "CH": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "AC": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false]
+     },
+     "len": 16
+    },
+    {
+     "pat": {
+      "BD": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "SD": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "LT": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "MT": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "HT": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "RS": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "CP": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "CB": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "CY": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "OH": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "CH": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "AC": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false]
+     },
+     "len": 16
+    },
+    {
+     "pat": {
+      "BD": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "SD": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "LT": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "MT": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "HT": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "RS": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "CP": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "CB": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "CY": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "OH": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "CH": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "AC": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false]
+     },
+     "len": 16
+    },
+    {
+     "pat": {
+      "BD": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "SD": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "LT": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "MT": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "HT": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "RS": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "CP": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "CB": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "CY": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "OH": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "CH": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "AC": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false]
+     },
+     "len": 16
+    },
+    {
+     "pat": {
+      "BD": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "SD": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "LT": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "MT": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "HT": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "RS": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "CP": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "CB": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "CY": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "OH": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "CH": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "AC": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false]
+     },
+     "len": 16
+    },
+    {
+     "pat": {
+      "BD": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "SD": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "LT": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "MT": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "HT": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "RS": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "CP": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "CB": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "CY": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "OH": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "CH": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "AC": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false]
+     },
+     "len": 16
+    }
+   ],
+   "bank": 0,
+   "vol": 0.8,
+   "mute": false,
+   "v": [
+    {
+     "lv": 0.9,
+     "tu": 0.5,
+     "dc": 0.5
+    },
+    {
+     "lv": 0.7,
+     "tu": 0.5,
+     "dc": 0.5
+    },
+    {
+     "lv": 0.7,
+     "tu": 0.5,
+     "dc": 0.5
+    },
+    {
+     "lv": 0.7,
+     "tu": 0.5,
+     "dc": 0.5
+    },
+    {
+     "lv": 0.7,
+     "tu": 0.5,
+     "dc": 0.5
+    },
+    {
+     "lv": 0.6,
+     "tu": 0.5,
+     "dc": 0.5
+    },
+    {
+     "lv": 0.7,
+     "tu": 0.5,
+     "dc": 0.5
+    },
+    {
+     "lv": 0.5,
+     "tu": 0.5,
+     "dc": 0.5
+    },
+    {
+     "lv": 0.45,
+     "tu": 0.5,
+     "dc": 0.5
+    },
+    {
+     "lv": 0.45,
+     "tu": 0.5,
+     "dc": 0.5
+    },
+    {
+     "lv": 0.5,
+     "tu": 0.5,
+     "dc": 0.5
+    },
+    {
+     "lv": 0.6,
+     "tu": 0.5,
+     "dc": 0.5
+    }
+   ]
+  },
+  "v9": {
+   "banks": [
+    {
+     "pat": {
+      "BD": [true,false,false,false,true,false,false,false,true,false,false,false,true,false,false,false],
+      "SD": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "LT": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "MT": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "HT": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "RS": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "CP": [false,false,false,false,true,false,false,false,false,false,false,false,true,false,false,false],
+      "CH": [true,false,false,false,true,false,false,false,true,false,false,false,true,false,false,false],
+      "OH": [false,false,true,false,false,false,true,false,false,false,true,false,false,false,true,false],
+      "CR": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "RD": [false,true,false,true,false,true,false,true,false,true,false,true,false,true,false,true],
+      "AC": [false,false,true,false,false,false,true,false,false,false,true,false,false,false,true,false]
+     },
+     "len": 16
+    },
+    {
+     "pat": {
+      "BD": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "SD": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "LT": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "MT": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "HT": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "RS": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "CP": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "CH": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "OH": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "CR": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "RD": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "AC": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false]
+     },
+     "len": 16
+    },
+    {
+     "pat": {
+      "BD": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "SD": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "LT": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "MT": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "HT": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "RS": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "CP": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "CH": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "OH": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "CR": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "RD": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "AC": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false]
+     },
+     "len": 16
+    },
+    {
+     "pat": {
+      "BD": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "SD": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "LT": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "MT": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "HT": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "RS": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "CP": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "CH": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "OH": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "CR": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "RD": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "AC": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false]
+     },
+     "len": 16
+    },
+    {
+     "pat": {
+      "BD": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "SD": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "LT": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "MT": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "HT": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "RS": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "CP": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "CH": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "OH": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "CR": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "RD": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "AC": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false]
+     },
+     "len": 16
+    },
+    {
+     "pat": {
+      "BD": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "SD": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "LT": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "MT": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "HT": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "RS": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "CP": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "CH": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "OH": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "CR": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "RD": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "AC": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false]
+     },
+     "len": 16
+    },
+    {
+     "pat": {
+      "BD": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "SD": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "LT": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "MT": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "HT": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "RS": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "CP": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "CH": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "OH": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "CR": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "RD": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "AC": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false]
+     },
+     "len": 16
+    },
+    {
+     "pat": {
+      "BD": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "SD": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "LT": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "MT": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "HT": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "RS": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "CP": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "CH": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "OH": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "CR": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "RD": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],
+      "AC": [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false]
+     },
+     "len": 16
+    }
+   ],
+   "bank": 0,
+   "vol": 0.8,
+   "mute": false,
+   "v": [
+    {
+     "lv": 0.95,
+     "tu": 0.5,
+     "dc": 0.5
+    },
+    {
+     "lv": 0.7,
+     "tu": 0.5,
+     "dc": 0.5
+    },
+    {
+     "lv": 0.7,
+     "tu": 0.5,
+     "dc": 0.5
+    },
+    {
+     "lv": 0.7,
+     "tu": 0.5,
+     "dc": 0.5
+    },
+    {
+     "lv": 0.7,
+     "tu": 0.5,
+     "dc": 0.5
+    },
+    {
+     "lv": 0.55,
+     "tu": 0.5,
+     "dc": 0.5
+    },
+    {
+     "lv": 0.7,
+     "tu": 0.5,
+     "dc": 0.5
+    },
+    {
+     "lv": 0.5,
+     "tu": 0.5,
+     "dc": 0.5
+    },
+    {
+     "lv": 0.45,
+     "tu": 0.5,
+     "dc": 0.5
+    },
+    {
+     "lv": 0.4,
+     "tu": 0.5,
+     "dc": 0.5
+    },
+    {
+     "lv": 0.4,
+     "tu": 0.5,
+     "dc": 0.5
+    },
+    {
+     "lv": 0.6,
+     "tu": 0.5,
+     "dc": 0.5
+    }
+   ]
+  },
+  "sq": {
+   "banks": [
+    {
+     "notes": [
+      {
+       "n": 0,
+       "o": 0,
+       "a": true,
+       "s": false,
+       "g": true
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": true
+      },
+      {
+       "n": 0,
+       "o": 1,
+       "a": false,
+       "s": true,
+       "g": true
+      },
+      {
+       "n": 3,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": true
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": true
+      },
+      {
+       "n": 0,
+       "o": 1,
+       "a": true,
+       "s": false,
+       "g": true
+      },
+      {
+       "n": 10,
+       "o": 0,
+       "a": false,
+       "s": true,
+       "g": true
+      },
+      {
+       "n": 7,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": true
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": true,
+       "s": false,
+       "g": true
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": true
+      },
+      {
+       "n": 3,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": true
+      },
+      {
+       "n": 5,
+       "o": 0,
+       "a": false,
+       "s": true,
+       "g": true
+      },
+      {
+       "n": 7,
+       "o": 1,
+       "a": true,
+       "s": false,
+       "g": true
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      }
+     ],
+     "len": 16
+    },
+    {
+     "notes": [
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      }
+     ],
+     "len": 16
+    },
+    {
+     "notes": [
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      }
+     ],
+     "len": 16
+    },
+    {
+     "notes": [
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      }
+     ],
+     "len": 16
+    },
+    {
+     "notes": [
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      }
+     ],
+     "len": 16
+    },
+    {
+     "notes": [
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      }
+     ],
+     "len": 16
+    },
+    {
+     "notes": [
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      }
+     ],
+     "len": 16
+    },
+    {
+     "notes": [
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      },
+      {
+       "n": 0,
+       "o": 0,
+       "a": false,
+       "s": false,
+       "g": false
+      }
+     ],
+     "len": 16
+    }
+   ],
+   "bank": 0,
+   "p": {
+    "wave": "sawtooth",
+    "tune": 0,
+    "cut": 0.32,
+    "res": 0.7,
+    "env": 0.55,
+    "dec": 0.35,
+    "acc": 0.6,
+    "dist": 0.35
+   },
+   "vol": 0.7,
+   "mute": false
+  },
+  "nv": {
+   "banks": [
+    {
+     "steps": [-1,-1,0,-1,-1,-1,0,-1,-1,-1,3,-1,-1,-1,3,-1],
+     "len": 16
+    },
+    {
+     "steps": [-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],
+     "len": 16
+    },
+    {
+     "steps": [-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],
+     "len": 16
+    },
+    {
+     "steps": [-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],
+     "len": 16
+    },
+    {
+     "steps": [-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],
+     "len": 16
+    },
+    {
+     "steps": [-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],
+     "len": 16
+    },
+    {
+     "steps": [-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],
+     "len": 16
+    },
+    {
+     "steps": [-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],
+     "len": 16
+    }
+   ],
+   "bank": 0,
+   "p": {
+    "saw": 1,
+    "pulse": 0,
+    "pwm": 0,
+    "sub": 0.35,
+    "noise": 0,
+    "dcoLfo": 0,
+    "lfoRate": 0.5,
+    "lfoDelay": 0,
+    "hpf": 0.15,
+    "cut": 0.42,
+    "res": 0.25,
+    "env": 0.55,
+    "vcfLfo": 0,
+    "kbd": 0.5,
+    "vca": "env",
+    "level": 0.8,
+    "A": 0,
+    "D": 0.3,
+    "S": 0,
+    "R": 0.18,
+    "chorus": 1
+   },
+   "set": "Detroit stabs",
+   "mode": "chord",
+   "arp": "up",
+   "gate": 0.35,
+   "patch": "House stab",
+   "vol": 0.6,
+   "mute": false
+  }
+ },
+ "mixer": {
+  "strips": {
+   "p16": {
+    "pan": 0.5,
+    "eq": [0.5,0.5,0.5],
+    "echo": 0,
+    "hall": 0.1,
+    "solo": false
+   },
+   "v9": {
+    "pan": 0.5,
+    "eq": [0.5,0.5,0.5],
+    "echo": 0,
+    "hall": 0.08,
+    "solo": false
+   },
+   "sq": {
+    "pan": 0.5,
+    "eq": [0.5,0.5,0.5],
+    "echo": 0.2,
+    "hall": 0,
+    "solo": false
+   },
+   "nv": {
+    "pan": 0.5,
+    "eq": [0.5,0.5,0.5],
+    "echo": 0.15,
+    "hall": 0.35,
+    "solo": false
+   }
+  },
+  "echo": {
+   "on": true,
+   "time": 2,
+   "feedback": 0.45,
+   "tone": 0.5,
+   "wow": 0.3,
+   "ret": 0.6
+  },
+  "hall": {
+   "on": true,
+   "size": 0.6,
+   "damp": 0.5,
+   "ret": 0.5
+  },
+  "glue": {
+   "on": true,
+   "squash": 0.35,
+   "release": 0.4
+  },
+  "wall": {
+   "on": true,
+   "ceiling": -0.3
+  }
+ },
+ "song": {
+  "mode": "pattern",
+  "sections": [
+   {
+    "name": "Intro",
+    "bars": 4,
+    "tempo": 0,
+    "banks": [-1,0,-1,0],
+    "fills": [-1,-1,-1,-1],
+    "mutes": [false,false,false,false],
+    "echo": true,
+    "hall": true
+   },
+   {
+    "name": "Groove",
+    "bars": 8,
+    "tempo": 0,
+    "banks": [0,0,0,0],
+    "fills": [-1,-1,-1,-1],
+    "mutes": [false,false,false,false],
+    "echo": true,
+    "hall": true
+   },
+   {
+    "name": "Break",
+    "bars": 4,
+    "tempo": 0,
+    "banks": [-1,-1,0,0],
+    "fills": [-1,-1,-1,-1],
+    "mutes": [false,false,false,false],
+    "echo": true,
+    "hall": true
+   },
+   {
+    "name": "Drop",
+    "bars": 8,
+    "tempo": 0,
+    "banks": [0,0,0,0],
+    "fills": [-1,-1,-1,-1],
+    "mutes": [false,false,false,false],
+    "echo": false,
+    "hall": true
+   }
+  ],
+  "order": [0,1,2,3],
+  "cue": 0
+ }
+}

@@ -14,13 +14,13 @@
   <h1>Pulsar Studio: four boxes, one clock</h1>
   <p class="lede">An 808-style drum box, a 909-style drum box, a 303-style acid bass and a Juno-style chord synth, locked to one sample-accurate clock. Every sound now comes from the Rust engine running on the audio thread. Load a groove, press Start, tweak anything while it plays. Each box has eight pattern banks, A to H; the Song view strings them into sections and a song, or lets you play sections live. The Mixer view has a strip per box with EQ, pan and sends to the tape echo and hall pedals, and a glue compressor and limiter on the master.</p>
   <div class="tr">
-    <div class="t">Master clock<small class="status"><i id="eng-light"></i><span id="eng-text">Loading engine…</span></small></div>
+    <div class="t"><span class="docname" id="docname">Untitled</span><small class="status"><i id="eng-light"></i><span id="eng-text">Loading engine…</span></small></div>
     <div class="beat" id="beat"><i></i><i></i><i></i><i></i></div>
     <div class="lcd"><span id="lcd">120</span> <small>BPM</small></div>
     <div class="knobs" id="master"></div>
     <button class="big" id="start" aria-pressed="false" disabled>Start</button>
     <div class="songs" id="songs"><span>Grooves (load into the banks on show):</span></div>
-    <div class="tabs" role="tablist" aria-label="View"><button role="tab" data-v="rack" aria-selected="true">Rack</button><button role="tab" data-v="mixer" aria-selected="false">Mixer</button><button role="tab" data-v="song" aria-selected="false">Song</button></div>
+    <div class="tabs"><div role="tablist" aria-label="View"><button role="tab" data-v="rack" aria-selected="true">Rack</button><button role="tab" data-v="mixer" aria-selected="false">Mixer</button><button role="tab" data-v="song" aria-selected="false">Song</button></div><div class="filebar" id="filebar" role="group" aria-label="Song file" hidden><button class="sm" data-a="new">New</button><button class="sm" data-a="open">Open file…</button><button class="sm" data-a="save">Save file</button></div></div>
   </div>
 </div>
 
@@ -32,7 +32,7 @@
   <section><h2>Pulsar-16</h2><p>808-style: voices that ring like struck resonators and die away. A ~56 Hz kick with only a slight pitch drop and a long tail, a 238/476 Hz snare, a cowbell of two squares through a 2.6 kHz band-pass, and a cymbal whose metal splits into two bands.</p></section>
   <section><h2>Vector-9</h2><p>909-style: a kick swept hard from ~330 Hz to ~55 Hz with click and drive, a 180/330 Hz snare with bright noise, and hats, crash and ride with the gritty 6-bit grain of the original's sampled cymbals.</p></section>
   <section><h2>Squelch-03</h2><p>303-style: one oscillator into a resonant four-pole filter. Accent (marked A) hits harder, and runs of accents climb higher as on the original; slide (the red bar into the next key) glides without retriggering. Tap a step, then a key to set its note.</p></section>
-  <section><h2>Nova-6</h2><p>Juno-style: six voices with saw, PWM pulse, sub and noise into a resonant filter with one ADSR, then high-pass and stereo chorus I, II or I+II. Place chords from a chord set; Hold sustains, Arp plays the chord note by note. Play live on A–K, Z/X for octave. Your patterns stay in this browser; the grooves are starting points written for this page.</p></section>
+  <section><h2>Nova-6</h2><p>Juno-style: six voices with saw, PWM pulse, sub and noise into a resonant filter with one ADSR, then high-pass and stereo chorus I, II or I+II. Place chords from a chord set; Hold sustains, Arp plays the chord note by note. Play live on A–K, Z/X for octave. Your work autosaves in this browser; Save file downloads it as a .pulsar.json song you can open again here or in the Mac app.</p></section>
 </div>
 <script type="module" src="app.js"></script>
 </body>
