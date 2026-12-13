@@ -12,6 +12,6 @@ if [[ "${BUILD_STD:-0}" == "1" ]]; then
   export RUSTC_BOOTSTRAP=1
   extra=(-Zbuild-std=core)
 fi
-cargo rustc -p pulsar-wasm --release --target wasm32-unknown-unknown --crate-type cdylib "${extra[@]}" -- -C target-feature=+simd128
+cargo rustc -p pulsar-wasm --release --target wasm32-unknown-unknown --crate-type cdylib ${extra[@]+"${extra[@]}"} -- -C target-feature=+simd128
 cp target/wasm32-unknown-unknown/release/pulsar_wasm.wasm web/studio/engine.wasm
 ls -l web/studio/engine.wasm
