@@ -255,3 +255,25 @@ body.app h1,body.app .lede,body.app .foot{display:none}
 body.app>.wrap:first-child{padding-top:12px}
 body.app{-webkit-user-select:none;user-select:none;cursor:default}
 body.app input,body.app select,body.app textarea{-webkit-user-select:text;user-select:text}
+
+/* ---- export window ---- */
+dialog.export{width:min(520px,92vw);padding:0;border:1px solid #000;border-radius:10px;background:linear-gradient(#2c2b2a,#1d1c1b);color:var(--ink);box-shadow:0 30px 80px #000c}
+dialog.export::backdrop{background:#0009}
+dialog.export form{display:grid;gap:14px;padding:18px 20px 16px}
+dialog.export h2{margin:0;font:700 22px "Archivo Narrow";color:var(--cream)}
+dialog.export fieldset{display:grid;gap:8px;margin:0;padding:10px 12px;border:1px solid #fff2;border-radius:6px}
+dialog.export fieldset.row{display:flex;gap:16px;flex-wrap:wrap}
+dialog.export legend{padding:0 4px;font-size:13px;color:var(--mute)}
+dialog.export label{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+dialog.export label.off{color:var(--mute)}
+dialog.export small{color:var(--mute);font-size:13px}
+dialog.export input[type=number]{width:64px;min-height:34px;padding:2px 6px;border:1px solid #000;border-radius:4px;background:#0f0e0d;color:var(--led,#b8ff3a);font:20px VT323,monospace}
+dialog.export select{min-height:34px;padding:2px 6px;border:1px solid #000;border-radius:4px;background:#2a2927;color:var(--ink)}
+dialog.export input[type=radio],dialog.export input[type=checkbox]{width:18px;height:18px;accent-color:#b8ff3a}
+dialog.export .prog{position:relative;height:26px;border:1px solid #000;border-radius:5px;background:#0f0e0d;overflow:hidden}
+dialog.export .prog[hidden]{display:none}
+dialog.export .prog i{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,#6fae1c,#b8ff3a);transition:width .1s linear}
+dialog.export .prog span{position:relative;display:block;text-align:center;font-size:13px;line-height:24px;color:#fff;mix-blend-mode:difference}
+dialog.export .done{margin:0;padding:8px 10px;border-radius:5px;background:#b8ff3a1a;border:1px solid #b8ff3a55}
+dialog.export menu{display:flex;justify-content:flex-end;gap:8px;margin:0;padding:0}
+dialog.export .go{background:#b8ff3a;color:#111;border-color:#000}

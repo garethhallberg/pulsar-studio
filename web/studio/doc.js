@@ -12,7 +12,7 @@ const STORE = 'pulsarDoc';
 const invoke = (cmd, args) => TAURI.core.invoke(cmd, args);
 
 /**
- * studio: { snapshot(), apply(state), defaults(), stop(), togglePlay(), showView(v) }
+ * studio: { snapshot(), apply(state), defaults(), stop(), togglePlay(), showView(v), exportAudio() }
  */
 export function createDoc(studio) {
   let doc = { name: 'Untitled', path: null, clean: null };
@@ -155,6 +155,7 @@ export function createDoc(studio) {
     TAURI.event.listen('pulsar://menu', ({ payload: m }) => {
       const run = {
         new: newSong, open, save, 'save-as': saveAs, close, quit: close,
+        export: () => studio.exportAudio(),
         'open-path': () => openPath(m.path),
         play: () => studio.togglePlay(),
         'view:rack': () => studio.showView('rack'),
@@ -180,5 +181,6 @@ export function createDoc(studio) {
     /** Call after every change. */
     changed: show,
     state: () => ({ ...doc, edited: isDirty() }),
+    name: () => doc.name,
   };
 }

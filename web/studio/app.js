@@ -10,6 +10,7 @@ import { SONGS } from './songs.js';
 import { createMixer } from './mixer.js';
 import { createSong } from './song.js';
 import { createDoc } from './doc.js';
+import { createExport } from './export.js';
 
 const $ = (id) => document.getElementById(id);
 const STORE = 'pulsarStudio';
@@ -163,9 +164,18 @@ if (saved) {
 }
 
 // ---- song document (File menu in the app, buttons in a browser) ----
+const exporter = createExport({
+  calls: () => engine.capture(pushAll),
+  songInfo: () => {
+    const st = song.state();
+    return { mode: st.mode, bars: st.order.reduce((t, i) => t + (st.sections[i] ? st.sections[i].bars : 0), 0), tempo };
+  },
+  docName: () => (doc ? doc.name() : 'Untitled'),
+});
 doc = createDoc({
   snapshot, apply: applyState, defaults: () => clone(DEFAULTS),
   stop: () => { if (playing) stop(); }, togglePlay, showView,
+  exportAudio: () => exporter.open(),
 });
 
 // ---- engine ----

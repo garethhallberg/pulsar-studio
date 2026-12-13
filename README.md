@@ -123,7 +123,7 @@ The app has a proper menu bar:
 
 | Menu | Items |
 |---|---|
-| File | New Song ⌘N, Open… ⌘O, Open Recent, Close ⌘W, Save ⌘S, Save As… ⇧⌘S, Show Songs Folder |
+| File | New Song ⌘N, Open… ⌘O, Open Recent, Close ⌘W, Save ⌘S, Save As… ⇧⌘S, Export Audio… ⌘E, Show Songs Folder |
 | Edit | Undo, Redo, Cut, Copy, Paste, Select All (for text fields) |
 | Transport | Start / Stop (also Space) |
 | View | Rack ⌘1, Mixer ⌘2, Song ⌘3, Enter Full Screen |
@@ -132,6 +132,27 @@ Songs are saved in `~/Music/Pulsar`. New, Open, Close and Quit ask before
 throwing away unsaved changes; the window title shows the song name and
 "Edited" when there are changes. Saves are atomic (written beside the file,
 then renamed over it).
+
+## Export audio
+
+File › Export Audio… (⌘E) renders to a WAV, offline and faster than real
+time (about 13× real time on a slow 2-core cloud VM; much faster on an M1):
+
+- **The song, once through** (Song mode with a song order), or **N bars** of
+  whatever the current mode plays: Pattern mode loops the panel banks, Song
+  mode plays from the top, Live mode loops the cued section.
+- 24-bit, or 16-bit with triangular dither; 48 or 44.1 kHz.
+- Ends exactly at the end of the last bar (the engine's `stop_at` stops the
+  clock before the next downbeat plays), then lets the echo and reverb ring
+  out until silent, up to 10 s, and trims to the last sound.
+- Exports go to `~/Music/Pulsar/Exports`; the window reports length, tail
+  and peak level and has Show in Finder.
+
+How it works: the UI captures the studio as the same engine calls it sends
+the live engine (`engine.capture`), and `pulsar_native::mixdown` plays them
+into a fresh engine, so the live studio keeps running and the export
+matches what you hear. The `replay` example does the same from the command
+line: `cargo run --release -p pulsar-native --example replay -- calls.json out.wav 64`.
 
 ## Song files
 
@@ -150,7 +171,7 @@ Save file and Open file… buttons download and import the same files.
 
 ```sh
 rustup target add wasm32-unknown-unknown   # once
-cargo test --release                       # 41 tests: clock, patterns, drum voices, bass, chords, mixer, pedals, banks, songs, native calls
+cargo test --release                       # 44 tests: clock, patterns, drum voices, bass, chords, mixer, pedals, banks, songs, native calls, mixdown
 ./build-wasm.sh                            # → web/studio/engine.wasm (~82 KB, no imports)
 node tools/test_songfile.mjs               # song file format + every example in songs/ opens
 python3 tools/serve.py                     # → http://localhost:8000/studio/ (no browser caching)

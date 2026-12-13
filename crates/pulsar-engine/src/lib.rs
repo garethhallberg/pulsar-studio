@@ -113,6 +113,8 @@ pub struct Engine {
     pub mix: Mixer,
     pub song: Song,
     current_step: i64,
+    /// Stop when the clock reaches this step, before it plays (-1: never).
+    stop_at: i64,
 }
 
 impl Engine {
@@ -127,6 +129,7 @@ impl Engine {
             mix: Mixer::new(),
             song: Song::new(),
             current_step: -1,
+            stop_at: -1,
         }
     }
 
@@ -146,6 +149,7 @@ impl Engine {
         Mixer::init_at(addr_of_mut!((*p).mix));
         addr_of_mut!((*p).song).write(Song::new());
         addr_of_mut!((*p).current_step).write(-1);
+        addr_of_mut!((*p).stop_at).write(-1);
     }
 
     pub fn prepare(&mut self, sample_rate: f32) {
@@ -491,6 +495,12 @@ impl Engine {
 
     /// Global step count since Start (-1 when stopped). Each unit's own
     /// position is this modulo its pattern length.
+    /// Stop exactly when the clock reaches global step `step`, before that
+    /// step plays (for rendering a whole number of bars). -1 cancels.
+    pub fn stop_at(&mut self, step: i64) {
+        self.stop_at = step;
+    }
+
     pub fn current_step(&self) -> i64 {
         self.current_step
     }
@@ -506,6 +516,16 @@ impl Engine {
         self.sync_echo(false);
         for (l, r) in left.iter_mut().zip(right.iter_mut()) {
             if let Some(n) = self.clock.tick() {
+                if n as i64 == self.stop_at {
+                    self.stop_at = -1;
+                    self.stop();
+                    let d1 = self.p16.tick();
+                    let d2 = self.v9.tick();
+                    let b = self.sq.tick();
+                    let c = self.nv.tick();
+                    (*l, *r) = self.mix.tick([(d1, d1), (d2, d2), (b, b), c]);
+                    continue;
+                }
                 self.current_step = n as i64;
                 if n % STEPS_PER_BAR == 0 {
                     let cue = self.song.bar_line(n);

@@ -132,6 +132,17 @@ export class Engine {
     this.out.push(m);
   }
 
+  /**
+   * Run `fn` and return the calls it makes as `[name, args]` instead of
+   * sending them: the studio described as engine calls, for mixdown.
+   */
+  capture(fn) {
+    const list = [];
+    this.call = (f, ...a) => { list.push([f, a.map(Number)]); };
+    try { fn(); } finally { delete this.call; }
+    return list;
+  }
+
   param(unit, id, v) {
     this.call('set_param', unit, id, +v);
   }

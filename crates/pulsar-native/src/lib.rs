@@ -15,6 +15,7 @@
 //! so it can be tested and used for offline rendering.
 
 pub mod calls;
+pub mod mixdown;
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Arc, Mutex};

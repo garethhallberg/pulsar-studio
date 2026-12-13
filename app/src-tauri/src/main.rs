@@ -17,8 +17,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-use pulsar_native::{Native, Status};
-use serde::Serialize;
+use pulsar_native::{mixdown, Call, Native, Status};
+use serde::{Deserialize, Serialize};
 use tauri::menu::{AboutMetadata, Menu, MenuBuilder, MenuItemBuilder, SubmenuBuilder};
 use tauri::{AppHandle, Emitter, Manager, State, WindowEvent, Wry};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind, MessageDialogResult};
@@ -279,6 +279,76 @@ fn close_app(app: AppHandle) {
     app.exit(0);
 }
 
+// ---- mixdown ----
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ExportRequest {
+    name: String,
+    /// The studio as engine calls, as the UI sends them to the live engine.
+    calls: Vec<(String, Vec<f64>)>,
+    bars: u32,
+    sample_rate: u32,
+    bits: u16,
+    max_tail: f32,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ExportDone {
+    path: String,
+    seconds: f64,
+    tail: f64,
+    peak_db: f32,
+}
+
+/// Choose where to save, then render the song to a WAV, reporting progress
+/// as `pulsar://export` events (0..1). `None` if the Save panel is cancelled.
+#[tauri::command]
+async fn export_audio(app: AppHandle, req: ExportRequest) -> Result<Option<ExportDone>, String> {
+    let dir = songs_dir(&app).join("Exports");
+    let _ = fs::create_dir_all(&dir);
+    let a = app.clone();
+    let file = format!("{}.wav", if req.name.trim().is_empty() { "Untitled" } else { req.name.trim() });
+    let picked = tauri::async_runtime::spawn_blocking(move || {
+        a.dialog().file().set_title("Export Audio").set_directory(dir).set_file_name(file).add_filter("WAV audio", &["wav"]).blocking_save_file()
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+    let Some(fp) = picked else { return Ok(None) };
+    let mut path = fp.into_path().map_err(|e| e.to_string())?;
+    if path.extension().and_then(|x| x.to_str()).map(|x| x.to_ascii_lowercase()) != Some("wav".into()) {
+        let name = path.file_name().and_then(|f| f.to_str()).unwrap_or("Untitled").to_string();
+        path.set_file_name(format!("{name}.wav"));
+    }
+
+    let calls: Vec<Call> = req.calls.iter().filter_map(|(f, a)| Call::parse(f, a)).collect();
+    let spec = mixdown::Spec {
+        sample_rate: req.sample_rate.clamp(22_050, 192_000),
+        bars: req.bars.clamp(1, 2048),
+        bits: if req.bits == 16 { 16 } else { 24 },
+        max_tail: req.max_tail.clamp(0.0, 30.0),
+    };
+    let h = app.clone();
+    let out = path.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let (samples, s) = mixdown::render(&calls, spec, |p| {
+            let _ = h.emit("pulsar://export", p);
+        });
+        mixdown::write_wav(&out, &samples, spec.sample_rate, spec.bits).map_err(|e| format!("Couldn't write {}: {e}", out.display()))?;
+        Ok::<_, String>(ExportDone { path: out.display().to_string(), seconds: s.seconds, tail: s.tail, peak_db: s.peak_db })
+    })
+    .await
+    .map_err(|e| e.to_string())?
+    .map(Some)
+}
+
+/// Show a file in the Finder.
+#[tauri::command]
+fn reveal(path: String) {
+    let _ = std::process::Command::new("open").arg("-R").arg(path).spawn();
+}
+
 // ---- menu ----
 
 fn build_menu(app: &AppHandle, recent: &[PathBuf]) -> tauri::Result<Menu<Wry>> {
@@ -326,6 +396,8 @@ fn build_menu(app: &AppHandle, recent: &[PathBuf]) -> tauri::Result<Menu<Wry>> {
         .item(&item("close", "Close", Some("CmdOrCtrl+W"))?)
         .item(&item("save", "Save", Some("CmdOrCtrl+S"))?)
         .item(&item("save-as", "Save As…", Some("CmdOrCtrl+Shift+S"))?)
+        .separator()
+        .item(&item("export", "Export Audio…", Some("CmdOrCtrl+E"))?)
         .separator()
         .item(&item("songs-folder", "Show Songs Folder", None)?)
         .build()?;
@@ -415,6 +487,8 @@ fn main() {
             show_error,
             set_doc,
             close_app,
+            export_audio,
+            reveal,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Pulsar Studio");

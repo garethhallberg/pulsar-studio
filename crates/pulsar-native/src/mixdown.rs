@@ -1,0 +1,236 @@
+//! Mixdown: render the studio to a WAV file, offline and faster than real time.
+//!
+//! The UI describes the studio as the same calls it sends the live engine.
+//! A fresh engine gets those calls, plays a whole number of bars from the
+//! top, stops exactly at the end of the last bar, then keeps rendering until
+//! the echo and reverb tails have died away (or a time limit is reached).
+//! The live engine is untouched, so the studio can keep playing.
+
+use std::fs::File;
+use std::io::{self, BufWriter, Write};
+use std::path::Path;
+
+use crate::{new_engine, Call};
+
+#[derive(Clone, Copy, Debug)]
+pub struct Spec {
+    pub sample_rate: u32,
+    /// Bars to play (16 steps each) before the tail.
+    pub bars: u32,
+    /// 16 or 24.
+    pub bits: u16,
+    /// Longest tail to keep after the last bar, in seconds.
+    pub max_tail: f32,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Summary {
+    pub frames: usize,
+    pub seconds: f64,
+    /// Seconds after the last bar that were kept as tail.
+    pub tail: f64,
+    /// Highest sample, in dBFS.
+    pub peak_db: f32,
+}
+
+/// Below this (about -90 dBFS) the tail counts as silent.
+const SILENCE: f32 = 3.2e-5;
+/// The tail must stay below SILENCE for this long to end.
+const QUIET_SECS: f32 = 0.25;
+const BLOCK: usize = 256;
+
+/// Render to interleaved stereo. `progress` gets 0..1 now and then.
+pub fn render(calls: &[Call], spec: Spec, mut progress: impl FnMut(f32)) -> (Vec<f32>, Summary) {
+    let sr = spec.sample_rate as f32;
+    let mut e = new_engine();
+    e.prepare(sr);
+    for c in calls {
+        // The calls set the studio up; transport calls in them are ignored.
+        if !matches!(c, Call::Start | Call::Stop) {
+            c.apply(&mut e);
+        }
+    }
+    let end_step = spec.bars.max(1) as i64 * 16;
+    e.stop_at(end_step);
+    e.start();
+
+    let mut out: Vec<f32> = Vec::new();
+    let (mut l, mut r) = ([0.0f32; BLOCK], [0.0f32; BLOCK]);
+    let mut last_report = -1.0f32;
+
+    // The bars, block by block, until the engine stops itself.
+    while e.is_playing() {
+        // In the last step, go a frame at a time so the end is exact.
+        let n = if e.current_step() >= end_step - 1 { 1 } else { BLOCK };
+        e.process(&mut l[..n], &mut r[..n]);
+        let ended = !e.is_playing();
+        push(&mut out, &l, &r, n);
+        if ended {
+            break; // that frame was the first of the tail
+        }
+        let p = (e.current_step().max(0) as f32 / end_step as f32).min(1.0) * 0.95;
+        if p - last_report >= 0.01 {
+            last_report = p;
+            progress(p);
+        }
+        // Guard against a call list that never starts the clock.
+        if out.len() > 2 * spec.sample_rate as usize * 60 * 60 {
+            break;
+        }
+    }
+    // The frame where the engine stopped is the first of the tail.
+    let body = (out.len() / 2).saturating_sub(1);
+
+    // The tail: render until it has been quiet for a while, or the limit.
+    let max_tail = (spec.max_tail.max(0.0) * sr) as usize;
+    let quiet_needed = (QUIET_SECS * sr) as usize;
+    let (mut tail, mut quiet) = (0usize, 0usize);
+    while tail < max_tail {
+        e.process(&mut l, &mut r);
+        let loud = l.iter().chain(r.iter()).any(|x| x.abs() > SILENCE);
+        quiet = if loud { 0 } else { quiet + BLOCK };
+        push(&mut out, &l, &r, BLOCK);
+        tail += BLOCK;
+        if quiet >= quiet_needed {
+            break;
+        }
+    }
+    // Trim trailing silence back to the last sound plus a little air.
+    let air = (0.05 * sr) as usize;
+    let last_loud = out.chunks(2).rposition(|f| f[0].abs() > SILENCE || f[1].abs() > SILENCE).map_or(body, |i| i + 1);
+    let frames = (last_loud + air).max(body).min(out.len() / 2);
+    out.truncate(frames * 2);
+    progress(1.0);
+
+    let peak = out.iter().fold(0f32, |m, x| m.max(x.abs()));
+    let summary = Summary {
+        frames,
+        seconds: frames as f64 / sr as f64,
+        tail: (frames - body) as f64 / sr as f64,
+        peak_db: if peak > 0.0 { 20.0 * peak.log10() } else { -f32::INFINITY },
+    };
+    (out, summary)
+}
+
+fn push(out: &mut Vec<f32>, l: &[f32], r: &[f32], n: usize) {
+    for i in 0..n {
+        out.push(l[i]);
+        out.push(r[i]);
+    }
+}
+
+/// Write interleaved stereo as a PCM WAV, 16-bit (with TPDF dither) or 24-bit.
+pub fn write_wav(path: &Path, samples: &[f32], sample_rate: u32, bits: u16) -> io::Result<()> {
+    let bits: u16 = if bits == 16 { 16 } else { 24 };
+    let bytes_per = (bits / 8) as u32;
+    let data_len = samples.len() as u32 * bytes_per;
+    let tmp = path.with_extension("wav.saving");
+    {
+        let mut w = BufWriter::new(File::create(&tmp)?);
+        w.write_all(b"RIFF")?;
+        w.write_all(&(36 + data_len).to_le_bytes())?;
+        w.write_all(b"WAVEfmt ")?;
+        w.write_all(&16u32.to_le_bytes())?;
+        w.write_all(&1u16.to_le_bytes())?; // PCM
+        w.write_all(&2u16.to_le_bytes())?;
+        w.write_all(&sample_rate.to_le_bytes())?;
+        w.write_all(&(sample_rate * 2 * bytes_per).to_le_bytes())?;
+        w.write_all(&((2 * bytes_per) as u16).to_le_bytes())?;
+        w.write_all(&bits.to_le_bytes())?;
+        w.write_all(b"data")?;
+        w.write_all(&data_len.to_le_bytes())?;
+        let mut rng = 0x2545_f491_u32;
+        let mut rand = move || {
+            rng ^= rng << 13;
+            rng ^= rng >> 17;
+            rng ^= rng << 5;
+            rng as f32 / u32::MAX as f32
+        };
+        for &s in samples {
+            let s = s.clamp(-1.0, 1.0);
+            if bits == 16 {
+                // Triangular dither of ±1 LSB before rounding.
+                let d = rand() - rand();
+                let v = (s * 32767.0 + d).round().clamp(-32768.0, 32767.0) as i16;
+                w.write_all(&v.to_le_bytes())?;
+            } else {
+                let v = (s * 8_388_607.0).round() as i32;
+                w.write_all(&v.to_le_bytes()[..3])?;
+            }
+        }
+        w.flush()?;
+    }
+    std::fs::rename(&tmp, path)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn groove() -> Vec<Call> {
+        let p = |n: &str, a: &[f64]| Call::parse(n, a).unwrap();
+        let mut c = vec![p("set_param", &[255.0, 0.0, 120.0])];
+        // Vector-9 kick on every beat, bank A; everything else muted.
+        for u in [0.0, 2.0, 3.0] {
+            c.push(p("set_param", &[u, 1.0, 1.0]));
+        }
+        for s in [0.0, 4.0, 8.0, 12.0] {
+            c.push(p("set_drum_step", &[1.0, 0.0, 0.0, s, 1.0]));
+        }
+        c.push(p("start", &[]));
+        c
+    }
+
+    #[test]
+    fn renders_whole_bars_then_a_tail() {
+        let spec = Spec { sample_rate: 48_000, bars: 2, bits: 24, max_tail: 10.0 };
+        let mut prog = vec![];
+        let (out, s) = render(&groove(), spec, |p| prog.push(p));
+        // 2 bars at 120 BPM = 4 s exactly
+        let body = 4.0;
+        assert!(s.seconds > body && s.seconds < body + 10.0, "{s:?}");
+        assert!((s.seconds - body - s.tail).abs() < 1e-3, "{s:?}");
+        assert!(s.peak_db < 0.0 && s.peak_db > -20.0, "{s:?}");
+        assert_eq!(out.len(), s.frames * 2);
+        assert_eq!(*prog.last().unwrap(), 1.0);
+        assert!(prog.windows(2).all(|w| w[1] >= w[0]));
+        // Nothing plays on the downbeat after the last bar: the kick that
+        // would start bar 3 must not be there.
+        let at = |t: f64| (t * 48_000.0) as usize * 2;
+        let after = &out[at(body + 0.01)..at(body + 0.05)];
+        let before = &out[at(body - 0.49)..at(body - 0.45)];
+        let rms = |x: &[f32]| (x.iter().map(|v| v * v).sum::<f32>() / x.len() as f32).sqrt();
+        assert!(rms(after) < 0.1 * rms(before), "a kick played after the end: {} vs {}", rms(after), rms(before));
+    }
+
+    #[test]
+    fn tail_is_capped() {
+        let spec = Spec { sample_rate: 48_000, bars: 1, bits: 16, max_tail: 0.1 };
+        let (_, s) = render(&groove(), spec, |_| {});
+        assert!(s.tail <= 0.11, "{s:?}");
+    }
+
+    #[test]
+    fn writes_valid_wavs() {
+        let dir = std::env::temp_dir();
+        let samples: Vec<f32> = (0..2000).map(|i| ((i as f32) * 0.05).sin() * 0.5).collect();
+        for bits in [16u16, 24] {
+            let p = dir.join(format!("pulsar-mixdown-{}-{bits}.wav", std::process::id()));
+            write_wav(&p, &samples, 44_100, bits).unwrap();
+            let b = std::fs::read(&p).unwrap();
+            assert_eq!(&b[0..4], b"RIFF");
+            assert_eq!(&b[8..16], b"WAVEfmt ");
+            assert_eq!(u16::from_le_bytes([b[34], b[35]]), bits);
+            assert_eq!(u32::from_le_bytes([b[24], b[25], b[26], b[27]]), 44_100);
+            let data = u32::from_le_bytes([b[40], b[41], b[42], b[43]]) as usize;
+            assert_eq!(data, samples.len() * bits as usize / 8);
+            assert_eq!(b.len(), 44 + data);
+            // second sample of 24-bit: sin(0.05)*0.5
+            if bits == 24 {
+                let v = i32::from_le_bytes([b[47], b[48], b[49], 0]) << 8 >> 8;
+                assert!(((v as f32 / 8_388_607.0) - samples[1]).abs() < 1e-6);
+            }
+            std::fs::remove_file(&p).unwrap();
+        }
+    }
+}
