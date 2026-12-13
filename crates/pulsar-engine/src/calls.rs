@@ -1,11 +1,11 @@
-//! Engine calls by name, as the UI sends them.
+//! Engine calls by name or number, as the UI sends them.
 //!
 //! The UI speaks the same call names in the browser (to the AudioWorklet) and
 //! in the Mac app (to this crate), so `engine.js` needs no second vocabulary.
 //! Each call is parsed on the UI side into a small `Copy` value and applied on
 //! the audio thread, which never allocates.
 
-use pulsar_engine::Engine;
+use crate::Engine;
 use pulsar_seq::NoteStep;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -45,7 +45,21 @@ fn bank_byte(x: f64) -> u8 {
     if (0.0..255.0).contains(&x) { x as u8 } else { 255 }
 }
 
+/// Call names by number, for backends that can't pass strings (the
+/// AudioWorklet's `schedule` export). The order is part of the interface:
+/// `web/studio/engine.js` has the same list. Append only.
+pub const NAMES: [&str; 18] = [
+    "set_param", "set_drum_voice", "set_drum_step", "set_length", "select_bank", "set_mode",
+    "set_section", "set_song_length", "set_song_entry", "trigger_section", "drum_trigger",
+    "set_bass_step", "bass_audition", "set_chord_step", "chord_note_on", "chord_note_off", "start", "stop",
+];
+
 impl Call {
+    /// Parse a call from its number in [`NAMES`].
+    pub fn from_id(id: u32, a: &[f64]) -> Option<Call> {
+        NAMES.get(id as usize).and_then(|n| Call::parse(n, a))
+    }
+
     /// Parse a call from its export name and numeric arguments. Unknown names
     /// and short argument lists give `None`.
     pub fn parse(name: &str, a: &[f64]) -> Option<Call> {

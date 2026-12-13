@@ -3,7 +3,7 @@
 //   { "format": "pulsar-song", "version": 1, "name": "Acid jam",
 //     "tempo": 124, "swing": 0.1, "master": 0.85,
 //     "units": { "p16": {…}, "v9": {…}, "sq": {…}, "nv": {…} },
-//     "mixer": {…}, "song": {…} }
+//     "mixer": {…}, "song": {…}, "take": {…} }   (take is optional)
 //
 // Each part's contents are whatever that part's state() returns and its
 // restore() accepts; restore() already copes with missing or older fields,
@@ -26,6 +26,7 @@ export function toFile(name, s) {
     units: Object.fromEntries(UNIT_KEYS.map((k) => [k, s.units[k]])),
     mixer: s.mixer,
     song: s.song,
+    take: s.take || undefined,
   };
   return pretty(doc, 0) + '\n';
 }
@@ -75,6 +76,7 @@ export function fromFile(text) {
       units: Object.fromEntries(UNIT_KEYS.map((k) => [k, units[k] && typeof units[k] === 'object' ? units[k] : null])),
       mixer: doc.mixer && typeof doc.mixer === 'object' ? doc.mixer : null,
       song: doc.song && typeof doc.song === 'object' ? doc.song : null,
+      take: doc.take && typeof doc.take === 'object' ? doc.take : null,
     },
   };
 }

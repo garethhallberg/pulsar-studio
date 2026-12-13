@@ -174,6 +174,15 @@ impl Clock {
         self.playing
     }
 
+    /// Where the clock is, in 16th steps since start on the unswung grid
+    /// (step 4.5 = halfway through the fifth step). -1 when stopped.
+    pub fn position(&self) -> f64 {
+        if !self.playing {
+            return -1.0;
+        }
+        self.next_step as f64 + (self.pos - self.next_grid) / self.step_samples()
+    }
+
     #[inline]
     pub fn tick(&mut self) -> Option<u64> {
         if !self.playing {

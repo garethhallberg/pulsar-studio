@@ -118,6 +118,29 @@ mod exports {
         engine().trigger_section(section as usize);
     }
 
+    /// Schedule call number `id` (see `pulsar_engine::calls::NAMES`) for
+    /// song position `at` (16th steps since Start). Unused arguments are 0.
+    /// Returns 1 if queued.
+    #[allow(clippy::too_many_arguments)]
+    #[no_mangle]
+    pub extern "C" fn schedule(
+        at: f64, id: u32,
+        a0: f64, a1: f64, a2: f64, a3: f64, a4: f64, a5: f64, a6: f64,
+        a7: f64, a8: f64, a9: f64, a10: f64, a11: f64, a12: f64,
+    ) -> u32 {
+        let a = [a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12];
+        match pulsar_engine::calls::Call::from_id(id, &a) {
+            Some(c) => engine().schedule(at, c) as u32,
+            None => 0,
+        }
+    }
+
+    /// Song position in 16th steps since Start, or -1 when stopped.
+    #[no_mangle]
+    pub extern "C" fn position() -> f64 {
+        engine().position()
+    }
+
     #[no_mangle]
     pub extern "C" fn song_position() -> i32 {
         engine().song_position()

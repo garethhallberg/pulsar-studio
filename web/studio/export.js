@@ -37,6 +37,7 @@ export function createExport(studio) {
         <label>WAV <select name="bits"><option value="24" ${prefs.bits == 24 ? 'selected' : ''}>24-bit</option><option value="16" ${prefs.bits == 16 ? 'selected' : ''}>16-bit (dithered)</option></select></label>
         <label><select name="rate"><option value="48000" ${prefs.rate == 48000 ? 'selected' : ''}>48 kHz</option><option value="44100" ${prefs.rate == 44100 ? 'selected' : ''}>44.1 kHz</option></select></label>
       </fieldset>
+      ${studio.take().length ? `<p class="takenote">Includes your take (${studio.take().length} moves), so knob rides and live notes are in the file. Turn Play take off to leave it out.</p>` : ''}
       <label class="check"><input type="checkbox" name="tail" ${prefs.tail ? 'checked' : ''}> Let echo and reverb ring out at the end (up to 10 s)</label>
       <div class="prog" hidden><i></i><span>Rendering…</span></div>
       <p class="done" hidden></p>
@@ -71,7 +72,7 @@ export function createExport(studio) {
     });
     try {
       const r = await TAURI.core.invoke('export_audio', {
-        req: { name: studio.docName(), calls: studio.calls(), bars, sampleRate: prefs.rate, bits: prefs.bits, maxTail: prefs.tail ? 10 : 0.05 },
+        req: { name: studio.docName(), calls: studio.calls(), take: studio.take(), bars, sampleRate: prefs.rate, bits: prefs.bits, maxTail: prefs.tail ? 10 : 0.05 },
       });
       if (r) {
         dlg.dataset.path = r.path;

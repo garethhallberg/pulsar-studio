@@ -9,8 +9,10 @@
 
 #![no_std]
 
+pub mod calls;
 pub mod mixer;
 pub mod song;
+pub mod timed;
 pub mod units;
 
 use mixer::{Mixer, METERS};
@@ -115,6 +117,8 @@ pub struct Engine {
     current_step: i64,
     /// Stop when the clock reaches this step, before it plays (-1: never).
     stop_at: i64,
+    /// Calls waiting for a position in the song (take playback).
+    timed: timed::Queue,
 }
 
 impl Engine {
@@ -130,6 +134,7 @@ impl Engine {
             song: Song::new(),
             current_step: -1,
             stop_at: -1,
+            timed: timed::Queue::new(),
         }
     }
 
@@ -150,6 +155,7 @@ impl Engine {
         addr_of_mut!((*p).song).write(Song::new());
         addr_of_mut!((*p).current_step).write(-1);
         addr_of_mut!((*p).stop_at).write(-1);
+        timed::Queue::init_at(addr_of_mut!((*p).timed));
     }
 
     pub fn prepare(&mut self, sample_rate: f32) {
@@ -474,12 +480,14 @@ impl Engine {
     }
 
     pub fn start(&mut self) {
+        self.timed.clear();
         self.clock.start();
         self.song.start();
         self.sync_echo(true);
     }
 
     pub fn stop(&mut self) {
+        self.timed.clear();
         self.clock.stop();
         self.song.stop();
         self.sq.stop();
@@ -501,6 +509,26 @@ impl Engine {
         self.stop_at = step;
     }
 
+    /// Where the song is, in 16th steps since Start (unswung grid), or -1
+    /// when stopped.
+    pub fn position(&self) -> f64 {
+        self.clock.position()
+    }
+
+    /// Apply `call` when the song reaches position `at` (see `position`).
+    /// Start and Stop are not scheduled. False if the queue is full.
+    pub fn schedule(&mut self, at: f64, call: calls::Call) -> bool {
+        if matches!(call, calls::Call::Start | calls::Call::Stop) {
+            return false;
+        }
+        self.timed.push(at, call)
+    }
+
+    /// Scheduled calls still waiting.
+    pub fn scheduled(&self) -> usize {
+        self.timed.waiting()
+    }
+
     pub fn current_step(&self) -> i64 {
         self.current_step
     }
@@ -515,6 +543,12 @@ impl Engine {
         let step_samples = self.clock.step_samples();
         self.sync_echo(false);
         for (l, r) in left.iter_mut().zip(right.iter_mut()) {
+            if self.timed.waiting() > 0 {
+                let pos = self.clock.position();
+                while let Some(c) = self.timed.due(pos) {
+                    c.apply(self);
+                }
+            }
             if let Some(n) = self.clock.tick() {
                 if n as i64 == self.stop_at {
                     self.stop_at = -1;

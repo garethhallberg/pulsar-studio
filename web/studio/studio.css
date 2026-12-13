@@ -277,3 +277,11 @@ dialog.export .prog span{position:relative;display:block;text-align:center;font-
 dialog.export .done{margin:0;padding:8px 10px;border-radius:5px;background:#b8ff3a1a;border:1px solid #b8ff3a55}
 dialog.export menu{display:flex;justify-content:flex-end;gap:8px;margin:0;padding:0}
 dialog.export .go{background:#b8ff3a;color:#111;border-color:#000}
+
+/* ---- take recording ---- */
+.take{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.take .lab{font-size:12px;color:var(--mute);margin-right:2px}
+.take .rec[aria-pressed=true]{background:#ff3a3a;color:#fff;border-color:#000}
+.take .sm:disabled{opacity:.45;cursor:default}
+.take .info{font:18px/1 VT323,monospace;color:var(--mute);min-width:15ch}
+dialog.export .takenote{margin:0;padding:8px 10px;border-radius:5px;background:#ff3a3a14;border:1px solid #ff3a3a44;font-size:14px}

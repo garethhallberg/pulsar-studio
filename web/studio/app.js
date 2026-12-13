@@ -11,6 +11,7 @@ import { createMixer } from './mixer.js';
 import { createSong } from './song.js';
 import { createDoc } from './doc.js';
 import { createExport } from './export.js';
+import { createTake } from './take.js';
 
 const $ = (id) => document.getElementById(id);
 const STORE = 'pulsarStudio';
@@ -23,7 +24,7 @@ const save = () => {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
     try {
-      const o = { v: 2, tempo, swing, mvol, mix: mixer.state(), song: song.state() };
+      const o = { v: 2, tempo, swing, mvol, mix: mixer.state(), song: song.state(), take: take ? take.state() : null };
       units.forEach((u) => (o[u.key] = u.state()));
       localStorage.setItem(STORE, JSON.stringify(o));
     } catch (e) { /* storage unavailable: the rack still works */ }
@@ -43,6 +44,8 @@ const master = {
 const mixer = createMixer(engine, units, master, save);
 const song = createSong(engine, units, save);
 let doc = null;
+// Made below, once pushAll exists; save() and snapshot() check for it.
+let take = null;
 
 // ---- whole-studio state, for song files ----
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -51,6 +54,7 @@ const snapshot = () => clone({
   units: Object.fromEntries(units.map((u) => [u.key, u.state()])),
   mixer: mixer.state(),
   song: song.state(),
+  take: take ? take.state() : null,
 });
 // Captured before anything is restored: what New starts from.
 const DEFAULTS = snapshot();
@@ -60,6 +64,7 @@ function applyState(s) {
   units.forEach((u) => { u.restore(clone(DEFAULTS.units[u.key])); if (s.units && s.units[u.key]) u.restore(clone(s.units[u.key])); });
   mixer.restore(clone(DEFAULTS.mixer)); if (s.mixer) mixer.restore(clone(s.mixer));
   song.restore(clone(DEFAULTS.song)); if (s.song) song.restore(clone(s.song));
+  take.restore(s.take ? clone(s.take) : null);
   pushAll(); renderAll();
   if (!$('song').hidden) song.render();
   save();
@@ -102,19 +107,23 @@ function frame() {
     if (n >= 0 && Math.round(m.bpm) !== tempo) $('lcd').textContent = Math.round(m.bpm);
     [...$('beat').children].forEach((b, i) => b.classList.toggle('on', n >= 0 && i === ((n % 16) >> 2)));
   }
+  if (take) take.tick();
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 
 async function start() {
   await engine.resume();
+  take.beforeStart();
   engine.call('start');
+  take.afterStart();
   playing = true;
   $('start').textContent = 'Stop';
   $('start').setAttribute('aria-pressed', 'true');
 }
 function stop() {
   engine.call('stop');
+  take.afterStop();
   playing = false;
   pending.length = 0;
   units.forEach((u) => { u.setPlayBank(null); u.show(-1); });
@@ -149,6 +158,13 @@ $('songs').addEventListener('click', (e) => { const b = e.target.closest('button
 
 // ---- state ----
 const pushAll = () => { sendGlobal(); units.forEach((u) => u.push()); mixer.push(); song.push(); };
+take = createTake({
+  engine,
+  initial: () => engine.capture(pushAll),
+  restore: () => pushAll(),
+  tempo: () => tempo,
+  save,
+});
 const renderAll = () => { masterKnobs(); units.forEach((u) => u.render()); mixer.render(); };
 
 let saved = null;
@@ -157,6 +173,7 @@ if (saved) {
   tempo = saved.tempo || 120; swing = saved.swing || 0; mvol = saved.mvol ?? 0.85;
   units.forEach((u) => saved[u.key] && u.restore(saved[u.key]));
   mixer.restore(saved.mix);
+  take.restore(saved.take);
   song.restore(saved.song);
   pushAll(); renderAll();
 } else {
@@ -165,7 +182,8 @@ if (saved) {
 
 // ---- song document (File menu in the app, buttons in a browser) ----
 const exporter = createExport({
-  calls: () => engine.capture(pushAll),
+  calls: () => { const t = take.forExport(); const c = engine.capture(pushAll); return t ? [...c, ...t.initial] : c; },
+  take: () => { const t = take.forExport(); return t ? t.events : []; },
   songInfo: () => {
     const st = song.state();
     return { mode: st.mode, bars: st.order.reduce((t, i) => t + (st.sections[i] ? st.sections[i].bars : 0), 0), tempo };
@@ -188,3 +206,6 @@ engine.boot();
 let startView = 'rack';
 try { startView = sessionStorage.getItem('pulsarView') || 'rack'; } catch (e) { /* fine */ }
 showView(startView);
+
+// For debugging and tests in the browser console.
+window.pulsar = { engine, snapshot };

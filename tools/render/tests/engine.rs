@@ -476,3 +476,46 @@ fn retriggering_a_ringing_kick_does_not_jump() {
     assert!(jump < 0.35, "retrigger jumped by {jump} (from {last})");
     assert!(max_jump(&after) < 0.35);
 }
+
+// ---- timed calls (take playback) --------------------------------------------
+
+#[test]
+fn position_counts_steps_on_the_grid() {
+    let mut e = engine();
+    assert_eq!(e.position(), -1.0);
+    e.start();
+    render(&mut e, (step_samples() as f32 * 2.5) / SR as f32, SR);
+    assert!((e.position() - 2.5).abs() < 1e-3, "{}", e.position());
+}
+
+#[test]
+fn scheduled_call_lands_on_its_step() {
+    use pulsar_engine::calls::Call;
+    let mut e = engine();
+    mute_all_but(&mut e, unit::V9);
+    load_drums(&mut e, unit::V9, &[("BD", "x.x.x.x.x.x.x.x.")]);
+    e.start();
+    // Mute Vector-9 exactly at step 8: kicks on 0..6 play, 8.. are silent.
+    assert!(e.schedule(8.0, Call::parse("set_param", &[unit::V9 as f64, param::MUTE as f64, 1.0]).unwrap()));
+    assert!(!e.schedule(1.0, Call::Start), "transport calls are never scheduled");
+    assert_eq!(e.scheduled(), 1);
+    let (l, _) = render(&mut e, (step_samples() * 14) as f32 / SR as f32, SR);
+    let s = step_samples();
+    let win = |step: usize| rms(&l[step * s + 50..step * s + 1500]);
+    assert!(win(6) > 0.05, "kick before the mute");
+    assert!(win(10) < win(6) * 0.05, "muted after step 8: {} vs {}", win(10), win(6));
+    assert_eq!(e.scheduled(), 0);
+}
+
+#[test]
+fn stop_and_start_clear_the_schedule() {
+    use pulsar_engine::calls::Call;
+    let mut e = engine();
+    e.start();
+    e.schedule(100.0, Call::SetMode(1));
+    e.stop();
+    assert_eq!(e.scheduled(), 0);
+    e.schedule(100.0, Call::SetMode(1));
+    e.start();
+    assert_eq!(e.scheduled(), 0);
+}

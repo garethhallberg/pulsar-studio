@@ -92,6 +92,7 @@ web/
                   client), ui.js (knobs, faders, unit shell, banks), mixer.js,
                   song.js (Song view), songs.js (grooves), songfile.js
                   (file format), doc.js (New/Open/Save, unsaved changes),
+                  export.js (Export Audio), take.js (take recording),
                   units/{drums,bass,nova}.js, worklet.js, engine.wasm
   engine-test/    the original spike page (frozen, with its own wasm)
 songs/            example songs (.pulsar.json), checked by the songfile tests
@@ -133,6 +134,31 @@ throwing away unsaved changes; the window title shows the song name and
 "Edited" when there are changes. Saves are atomic (written beside the file,
 then renamed over it).
 
+## Takes
+
+A take is a recorded performance: knob, fader and pedal moves, mutes and
+solos, bank and section changes, live Nova-6 notes and drum hits, each at the
+song position it happened. Press **● Rec** in the transport, then **Start**;
+**Stop** ends the take. **Play take** replays it with the song, sample-exact;
+**Clear** throws it away. The take is saved in the song file and included in
+exports, so filter rides end up in the WAV.
+
+How it works:
+
+- `engine.js` taps every call the UI sends; while recording, performance
+  calls are stamped with the engine's song position (`Engine::position`, 16th
+  steps on the unswung grid, estimated from each step report's exact
+  position, so swing and tempo changes don't throw it).
+- Playback first restores the settings the recording started from, then
+  keeps the engine's timed queue (`pulsar_engine::timed`, 1024 entries, no
+  allocation) topped up 8 steps ahead; the engine applies each call on the
+  sample where the song reaches its position. Stop puts the panels' values
+  back.
+- Calls cross both backends by number (`pulsar_engine::calls::NAMES`, the
+  wasm `schedule` export, the native `Msg::At`). Mixdown feeds the take to a
+  fresh engine the same way.
+- Pattern edits are never part of a take; they change the song itself.
+
 ## Export audio
 
 File › Export Audio… (⌘E) renders to a WAV, offline and faster than real
@@ -171,8 +197,8 @@ Save file and Open file… buttons download and import the same files.
 
 ```sh
 rustup target add wasm32-unknown-unknown   # once
-cargo test --release                       # 44 tests: clock, patterns, drum voices, bass, chords, mixer, pedals, banks, songs, native calls, mixdown
-./build-wasm.sh                            # → web/studio/engine.wasm (~82 KB, no imports)
+cargo test --release                       # 51 tests: clock, patterns, drum voices, bass, chords, mixer, pedals, banks, songs, native calls, mixdown, takes
+./build-wasm.sh                            # → web/studio/engine.wasm (~91 KB, no imports)
 node tools/test_songfile.mjs               # song file format + every example in songs/ opens
 python3 tools/serve.py                     # → http://localhost:8000/studio/ (no browser caching)
 ```

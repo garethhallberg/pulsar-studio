@@ -36,7 +36,7 @@ struct Recent(Mutex<Vec<PathBuf>>);
 #[serde(tag = "t")]
 enum StatusEvent {
     #[serde(rename = "step")]
-    Step { n: i64, pb: u32, sp: i32, q: i32, bpm: f32, at: f64 },
+    Step { n: i64, pb: u32, sp: i32, q: i32, bpm: f32, at: f64, pos: f64 },
     #[serde(rename = "meters")]
     Meters { m: Vec<f32> },
 }
@@ -44,7 +44,7 @@ enum StatusEvent {
 impl From<Status> for StatusEvent {
     fn from(s: Status) -> Self {
         match s {
-            Status::Step { n, pb, sp, q, bpm, at } => StatusEvent::Step { n, pb, sp, q, bpm, at },
+            Status::Step { n, pb, sp, q, bpm, at, pos } => StatusEvent::Step { n, pb, sp, q, bpm, at, pos },
             Status::Meters(m) => StatusEvent::Meters { m: m.to_vec() },
         }
     }
@@ -287,6 +287,9 @@ struct ExportRequest {
     name: String,
     /// The studio as engine calls, as the UI sends them to the live engine.
     calls: Vec<(String, Vec<f64>)>,
+    /// A recorded take: `[position, name, args]`, positions in 16th steps.
+    #[serde(default)]
+    take: Vec<(f64, String, Vec<f64>)>,
     bars: u32,
     sample_rate: u32,
     bits: u16,
@@ -323,6 +326,7 @@ async fn export_audio(app: AppHandle, req: ExportRequest) -> Result<Option<Expor
     }
 
     let calls: Vec<Call> = req.calls.iter().filter_map(|(f, a)| Call::parse(f, a)).collect();
+    let take: Vec<(f64, Call)> = req.take.iter().filter_map(|(at, f, a)| Call::parse(f, a).map(|c| (*at, c))).collect();
     let spec = mixdown::Spec {
         sample_rate: req.sample_rate.clamp(22_050, 192_000),
         bars: req.bars.clamp(1, 2048),
@@ -332,7 +336,7 @@ async fn export_audio(app: AppHandle, req: ExportRequest) -> Result<Option<Expor
     let h = app.clone();
     let out = path.clone();
     tauri::async_runtime::spawn_blocking(move || {
-        let (samples, s) = mixdown::render(&calls, spec, |p| {
+        let (samples, s) = mixdown::render(&calls, &take, spec, |p| {
             let _ = h.emit("pulsar://export", p);
         });
         mixdown::write_wav(&out, &samples, spec.sample_rate, spec.bits).map_err(|e| format!("Couldn't write {}: {e}", out.display()))?;
@@ -504,6 +508,17 @@ mod tests {
         assert_eq!(song_name(Path::new("/m/old.json")), "old");
         assert_eq!(with_ext(PathBuf::from("/m/Acid jam")), PathBuf::from("/m/Acid jam.pulsar.json"));
         assert_eq!(with_ext(PathBuf::from("/m/a.pulsar.json")), PathBuf::from("/m/a.pulsar.json"));
+    }
+
+    #[test]
+    fn export_request_reads_the_ui_json() {
+        let j = r#"{"name":"Jam","calls":[["set_param",[255,0,124]]],"take":[[13.2,"set_param",[1,1,1]],[26,"chord_note_on",[60,0.8]]],"bars":8,"sampleRate":48000,"bits":24,"maxTail":10}"#;
+        let r: ExportRequest = serde_json::from_str(j).unwrap();
+        assert_eq!(r.take.len(), 2);
+        assert!(Call::parse(&r.take[0].1, &r.take[0].2).is_some());
+        // Older UIs send no take.
+        let r: ExportRequest = serde_json::from_str(r#"{"name":"x","calls":[],"bars":1,"sampleRate":44100,"bits":16,"maxTail":0}"#).unwrap();
+        assert!(r.take.is_empty());
     }
 
     #[test]

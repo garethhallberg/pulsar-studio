@@ -17,7 +17,7 @@ fn main() {
         let parsed: Vec<_> = calls.iter().filter_map(|(n, a)| pulsar_native::Call::parse(n, a)).collect();
         let spec = pulsar_native::mixdown::Spec { sample_rate: 48_000, bars: bars.parse().unwrap(), bits: 24, max_tail: 10.0 };
         let t = std::time::Instant::now();
-        let (out, s) = pulsar_native::mixdown::render(&parsed, spec, |_| {});
+        let (out, s) = pulsar_native::mixdown::render(&parsed, &[], spec, |_| {});
         let took = t.elapsed().as_secs_f64();
         pulsar_native::mixdown::write_wav(std::path::Path::new(&wav), &out, 48_000, 24).unwrap();
         println!("{:.1} s of audio (tail {:.2} s, peak {:.1} dBFS) rendered in {took:.2} s = {:.1}x real time", s.seconds, s.tail, s.peak_db, s.seconds / took);
@@ -27,7 +27,7 @@ fn main() {
     let mut bad = vec![];
     for (name, a) in calls.iter().chain(std::iter::once(&("start".to_string(), vec![]))) {
         match pulsar_native::Call::parse(name, a) {
-            Some(c) => ends.calls.push(c).expect("queue full"),
+            Some(c) => ends.calls.push(pulsar_native::Msg::Now(c)).expect("queue full"),
             None => bad.push(format!("{name}{a:?}")),
         }
     }

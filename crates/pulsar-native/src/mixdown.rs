@@ -5,6 +5,10 @@
 //! top, stops exactly at the end of the last bar, then keeps rendering until
 //! the echo and reverb tails have died away (or a time limit is reached).
 //! The live engine is untouched, so the studio can keep playing.
+//!
+//! A recorded take (calls stamped with song positions) is fed to the
+//! engine's timed queue as rendering goes, so knob rides, mutes and live
+//! notes land exactly where they were played.
 
 use std::fs::File;
 use std::io::{self, BufWriter, Write};
@@ -39,8 +43,15 @@ const SILENCE: f32 = 3.2e-5;
 const QUIET_SECS: f32 = 0.25;
 const BLOCK: usize = 256;
 
-/// Render to interleaved stereo. `progress` gets 0..1 now and then.
-pub fn render(calls: &[Call], spec: Spec, mut progress: impl FnMut(f32)) -> (Vec<f32>, Summary) {
+/// How far ahead of the playhead take events are queued, in steps.
+const TAKE_AHEAD: f64 = 32.0;
+
+/// Render to interleaved stereo. `take` is calls at song positions (16th
+/// steps since start), in any order. `progress` gets 0..1 now and then.
+pub fn render(calls: &[Call], take: &[(f64, Call)], spec: Spec, mut progress: impl FnMut(f32)) -> (Vec<f32>, Summary) {
+    let mut take: Vec<(f64, Call)> = take.iter().copied().filter(|(at, c)| at.is_finite() && *at >= 0.0 && !matches!(c, Call::Start | Call::Stop)).collect();
+    take.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let mut next = 0;
     let sr = spec.sample_rate as f32;
     let mut e = new_engine();
     e.prepare(sr);
@@ -60,6 +71,11 @@ pub fn render(calls: &[Call], spec: Spec, mut progress: impl FnMut(f32)) -> (Vec
 
     // The bars, block by block, until the engine stops itself.
     while e.is_playing() {
+        let pos = e.position();
+        while next < take.len() && take[next].0 < pos + TAKE_AHEAD && e.scheduled() < pulsar_engine::timed::CAPACITY - 1 {
+            e.schedule(take[next].0, take[next].1);
+            next += 1;
+        }
         // In the last step, go a frame at a time so the end is exact.
         let n = if e.current_step() >= end_step - 1 { 1 } else { BLOCK };
         e.process(&mut l[..n], &mut r[..n]);
@@ -185,7 +201,7 @@ mod tests {
     fn renders_whole_bars_then_a_tail() {
         let spec = Spec { sample_rate: 48_000, bars: 2, bits: 24, max_tail: 10.0 };
         let mut prog = vec![];
-        let (out, s) = render(&groove(), spec, |p| prog.push(p));
+        let (out, s) = render(&groove(), &[], spec, |p| prog.push(p));
         // 2 bars at 120 BPM = 4 s exactly
         let body = 4.0;
         assert!(s.seconds > body && s.seconds < body + 10.0, "{s:?}");
@@ -206,8 +222,27 @@ mod tests {
     #[test]
     fn tail_is_capped() {
         let spec = Spec { sample_rate: 48_000, bars: 1, bits: 16, max_tail: 0.1 };
-        let (_, s) = render(&groove(), spec, |_| {});
+        let (_, s) = render(&groove(), &[], spec, |_| {});
         assert!(s.tail <= 0.11, "{s:?}");
+    }
+
+    #[test]
+    fn take_events_land_in_the_render() {
+        // Mute Vector-9 from bar 2 (step 16): bar 1 has kicks, bar 2 is silent.
+        let mute = Call::parse("set_param", &[1.0, 1.0, 1.0]).unwrap();
+        let spec = Spec { sample_rate: 48_000, bars: 2, bits: 24, max_tail: 0.0 };
+        let (out, _) = render(&groove(), &[(16.0, mute)], spec, |_| {});
+        let rms = |a: f64, b: f64| {
+            let x = &out[(a * 48_000.0) as usize * 2..(b * 48_000.0) as usize * 2];
+            (x.iter().map(|v| v * v).sum::<f32>() / x.len() as f32).sqrt()
+        };
+        let (bar1, bar2) = (rms(0.0, 1.9), rms(2.1, 3.9));
+        assert!(bar1 > 0.05, "{bar1}");
+        assert!(bar2 < bar1 * 0.02, "muted in bar 2: {bar2} vs {bar1}");
+        // Many events are fed through the fixed-size queue as it plays.
+        let many: Vec<(f64, Call)> = (0..5000).map(|i| (i as f64 * 0.006, Call::parse("set_param", &[1.0, 0.0, 0.8]).unwrap())).collect();
+        let (out2, _) = render(&groove(), &many, spec, |_| {});
+        assert!(out2.iter().any(|x| x.abs() > 0.1));
     }
 
     #[test]

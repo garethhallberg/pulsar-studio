@@ -26,11 +26,23 @@ export const NV = {
   env: 21, vcfLfo: 22, kbd: 23, vca: 24, level: 25, A: 26, D: 27, S: 28, R: 29, chorus: 30,
 };
 
+// Call names by number, for scheduled calls. Same order as
+// pulsar_engine::calls::NAMES; append only.
+export const CALL_NAMES = [
+  'set_param', 'set_drum_voice', 'set_drum_step', 'set_length', 'select_bank', 'set_mode',
+  'set_section', 'set_song_length', 'set_song_entry', 'trigger_section', 'drum_trigger',
+  'set_bass_step', 'bass_audition', 'set_chord_step', 'chord_note_on', 'chord_note_off', 'start', 'stop',
+];
+
 const TAURI = typeof window !== 'undefined' && window.__TAURI__ && window.__TAURI__.core ? window.__TAURI__ : null;
 
 export class Engine {
   constructor() {
     this.native = !!TAURI;
+    /** Called with (name, args) for every call sent while set (take recording). */
+    this.tap = null;
+    // The last step report: song position `pos` at time `t` (engine.now()).
+    this.raw = null;
     this.lat = 0;
     this.sending = Promise.resolve();
     this.ctx = null;
@@ -66,7 +78,10 @@ export class Engine {
 
   /** A status message from either backend. `now` is when it arrived (native). */
   status(m, now) {
-    if (m.t === 'step') this.onStep(this.native ? { ...m, at: now } : m);
+    if (m.t === 'step') {
+      this.raw = m.n < 0 ? null : { pos: m.pos, t: this.native ? now : m.at, bpm: m.bpm };
+      this.onStep(this.native ? { ...m, at: now } : m);
+    }
     else if (m.t === 'meters') this.onMeters(m.m);
   }
 
@@ -126,6 +141,7 @@ export class Engine {
 
   /** Calls are batched and sent once per task, so pushing a whole song is one message. */
   call(f, ...a) {
+    if (this.tap) this.tap(f, a);
     const m = { f, a };
     if (!this.ready) { this.queue.push(m); return; }
     if (!this.out.length) queueMicrotask(() => this.send(this.out.splice(0)));
@@ -141,6 +157,25 @@ export class Engine {
     this.call = (f, ...a) => { list.push([f, a.map(Number)]); };
     try { fn(); } finally { delete this.call; }
     return list;
+  }
+
+  /**
+   * Where the engine is now, in 16th steps since Start (unswung grid),
+   * estimated from the last step report; -1 when stopped.
+   */
+  position() {
+    const r = this.raw;
+    if (!r || !(r.pos >= 0)) return -1;
+    const ahead = (this.now() - r.t) * r.bpm / 15;
+    return r.pos + Math.min(Math.max(ahead, 0), 4);
+  }
+
+  /** Apply call `f` with args `a` when the song reaches position `at`. */
+  schedule(at, f, a) {
+    const id = CALL_NAMES.indexOf(f);
+    if (id < 0) return;
+    const args = [...a.map(Number), ...Array(13).fill(0)].slice(0, 13);
+    this.call('schedule', at, id, ...args);
   }
 
   param(unit, id, v) {

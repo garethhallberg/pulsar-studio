@@ -10,6 +10,7 @@ const state = {
   units: { p16: { banks: [{ pat: { BD: [true] }, len: 16 }], bank: 0 }, v9: { banks: [], bank: 2 }, sq: { banks: [], p: { cut: 0.3 } }, nv: { set: 'Deep house' } },
   mixer: { strips: { p16: { level: 0.8 } } },
   song: { mode: 'song', sections: [{ name: 'Intro', bars: 4 }], order: [0] },
+  take: { on: true, initial: [['set_param', 2, 10, 0.2]], events: [[4.5, 'set_param', 2, 10, 0.4], [8, 'chord_note_on', 60, 0.8]], end: 8 },
 };
 
 test('round trip keeps everything', () => {
@@ -45,6 +46,16 @@ test('missing parts come back as null (defaults) and numbers are clamped', () =>
   assert.equal(back.state.units.v9, null);
   assert.equal(back.state.mixer, null);
   assert.equal(back.state.song, null);
+});
+
+test('take events are one line each', () => {
+  const text = toFile('x', state);
+  assert.ok(text.includes('[4.5,"set_param",2,10,0.4]'), text.slice(text.indexOf('"take"')));
+});
+
+test('a song without a take opens with none', () => {
+  const { take, ...rest } = state;
+  assert.equal(fromFile(toFile('x', rest)).state.take, null);
 });
 
 test('lists of plain values stay on one line', () => {

@@ -17,6 +17,7 @@ const CALLABLE = new Set([
   'set_param', 'set_drum_voice', 'set_drum_step', 'drum_trigger', 'set_bass_step', 'bass_audition',
   'set_chord_step', 'chord_note_on', 'chord_note_off', 'start', 'stop',
   'set_length', 'select_bank', 'set_mode', 'set_section', 'set_song_length', 'set_song_entry', 'trigger_section',
+  'schedule',
 ]);
 
 class PulsarEngine extends AudioWorkletProcessor {
@@ -56,6 +57,7 @@ class PulsarEngine extends AudioWorkletProcessor {
     if (!this.ok) return true;
     const out = outputs[0];
     const n = out[0].length;
+    const pos = this.e.position(); // song position at the start of this block
     this.e.process(n);
     if (this.e.memory.buffer !== this.buf) this.bind();
     out[0].set(n === 128 ? this.l : this.l.subarray(0, n));
@@ -70,7 +72,7 @@ class PulsarEngine extends AudioWorkletProcessor {
     if (s !== this.last) {
       this.last = s;
       const e = this.e;
-      this.port.postMessage({ t: 'step', n: s, at: currentTime, pb: e.playing_banks() >>> 0, sp: e.song_position(), q: e.queued_section(), bpm: e.tempo() });
+      this.port.postMessage({ t: 'step', n: s, at: currentTime, pos, pb: e.playing_banks() >>> 0, sp: e.song_position(), q: e.queued_section(), bpm: e.tempo() });
     }
     return true;
   }

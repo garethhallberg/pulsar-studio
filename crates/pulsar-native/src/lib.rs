@@ -14,7 +14,7 @@
 //! [`Renderer`] is everything the audio thread does, with no device attached,
 //! so it can be tested and used for offline rendering.
 
-pub mod calls;
+pub use pulsar_engine::calls;
 pub mod mixdown;
 
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -35,6 +35,30 @@ const BLOCK: usize = 128;
 /// Meter reports per second.
 const METER_RATE: f32 = 30.0;
 
+/// A message to the audio thread: a call to apply now, or one to schedule
+/// for a song position (take playback).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Msg {
+    Now(Call),
+    At(f64, Call),
+}
+
+impl Msg {
+    /// Parse a message from a UI call. `schedule` carries a position, a call
+    /// number (see `calls::NAMES`) and that call's arguments; every other
+    /// name is a call to apply now.
+    pub fn parse(name: &str, a: &[f64]) -> Option<Msg> {
+        if name == "schedule" {
+            let (at, id) = (*a.first()?, *a.get(1)?);
+            if !(0.0..1e6).contains(&id) {
+                return None;
+            }
+            return Call::from_id(id as u32, &a[2..]).map(|c| Msg::At(at, c));
+        }
+        Call::parse(name, a).map(Msg::Now)
+    }
+}
+
 /// What the audio thread reports back: the same fields the AudioWorklet posts.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Status {
@@ -52,6 +76,8 @@ pub enum Status {
         bpm: f32,
         /// Seconds of audio rendered when this step began.
         at: f64,
+        /// Song position (16th steps since Start) at `at`.
+        pos: f64,
     },
     /// Meter peaks since the last report.
     Meters([f32; METERS]),
@@ -76,7 +102,7 @@ pub fn new_engine() -> Box<Engine> {
 /// The audio thread's work: apply queued calls, render, report.
 pub struct Renderer {
     engine: Box<Engine>,
-    calls: rtrb::Consumer<Call>,
+    calls: rtrb::Consumer<Msg>,
     status: rtrb::Producer<Status>,
     sample_rate: f32,
     frames: u64,
@@ -89,7 +115,7 @@ pub struct Renderer {
 
 /// The UI's ends of the two queues.
 pub struct Ends {
-    pub calls: rtrb::Producer<Call>,
+    pub calls: rtrb::Producer<Msg>,
     pub status: rtrb::Consumer<Status>,
 }
 
@@ -147,13 +173,19 @@ impl Renderer {
 
     /// Render `n` (≤ BLOCK) frames into the scratch buffers.
     fn block(&mut self, n: usize) {
-        while let Ok(c) = self.calls.pop() {
-            c.apply(&mut self.engine);
+        while let Ok(m) = self.calls.pop() {
+            match m {
+                Msg::Now(c) => c.apply(&mut self.engine),
+                Msg::At(at, c) => {
+                    self.engine.schedule(at, c);
+                }
+            }
         }
         // Render one frame at a time across a step boundary would be exact,
         // but steps are reported per block, as in the browser (128 frames is
         // under 3 ms).
         let at = self.frames as f64 / self.sample_rate as f64;
+        let pos = self.engine.position();
         self.engine.process(&mut self.left[..n], &mut self.right[..n]);
         self.frames += n as u64;
 
@@ -168,6 +200,7 @@ impl Renderer {
                 q: e.queued_section(),
                 bpm: e.tempo(),
                 at,
+                pos,
             });
         }
         self.meter_count += n as u64;
@@ -200,7 +233,7 @@ pub struct OutputInfo {
 /// given to [`Native::start`], on a thread of their own. Dropping it stops
 /// the audio.
 pub struct Native {
-    calls: Mutex<rtrb::Producer<Call>>,
+    calls: Mutex<rtrb::Producer<Msg>>,
     running: Arc<AtomicBool>,
     stop_audio: Option<mpsc::Sender<()>>,
     pub info: OutputInfo,
@@ -249,7 +282,7 @@ impl Native {
     /// Queue one call by name. Unknown calls are an error; a full queue drops
     /// the call and says so.
     pub fn call(&self, name: &str, args: &[f64]) -> Result<(), String> {
-        let c = Call::parse(name, args).ok_or_else(|| format!("unknown or malformed call: {name}"))?;
+        let c = Msg::parse(name, args).ok_or_else(|| format!("unknown or malformed call: {name}"))?;
         self.calls.lock().map_err(|_| "call queue poisoned".to_string())?.push(c).map_err(|_| "call queue full".to_string())
     }
 
@@ -258,7 +291,7 @@ impl Native {
         let Ok(mut q) = self.calls.lock() else { return usize::MAX };
         let mut bad = 0;
         for (name, args) in batch {
-            match Call::parse(name, args) {
+            match Msg::parse(name, args) {
                 Some(c) => {
                     if q.push(c).is_err() {
                         bad += 1;
@@ -322,7 +355,7 @@ mod tests {
     use pulsar_engine::{param, unit};
 
     fn ends_call(ends: &mut Ends, name: &str, a: &[f64]) {
-        ends.calls.push(Call::parse(name, a).unwrap()).unwrap();
+        ends.calls.push(Msg::parse(name, a).unwrap()).unwrap();
     }
 
     #[test]
@@ -402,6 +435,23 @@ mod tests {
             .filter_map(|s| if let Status::Step { n, .. } = s { Some(n) } else { None })
             .last();
         assert_eq!(last_step, Some(-1));
+    }
+
+    #[test]
+    fn schedule_messages_parse_and_play_on_time() {
+        assert_eq!(Msg::parse("schedule", &[4.0, 5.0, 2.0]), Some(Msg::At(4.0, Call::SetMode(2))));
+        assert_eq!(Msg::parse("schedule", &[4.0, 99.0]), None);
+        assert_eq!(Msg::parse("schedule", &[4.0]), None);
+        let (mut r, mut ends) = Renderer::new(48_000.0);
+        ends_call(&mut ends, "start", &[]);
+        // set_mode(1) = Song mode, scheduled for step 2
+        ends_call(&mut ends, "schedule", &[2.0, 5.0, 1.0]);
+        let mut out = vec![0.0f32; 2 * 6000]; // one step at 120 BPM
+        r.render_interleaved(&mut out, 2);
+        assert_eq!(r.engine.scheduled(), 1);
+        let mut out = vec![0.0f32; 2 * 7000];
+        r.render_interleaved(&mut out, 2);
+        assert_eq!(r.engine.scheduled(), 0, "applied once step 2 was reached");
     }
 
     #[test]
