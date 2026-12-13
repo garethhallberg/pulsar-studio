@@ -438,3 +438,41 @@ fn section_tempo_changes_the_clock() {
     render(&mut e, 0.05, SR);
     assert!((e.tempo() - 100.0).abs() < 1e-3);
 }
+
+// ---- click-free drum onsets ------------------------------------------------
+
+/// Largest jump between neighbouring samples in `x`.
+fn max_jump(x: &[f32]) -> f32 {
+    x.windows(2).fold(0.0, |m, w| m.max((w[1] - w[0]).abs()))
+}
+
+#[test]
+fn kicks_and_toms_start_from_silence_without_a_step() {
+    use pulsar_dsp::{Hit, KIT_808, KIT_909};
+    for (kit, name) in [(&KIT_808, "808"), (&KIT_909, "909")] {
+        for v in [0, 2, 3, 4] {
+            let mut h = Hit::new(1);
+            h.prepare(48_000.0);
+            h.trigger(&kit.specs[v], 1.0, 1.0, 0.5);
+            let first = h.tick();
+            // the 909 kick's noise click is allowed, but not a full-scale step
+            assert!(first.abs() < 0.3, "{name} {} starts at {first}", kit.ids[v]);
+        }
+    }
+}
+
+#[test]
+fn retriggering_a_ringing_kick_does_not_jump() {
+    use pulsar_dsp::{Hit, KIT_909};
+    let mut h = Hit::new(1);
+    h.prepare(48_000.0);
+    h.trigger(&KIT_909.specs[0], 1.0, 1.0, 1.0);
+    // let it ring to some point mid-cycle, then hit again
+    let before: Vec<f32> = (0..2_000).map(|_| h.tick()).collect();
+    let last = *before.last().unwrap();
+    h.trigger(&KIT_909.specs[0], 1.0, 1.0, 1.0);
+    let after: Vec<f32> = (0..200).map(|_| h.tick()).collect();
+    let jump = (after[0] - last).abs();
+    assert!(jump < 0.35, "retrigger jumped by {jump} (from {last})");
+    assert!(max_jump(&after) < 0.35);
+}

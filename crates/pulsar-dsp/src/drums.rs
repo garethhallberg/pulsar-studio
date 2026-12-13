@@ -220,6 +220,10 @@ pub struct Hit {
     crush_noise: f32,
     crush_metal: f32,
     drive_norm: f32,
+    /// Last output, and what is left of it fading out after a retrigger.
+    last: f32,
+    fade: f32,
+    fade_mul: f32,
 }
 
 impl Hit {
@@ -257,6 +261,9 @@ impl Hit {
             crush_noise: 0.0,
             crush_metal: 0.0,
             drive_norm: 1.0,
+            last: 0.0,
+            fade: 0.0,
+            fade_mul: 0.0,
         }
     }
 
@@ -286,6 +293,10 @@ impl Hit {
     /// `tune` is a frequency multiplier, `decay_knob` 0..1, `level` the peak gain.
     pub fn trigger(&mut self, spec: &DrumSpec, level: f32, tune: f32, decay_knob: f32) {
         let sr = self.sr;
+        // A retrigger while still sounding would jump from the old output to
+        // the new one: fade the old one out over a few milliseconds instead.
+        self.fade = if self.active { self.last + self.fade } else { 0.0 };
+        self.fade_mul = mul_for(0.002, sr);
         self.spec = *spec;
         self.active = true;
         self.t = 0.0;
@@ -293,7 +304,9 @@ impl Hit {
         self.level = level;
 
         for (st, ts) in self.tones.iter_mut().zip([spec.tone_a, spec.tone_b]) {
-            st.phase = 0.0;
+            // Start at a rising zero crossing (sine at 0, triangle at 3/4) so a
+            // hit never begins with a step from silence.
+            st.phase = if ts.wave == ToneWave::Tri { 0.75 } else { 0.0 };
             st.e1 = 1.0;
             st.e2 = 1.0;
             st.m1 = mul_for(ts.tc1, sr);
@@ -478,7 +491,15 @@ impl Hit {
         if !still {
             self.active = false;
         }
-        out * self.level
+        let y = out * self.level;
+        self.last = y;
+        if self.fade != 0.0 {
+            self.fade *= self.fade_mul;
+            if self.fade.abs() < 1e-6 {
+                self.fade = 0.0;
+            }
+        }
+        y + self.fade
     }
 
     /// Clap envelope: three bursts, each decaying to ~15% in 9 ms, then the tail.
