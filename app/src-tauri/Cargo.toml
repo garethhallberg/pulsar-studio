@@ -23,3 +23,10 @@ pulsar-native = { path = "../../crates/pulsar-native" }
 [profile.release]
 lto = true
 codegen-units = 1
+# Never run `strip`: Cargo uses the first `strip` on PATH, and a non-Apple one
+# (Homebrew binutils, conda) corrupts Mach-O libraries ("mis-aligned LINKEDIT
+# string pool"). Release builds have no debug info of their own anyway.
+strip = false
+
+[profile.release.build-override]
+strip = false
