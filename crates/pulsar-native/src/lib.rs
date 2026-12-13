@@ -66,7 +66,7 @@ pub enum Status {
     Step {
         /// Global step, -1 when stopped.
         n: i64,
-        /// Bank each unit is playing, one byte per unit (255 = none).
+        /// Bank each unit is playing, four bits per unit in rack order (15 = none).
         pb: u32,
         /// Packed song position, -1 if none.
         sp: i32,

@@ -8,7 +8,11 @@
 // they land on the exact sample. Pattern edits are not part of a take: they
 // change the song itself.
 
-const PERF = new Set(['set_param', 'select_bank', 'set_mode', 'trigger_section', 'chord_note_on', 'chord_note_off', 'drum_trigger']);
+const PERF = new Set(['set_param', 'select_bank', 'set_mode', 'trigger_section', 'chord_note_on', 'chord_note_off', 'drum_trigger', 'orbit_key_on', 'orbit_key_off']);
+/** Live notes: part of the performance, never of the starting settings. */
+const NOTES = new Set(['chord_note_on', 'chord_note_off', 'drum_trigger', 'orbit_key_on', 'orbit_key_off']);
+/** Note-on calls and the call that lets go of each. */
+const OFF = { chord_note_on: 'chord_note_off', orbit_key_on: 'orbit_key_off' };
 /** How far ahead of the playhead to queue take events, in 16th steps. */
 const AHEAD = 8;
 /** At most this many events per send, so the engine's queue never overflows. */
@@ -42,7 +46,7 @@ export function createTake(studio) {
   function beforeStart() {
     if (armed) {
       rec = {
-        initial: studio.initial().filter(([f]) => PERF.has(f) && f !== 'chord_note_on' && f !== 'chord_note_off' && f !== 'drum_trigger').map(([f, a]) => [f, ...a]),
+        initial: studio.initial().filter(([f]) => PERF.has(f) && !NOTES.has(f)).map(([f, a]) => [f, ...a]),
         events: [],
       };
       return;
@@ -62,10 +66,13 @@ export function createTake(studio) {
     if (recording) {
       recording = false;
       // Let go of any live notes still held at the end.
-      const held = new Set();
-      rec.events.forEach(([, f, n]) => { if (f === 'chord_note_on') held.add(n); if (f === 'chord_note_off') held.delete(n); });
+      const held = new Map(); // "call note" → [off call, note]
+      rec.events.forEach(([, f, n]) => {
+        if (OFF[f]) held.set(`${OFF[f]} ${n}`, [OFF[f], n]);
+        else held.delete(`${f} ${n}`);
+      });
       const end = rec.events.length ? rec.events[rec.events.length - 1][0] : 0;
-      held.forEach((n) => rec.events.push([end, 'chord_note_off', n]));
+      held.forEach(([off, n]) => rec.events.push([end, off, n]));
       take = rec.events.length ? { initial: rec.initial, events: rec.events, end } : take;
       rec = null;
       on = true;
@@ -125,8 +132,8 @@ export function createTake(studio) {
   // ---- state (saved with the song) ----
   const state = () => (take ? { on, initial: take.initial, events: take.events, end: take.end } : null);
   function restoreState(s) {
-    const okCall = (c) => Array.isArray(c) && typeof c[0] === 'string' && c.slice(1).every((x) => typeof x === 'number');
-    const okEv = (e) => Array.isArray(e) && typeof e[0] === 'number' && isFinite(e[0]) && typeof e[1] === 'string' && e.slice(2).every((x) => typeof x === 'number');
+    const okCall = (c) => Array.isArray(c) && PERF.has(c[0]) && c.slice(1).every(Number.isFinite);
+    const okEv = (e) => Array.isArray(e) && Number.isFinite(e[0]) && e[0] >= 0 && PERF.has(e[1]) && e.slice(2).every(Number.isFinite);
     if (s && Array.isArray(s.events) && Array.isArray(s.initial) && s.events.every(okEv) && s.initial.every(okCall)) {
       const events = s.events.slice().sort((x, y) => x[0] - y[0]);
       take = { initial: s.initial, events, end: typeof s.end === 'number' ? s.end : (events.length ? events[events.length - 1][0] : 0) };

@@ -21,17 +21,19 @@ const engine = new Engine();
 let tempo = 120, swing = 0, mvol = 0.85, playing = false;
 
 let saveTimer = 0;
+function store() {
+  try {
+    const o = { v: 2, tempo, swing, mvol, mix: mixer.state(), song: song.state(), take: take ? take.state() : null };
+    units.forEach((u) => (o[u.key] = u.state()));
+    localStorage.setItem(STORE, JSON.stringify(o));
+  } catch (e) { console.warn('Autosave failed:', e); }
+}
 const save = () => {
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => {
-    try {
-      const o = { v: 2, tempo, swing, mvol, mix: mixer.state(), song: song.state(), take: take ? take.state() : null };
-      units.forEach((u) => (o[u.key] = u.state()));
-      localStorage.setItem(STORE, JSON.stringify(o));
-    } catch (e) { /* storage unavailable: the rack still works */ }
-    if (doc) doc.changed();
-  }, 250);
+  saveTimer = setTimeout(() => { saveTimer = 0; store(); if (doc) doc.changed(); }, 250);
 };
+/** Autosave now, rather than in 250 ms (before quitting). */
+const flush = () => { clearTimeout(saveTimer); saveTimer = 0; store(); };
 
 const units = [drumUnit('p16', engine, save), drumUnit('v9', engine, save), bassUnit(engine, save), novaUnit(engine, save), orbitUnit(engine, save)];
 units.forEach((u) => (u.playing = () => playing));
@@ -196,6 +198,7 @@ doc = createDoc({
   snapshot, apply: applyState, defaults: () => clone(DEFAULTS),
   stop: () => { if (playing) stop(); }, togglePlay, showView,
   exportAudio: () => exporter.open(),
+  flush,
 });
 
 // ---- engine ----

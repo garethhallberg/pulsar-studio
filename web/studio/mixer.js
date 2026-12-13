@@ -4,7 +4,7 @@
 // button in the Rack view.
 
 import { UNIT, P, MIX, FX } from './engine.js';
-import { knob, fader, pct, clamp } from './ui.js';
+import { knob, fader, pct, clamp, merge } from './ui.js';
 
 const ECHO_TIMES = [[1, '1/16'], [2, '1/8'], [3, '3/16'], [4, '1/4'], [6, '3/8'], [8, '1/2']];
 
@@ -180,8 +180,8 @@ export function createMixer(engine, units, master, save) {
     state: () => st,
     restore: (o) => {
       if (!o) return;
-      for (const k of Object.keys(st.strips)) if (o.strips && o.strips[k]) Object.assign(st.strips[k], o.strips[k]);
-      for (const k of ['echo', 'hall', 'glue', 'wall']) if (o[k]) Object.assign(st[k], o[k]);
+      for (const k of Object.keys(st.strips)) if (o.strips && o.strips[k]) merge(st.strips[k], o.strips[k]);
+      for (const k of ['echo', 'hall', 'glue', 'wall']) merge(st[k], o[k]);
       st.echo.time = clamp(Math.round(st.echo.time), 0, ECHO_TIMES.length - 1);
     },
     sync: () => { units.forEach((u) => { u.updFader && u.updFader(); u.onVolChange && u.onVolChange(); }); master.updFader && master.updFader(); },

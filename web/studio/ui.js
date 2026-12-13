@@ -7,6 +7,38 @@ export const NN = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', '
 export const BANKS = 8;
 export const BANK_NAMES = 'ABCDEFGH';
 
+// ---- reading song files ----
+// A song file can come from anyone, so nothing in it is trusted: restore()
+// takes only the fields a unit already has, of the same type, and anything
+// that ends up in HTML is escaped.
+
+/** Text made safe to put in HTML. */
+export const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/**
+ * Copy from `src` into `target` only the keys `target` already has (or
+ * `keys`), and only plain values of the same type; numbers must be finite.
+ */
+export function merge(target, src, keys = Object.keys(target)) {
+  if (!src || typeof src !== 'object') return target;
+  for (const k of keys) {
+    const v = src[k];
+    if (v === null || typeof v === 'object' || typeof v !== typeof target[k]) continue;
+    if (typeof v === 'number' && !Number.isFinite(v)) continue;
+    target[k] = v;
+  }
+  return target;
+}
+
+/** A finite number within lo..hi, or `d`. */
+export const num = (v, d, lo, hi) => (typeof v === 'number' && Number.isFinite(v) ? clamp(v, lo, hi) : d);
+
+/** A sequencer step from a file: note 0..12, octave -1..1, the rest flags. */
+export const noteStep = (x) => {
+  const o = x && typeof x === 'object' ? x : {};
+  return { n: clamp(o.n | 0, 0, 12), o: clamp(o.o | 0, -1, 1), a: !!o.a, s: !!o.s, g: !!o.g };
+};
+
 /**
  * Give a unit eight pattern banks. `make()` builds an empty bank (an object
  * with `len` and the unit's pattern field). `u.len` and `u[field]` read and
@@ -26,7 +58,7 @@ export function restoreBanks(u, s, field, fix) {
   const list = Array.isArray(s.banks) ? s.banks : s[field] ? [{ [field]: s[field], len: s.len }] : [];
   u.banks = Array.from({ length: BANKS }, (_, i) => {
     const b = u.makeBank(), o = list[i];
-    if (o) { fix(b, o[field]); b.len = Math.min(u.maxLen || 16, Math.max(1, o.len || 16)); }
+    if (o && typeof o === 'object') { fix(b, o[field]); b.len = clamp((o.len | 0) || 16, 1, u.maxLen || 16); }
     return b;
   });
   u.bank = Math.min(BANKS - 1, Math.max(0, s.bank | 0));

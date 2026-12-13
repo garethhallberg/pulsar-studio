@@ -82,4 +82,28 @@ for (const f of readdirSync(dir).filter((f) => f.endsWith('.pulsar.json'))) {
   });
 }
 
+// ---- untrusted files: the helpers every restore() goes through ----
+const { merge, num, noteStep, esc } = await import('../web/studio/ui.js');
+
+test('merge takes only known keys of the same type', () => {
+  const voice = { id: 'BD', n: 'Bass drum', lv: 0.7, tu: 0.5, dc: 0.5 };
+  merge(voice, { id: '<img src=x onerror=alert(1)>', n: 'x', lv: 0.9, tu: 'loud', dc: NaN, extra: 1 }, ['lv', 'tu', 'dc']);
+  assert.deepEqual(voice, { id: 'BD', n: 'Bass drum', lv: 0.9, tu: 0.5, dc: 0.5 });
+  const p = { cut: 0.5, on: true, vca: 'env' };
+  merge(p, { cut: Infinity, on: 'yes', vca: 'gate', __proto__: { cut: 1 }, nested: { a: 1 } });
+  assert.deepEqual(p, { cut: 0.5, on: true, vca: 'gate' });
+  assert.deepEqual(merge({ a: 1 }, null), { a: 1 });
+});
+
+test('num and noteStep clean values from a file', () => {
+  assert.equal(num('0.5', 0.8, 0, 1), 0.8);
+  assert.equal(num(7, 0.8, 0, 1), 1);
+  assert.deepEqual(noteStep({ n: 99, o: -5, a: 'yes', g: 1, evil: '<b>' }), { n: 12, o: -1, a: true, s: false, g: true });
+  assert.deepEqual(noteStep('C'), { n: 0, o: 0, a: false, s: false, g: false });
+});
+
+test('esc makes text safe for HTML', () => {
+  assert.equal(esc(`<img src=x onerror="a('b')">&`), '&lt;img src=x onerror=&quot;a(&#39;b&#39;)&quot;&gt;&amp;');
+});
+
 console.log(`${n} songfile tests passed`);

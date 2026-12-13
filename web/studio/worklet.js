@@ -8,7 +8,7 @@
 // Messages from the UI are calls: {f: '<export name>', a: [args]}. Only the
 // engine's own setter exports are allowed. Back to the UI go {t:'ready'},
 // {t:'error', msg}, {t:'step', n, pb, sp, q, bpm} (the global step, -1 when
-// stopped; the bank each unit plays, packed a byte each; the song position;
+// stopped; the bank each unit plays, packed four bits each (15 = none); the song position;
 // the queued live section; the clock's tempo) and
 // {t:'meters', m} about 30 times a second (peaks per channel, master, and
 // compressor/limiter gain reduction).

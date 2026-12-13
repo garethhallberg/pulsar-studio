@@ -2,7 +2,7 @@
 // rest, octave, accent and slide. Sound and sequencing run in the engine.
 
 import { UNIT, P, SQ } from '../engine.js';
-import { knob, pct, shell, NN, banked, restoreBanks, BANKS } from '../ui.js';
+import { knob, pct, shell, NN, banked, restoreBanks, BANKS, merge, num, noteStep } from '../ui.js';
 
 const THEME = { pn: 'linear-gradient(180deg,#24524f,#1b403e 35%,#143331)', tx: '#f4efe2', sub: '#a8c2bd', led: '#ffb21e', btn: '#123230',
   key1: '#e2ddd0', key1b: '#c6c0b0', key2: '#c9a46a', key2b: '#ae8a52', k1: '#9aa3a2', k2: '#2b3332', kp: '#ffb21e' };
@@ -123,9 +123,9 @@ export function bassUnit(engine, save) {
   };
   u.state = () => ({ banks: u.banks, bank: u.bank, p: u.p, vol: u.vol, mute: u.mute });
   u.restore = (s) => {
-    restoreBanks(u, s, 'notes', (b, notes) => { if (Array.isArray(notes) && notes.length === 16) b.notes = notes.map((x) => ({ ...rest(), ...x })); });
-    Object.assign(u.p, s.p || {});
-    u.vol = s.vol ?? u.vol; u.mute = !!s.mute;
+    restoreBanks(u, s, 'notes', (b, notes) => { if (Array.isArray(notes) && notes.length === 16) b.notes = notes.map(noteStep); });
+    merge(u.p, s.p);
+    u.vol = num(s.vol, u.vol, 0, 1); u.mute = !!s.mute;
   };
   return u;
 }

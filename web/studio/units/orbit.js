@@ -7,7 +7,7 @@
 // instead of playing.
 
 import { UNIT, P, OB } from '../engine.js';
-import { knob, fader, shell, NN, clamp, banked, restoreBanks, BANKS, playable, hasKeys, typing } from '../ui.js';
+import { knob, fader, shell, NN, clamp, banked, restoreBanks, BANKS, playable, hasKeys, typing, merge, num, noteStep } from '../ui.js';
 
 const THEME = { pn: 'linear-gradient(180deg,#4a4d52,#3a3d41 35%,#2f3236)', tx: '#f2f2ee', sub: '#b9bcc0', led: '#ff5a3a', btn: '#2a2c30',
   key1: '#e2ddd0', key1b: '#c6c0b0', key2: '#3c7fc9', key2b: '#2d65a3', k1: '#a7abb0', k2: '#2a2c30', kp: '#ff5a3a' };
@@ -264,13 +264,13 @@ export function orbitUnit(engine, save) {
   u.state = () => ({ banks: u.banks, bank: u.bank, p: u.p, patch: u.patch, gate: u.gate, vol: u.vol, mute: u.mute, arp: u.arp, keyTr: u.keyTr });
   u.restore = (s) => {
     restoreBanks(u, s, 'notes', (b, notes) => {
-      if (Array.isArray(notes)) b.notes = Array.from({ length: MAX }, (_, i) => ({ ...rest(), ...(notes[i] || {}) }));
+      if (Array.isArray(notes)) b.notes = Array.from({ length: MAX }, (_, i) => noteStep(notes[i]));
     });
-    Object.assign(u.p, s.p || {});
-    if (PATCHES[s.patch]) u.patch = s.patch;
-    u.gate = typeof s.gate === 'number' ? clamp(s.gate, 0.05, 1) : u.gate;
-    u.vol = s.vol ?? u.vol; u.mute = !!s.mute;
-    const a = { ...arpDefaults(), ...(s.arp || {}) };
+    merge(u.p, s.p);
+    if (Object.hasOwn(PATCHES, s.patch)) u.patch = s.patch;
+    u.gate = num(s.gate, u.gate, 0.05, 1);
+    u.vol = num(s.vol, u.vol, 0, 1); u.mute = !!s.mute;
+    const a = merge(arpDefaults(), s.arp);
     u.arp = { mode: [0, 1, 2, 3, 4].includes(a.mode) ? a.mode : 0, rate: clamp(a.rate | 0, 0, 3), oct: clamp(a.oct | 0, 1, 3), hold: a.hold ? 1 : 0, tr: clamp(a.tr | 0, -24, 24) };
     u.keyTr = !!s.keyTr;
     u.page = Math.floor(Math.min(u.sel, u.len - 1) / PAGE);

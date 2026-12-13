@@ -22,9 +22,11 @@ pub fn one_pole_coef(seconds: f32, sample_rate: f32) -> f32 {
     }
 }
 
+/// Clamp to `lo..=hi`. NaN gives `lo`, so a bad value can never reach a
+/// filter or delay line and silence everything downstream.
 #[inline]
 pub fn clamp(x: f32, lo: f32, hi: f32) -> f32 {
-    if x < lo {
+    if x.is_nan() || x < lo {
         lo
     } else if x > hi {
         hi

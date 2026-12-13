@@ -2,7 +2,7 @@
 // Sound comes from the engine; this module is panel, patterns and state.
 
 import { UNIT, P } from '../engine.js';
-import { knob, pct, shell, banked, restoreBanks, BANKS } from '../ui.js';
+import { knob, pct, shell, banked, restoreBanks, BANKS, merge, num, esc } from '../ui.js';
 
 const mk = (id, n, lv = 0.7) => ({ id, n, lv, tu: 0.5, dc: 0.5 });
 
@@ -64,7 +64,7 @@ export function drumUnit(key, engine, save) {
     <div class="steps dr" data-r="steps"></div>`;
 
   u.renderInst = () => {
-    q('inst').innerHTML = u.voices.map((v) => `<button data-v="${v.id}" aria-pressed="${v.id === u.sel}">${v.id}<small>${v.n}</small></button>`).join('');
+    q('inst').innerHTML = u.voices.map((v) => `<button data-v="${esc(v.id)}" aria-pressed="${v.id === u.sel}">${esc(v.id)}<small>${esc(v.n)}</small></button>`).join('');
   };
   u.renderKnobs = () => {
     const h = q('vk'), v = u.voices.find((x) => x.id === u.sel);
@@ -82,7 +82,7 @@ export function drumUnit(key, engine, save) {
       `<button class="st${on ? ' on' : ''}${i >= u.len ? ' off' : ''}" data-i="${i}" aria-pressed="${on}" aria-label="${u.sel} step ${i + 1}"><i></i><span>${i + 1}</span></button>`).join('');
   };
   u.renderMx = () => {
-    q('mx').innerHTML = u.voices.map((v) => `<button class="rl" data-v="${v.id}" aria-pressed="${v.id === u.sel}" aria-label="${v.n}">${v.id}</button>` +
+    q('mx').innerHTML = u.voices.map((v) => `<button class="rl" data-v="${esc(v.id)}" aria-pressed="${v.id === u.sel}" aria-label="${esc(v.n)}">${esc(v.id)}</button>` +
       u.pat[v.id].map((on, i) => `<button class="c${on ? ' on' : ''}${i >= u.len ? ' off' : ''}" data-v="${v.id}" data-i="${i}" aria-pressed="${on}" aria-label="${v.n} step ${i + 1}"></button>`).join('')).join('');
   };
   u.render = () => { u.renderInst(); u.renderKnobs(); u.renderSteps(); u.renderMx(); u.drawMute(); u.drawLen(); u.drawBanks(); };
@@ -127,8 +127,9 @@ export function drumUnit(key, engine, save) {
   u.state = () => ({ banks: u.banks, bank: u.bank, vol: u.vol, mute: u.mute, v: u.voices.map(({ lv, tu, dc }) => ({ lv, tu, dc })) });
   u.restore = (s) => {
     restoreBanks(u, s, 'pat', (b, pat) => Object.entries(pat || {}).forEach(([k, a]) => { if (b.pat[k] && Array.isArray(a) && a.length === 16) b.pat[k] = a.map(Boolean); }));
-    u.vol = s.vol ?? u.vol; u.mute = !!s.mute;
-    (s.v || []).forEach((o, i) => u.voices[i] && Object.assign(u.voices[i], o));
+    u.vol = num(s.vol, u.vol, 0, 1); u.mute = !!s.mute;
+    // Levels, tunings and decays only: a voice's id and name are the kit's.
+    (Array.isArray(s.v) ? s.v : []).forEach((o, i) => u.voices[i] && merge(u.voices[i], o, ['lv', 'tu', 'dc']));
   };
   return u;
 }

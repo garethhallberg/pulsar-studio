@@ -3,7 +3,7 @@
 // keyboard. The engine does the voices, chorus and sequencing.
 
 import { UNIT, P, NV } from '../engine.js';
-import { knob, fader, pct, shell, clamp, banked, restoreBanks, BANKS, playable, hasKeys, typing } from '../ui.js';
+import { knob, fader, pct, shell, clamp, banked, restoreBanks, BANKS, playable, hasKeys, typing, merge, num } from '../ui.js';
 
 const THEME = { pn: 'linear-gradient(180deg,#4a2540,#3a1c33 35%,#2c1527)', tx: '#f6ecf2', sub: '#d6b3c8', led: '#ff6fae', btn: '#24101f',
   key1: '#efe3ea', key1b: '#d6c3cf', key2: '#a85a86', key2b: '#874568', k1: '#9a8a94', k2: '#2a1a26', kp: '#ff6fae' };
@@ -209,11 +209,12 @@ export function novaUnit(engine, save) {
   u.state = () => ({ banks: u.banks, bank: u.bank, p: u.p, set: u.set, mode: u.mode, arp: u.arp, gate: u.gate, patch: u.patch, vol: u.vol, mute: u.mute });
   u.restore = (s) => {
     restoreBanks(u, s, 'steps', (b, steps) => { if (Array.isArray(steps) && steps.length === 16) b.steps = steps.map((x) => (Number.isInteger(x) ? clamp(x, -2, 7) : -1)); });
-    Object.assign(u.p, s.p || {});
-    if (SETS[s.set]) u.set = s.set;
-    ['mode', 'arp', 'patch'].forEach((k) => { if (s[k]) u[k] = s[k]; });
-    if (!ARP.includes(u.arp)) u.arp = 'up';
-    u.gate = s.gate ?? u.gate; u.vol = s.vol ?? u.vol; u.mute = !!s.mute;
+    merge(u.p, s.p);
+    if (Object.hasOwn(SETS, s.set)) u.set = s.set;
+    if (s.mode === 'chord' || s.mode === 'arp') u.mode = s.mode;
+    if (ARP.includes(s.arp)) u.arp = s.arp;
+    if (Object.hasOwn(PATCHES, s.patch)) u.patch = s.patch;
+    u.gate = num(s.gate, u.gate, 0.05, 1); u.vol = num(s.vol, u.vol, 0, 1); u.mute = !!s.mute;
   };
   return u;
 }

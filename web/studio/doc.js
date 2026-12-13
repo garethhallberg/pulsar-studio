@@ -12,7 +12,7 @@ const STORE = 'pulsarDoc';
 const invoke = (cmd, args) => TAURI.core.invoke(cmd, args);
 
 /**
- * studio: { snapshot(), apply(state), defaults(), stop(), togglePlay(), showView(v), exportAudio() }
+ * studio: { snapshot(), apply(state), defaults(), stop(), togglePlay(), showView(v), exportAudio(), flush() }
  */
 export function createDoc(studio) {
   let doc = { name: 'Untitled', path: null, clean: null };
@@ -45,14 +45,17 @@ export function createDoc(studio) {
     else alert(`${title}\n\n${message}`);
   };
 
-  /** Deal with unsaved changes. Resolves true if it's fine to carry on. */
+  /**
+   * Deal with unsaved changes. Resolves 'ok' (nothing to lose, or saved),
+   * 'discard' (the user chose Don't Save) or null (cancelled).
+   */
   async function settle() {
-    if (!isDirty()) return true;
-    if (!TAURI) return confirm(`Discard the unsaved changes to “${doc.name}”?`);
+    if (!isDirty()) return 'ok';
+    if (!TAURI) return confirm(`Discard the unsaved changes to “${doc.name}”?`) ? 'discard' : null;
     const a = await invoke('ask_unsaved', { name: doc.name });
-    if (a === 'cancel') return false;
-    if (a === 'save') return save();
-    return true;
+    if (a === 'cancel') return null;
+    if (a === 'save') return (await save()) ? 'ok' : null;
+    return 'discard';
   }
 
   function load(text, name, path) {
@@ -96,7 +99,12 @@ export function createDoc(studio) {
       const d = await invoke('song_save', { path: doc.path, text: toFile(doc.name, studio.snapshot()) });
       markClean(d.name, d.path);
       return true;
-    } catch (e) { fail("Couldn't save the song", e); return false; }
+    } catch (e) {
+      // The app only saves over a file chosen in a panel or in Open Recent.
+      if (String(e) === 'needs-save-as') return saveAs();
+      fail("Couldn't save the song", e);
+      return false;
+    }
   }
 
   async function saveAs() {
@@ -112,9 +120,15 @@ export function createDoc(studio) {
   }
 
   async function close() {
-    if (!(await settle())) return;
+    const a = await settle();
+    if (!a) return;
     studio.stop();
-    // Mark clean so a restart doesn't think the work was lost.
+    // Don't Save means the edits go: put the studio back as it was last
+    // saved, or the next launch would bring them back looking saved.
+    if (a === 'discard') {
+      try { studio.apply(JSON.parse(doc.clean)); } catch (e) { /* keep what's there */ }
+    }
+    studio.flush();
     doc.clean = current();
     keep();
     invoke('close_app');

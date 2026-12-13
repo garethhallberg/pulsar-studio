@@ -7,7 +7,8 @@ WebAssembly and runs in a browser's AudioWorklet, which is how the shared
 artifact works.
 
 Live rack: [Pulsar Studio Rack](https://claude.ai/artifact/T1AA48MdSvFNx8sQFXT4tM) ·
-engine spike: [Pulsar Engine Test](https://claude.ai/artifact/Gvnp6Ptjj81LV8wM5UmxfV)
+engine spike: [Pulsar Engine Test](https://claude.ai/artifact/Gvnp6Ptjj81LV8wM5UmxfV) ·
+**[Tutorials](docs/tutorials.md)**: fifteen of them, from a first 808 beat to whole tracks
 
 ## What's in the rack
 
@@ -133,6 +134,7 @@ web/
                   units/{drums,bass,nova,orbit}.js, worklet.js, engine.wasm
   engine-test/    the original spike page (frozen, with its own wasm)
 songs/            example songs (.pulsar.json), checked by the songfile tests
+docs/tutorials.md the user tutorials (exported from the shared tutorials doc)
 ```
 
 ## The Mac app
@@ -230,13 +232,21 @@ line, so files diff well in git.
 `songs/` has the five grooves as example songs. In the browser version, the
 Save file and Open file… buttons download and import the same files.
 
+**A song file is untrusted data**, since songs get shared. Every `restore()`
+takes only the fields a part already has, of the same type, through the
+helpers in `ui.js` (`merge`, `num`, `noteStep`), and anything from a file
+that reaches HTML goes through `esc`. In the Mac app the window has a
+Content Security Policy, and the file commands only touch files chosen in an
+Open, Save or Export panel or in Open Recent: the page never names a path
+itself.
+
 ## Build
 
 ```sh
 rustup target add wasm32-unknown-unknown   # once
-cargo test --release                       # 68 tests: clock, patterns, drum voices, bass, chords, Orbit-1 (incl. arp), mixer, pedals, banks, songs, native calls, mixdown, takes
+cargo test --release                       # 70 tests: clock, patterns, drum voices, bass, chords, Orbit-1 (incl. arp), mixer, pedals, banks, songs, native calls, mixdown, takes, hostile input
 ./build-wasm.sh                            # → web/studio/engine.wasm (~107 KB, no imports)
-node tools/test_songfile.mjs               # song file format + every example in songs/ opens
+node tools/test_songfile.mjs               # song file format, every example in songs/ opens, untrusted-file helpers
 python3 tools/serve.py                     # → http://localhost:8000/studio/ (no browser caching)
 ```
 
@@ -284,6 +294,9 @@ cargo run -p pulsar-render --release --example voices
 - Every processor: `new()` (const), `prepare(sample_rate)`, then `tick()` per sample.
 - UI parameters arrive normalised 0..1 and are smoothed inside the engine.
 - The clock lives in the engine; the UI never schedules notes.
+- NaN and infinity never get in: `Call::parse` rejects them, `set_param`
+  ignores them and `math::clamp` maps NaN to the low end. One NaN in a filter
+  or delay line would silence the whole output for good.
 - Large buffers (tape echo, reverb) are initialised in place (`init_at`) so the
   wasm static is uninitialised memory, not megabytes of zeros in the binary.
   Natively, use `pulsar_render::new_engine()`, which builds one on the heap

@@ -786,3 +786,68 @@ fn orbit_arp_32nds_play_twice_a_step() {
         assert!(near(*got, want), "32nds: {p:?}");
     }
 }
+
+// ---- hostile input ---------------------------------------------------------
+
+/// Every parameter of every unit, set to NaN or infinity: ignored, so the
+/// output stays finite (one NaN in a filter would silence everything for good).
+#[test]
+fn non_finite_params_never_poison_the_output() {
+    for v in [f32::NAN, f32::INFINITY, f32::NEG_INFINITY] {
+        let mut e = engine();
+        for i in [0, 4, 8, 12] {
+            e.set_orbit_step(0, i, orbit_note(0, 0, false));
+        }
+        e.start();
+        for u in [0u32, 1, 2, 3, 4, 255] {
+            for id in 0..64u32 {
+                e.set_param(u, id, v);
+            }
+        }
+        e.chord_note_on(60, v);
+        e.orbit_key_on(60, v);
+        let (l, r) = render(&mut e, 0.5, SR);
+        assert!(l.iter().chain(r.iter()).all(|x| x.is_finite()), "non-finite output after {v}");
+        assert!(rms(&l) > 0.01, "still playing after {v}");
+    }
+}
+
+/// Random calls with hostile arguments (NaN, huge, negative, out of range),
+/// as a corrupt song file or take could send: no panics (debug builds check
+/// overflow) and the output stays finite.
+#[test]
+fn random_hostile_calls_never_panic_or_poison() {
+    use pulsar_engine::calls::{Call, NAMES};
+    let mut seed = 0x1234_5678_9abc_def0u64;
+    let mut rnd = move || {
+        seed ^= seed << 13;
+        seed ^= seed >> 7;
+        seed ^= seed << 17;
+        seed
+    };
+    let vals = [
+        f64::NAN, f64::INFINITY, -f64::INFINITY, 1e300, -1e300, -1.0, 0.0, 0.5, 1.0, 3.0, 7.0, 8.0, 15.0, 16.0, 63.0, 64.0, 65.0,
+        127.0, 128.0, 255.0, 256.0, 4e9, -4e9, 1e6,
+    ];
+    for _ in 0..40 {
+        let mut e = engine();
+        e.start();
+        for _ in 0..200 {
+            let name = NAMES[(rnd() % NAMES.len() as u64) as usize];
+            let n = (rnd() % 16) as usize;
+            let a: Vec<f64> =
+                (0..n).map(|_| if rnd() % 3 == 0 { vals[(rnd() % vals.len() as u64) as usize] } else { (rnd() % 300) as f64 / 7.0 }).collect();
+            if let Some(c) = Call::parse(name, &a) {
+                c.apply(&mut e);
+            }
+            // The wasm exports skip Call::parse: hit the engine directly too.
+            let x = vals[(rnd() % vals.len() as u64) as usize];
+            e.chord_note_on(x as i32, x as f32);
+            e.chord_note_off(x as i32);
+            e.orbit_key_on(x as i32, x as f32);
+            e.orbit_key_off(x as i32);
+            let (l, r) = render(&mut e, 0.005, SR);
+            assert!(l.iter().chain(r.iter()).all(|x| x.is_finite()), "non-finite output after {name} {a:?}");
+        }
+    }
+}

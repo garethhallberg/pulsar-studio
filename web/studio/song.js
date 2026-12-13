@@ -250,7 +250,7 @@ export function createSong(engine, units, save) {
           echo: s.echo !== false, hall: s.hall !== false,
         })),
       order: (Array.isArray(o.order) ? o.order : []).filter((x) => Number.isInteger(x) && x >= 0 && x < n).slice(0, MAX_ORDER),
-      cue: Number.isInteger(o.cue) && o.cue < n ? o.cue : 0,
+      cue: Number.isInteger(o.cue) && o.cue >= 0 && o.cue < n ? o.cue : 0,
     };
   };
 

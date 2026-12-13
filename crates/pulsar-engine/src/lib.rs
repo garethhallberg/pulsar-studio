@@ -227,6 +227,11 @@ impl Engine {
     }
 
     pub fn set_param(&mut self, u: u32, id: u32, v: f32) {
+        // One NaN or infinity in a filter, envelope or delay line would
+        // silence the whole output for good, so they never get in.
+        if !v.is_finite() {
+            return;
+        }
         if u == unit::GLOBAL {
             let on = v >= 0.5;
             let m = &mut self.mix;
@@ -582,11 +587,11 @@ impl Engine {
     }
 
     pub fn chord_note_on(&mut self, note: i32, vel: f32) {
-        self.nv.synth.note_on(note, vel);
+        self.nv.synth.note_on(note.clamp(0, 127), clamp(vel, 0.0, 1.0));
     }
 
     pub fn chord_note_off(&mut self, note: i32) {
-        self.nv.synth.note_off(note);
+        self.nv.synth.note_off(note.clamp(0, 127));
     }
 
     pub fn start(&mut self) {

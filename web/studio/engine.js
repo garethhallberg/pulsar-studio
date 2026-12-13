@@ -94,8 +94,12 @@ export class Engine {
 
   /** Send a batch of calls, in order. */
   send(batch) {
-    if (!this.native) { this.node.port.postMessage(batch); return; }
-    const b = batch.map((m) => [m.f, m.a.map(Number)]);
+    // A NaN would become null in JSON and the native side would refuse the
+    // whole batch, so calls with a bad number are dropped here, one by one.
+    const ok = batch.filter((m) => m.a.every((x) => Number.isFinite(+x)));
+    if (ok.length < batch.length) console.warn(`Dropped ${batch.length - ok.length} call(s) with a bad number`);
+    if (!this.native) { this.node.port.postMessage(ok); return; }
+    const b = ok.map((m) => [m.f, m.a.map(Number)]);
     // Chain the invokes so batches can't overtake each other.
     this.sending = this.sending.then(() => TAURI.core.invoke('engine_calls', { batch: b }))
       .then((bad) => { if (bad) console.warn(`Engine rejected ${bad} call(s)`); })

@@ -67,6 +67,11 @@ impl Call {
     /// Parse a call from its export name and numeric arguments. Unknown names
     /// and short argument lists give `None`.
     pub fn parse(name: &str, a: &[f64]) -> Option<Call> {
+        // Calls come from the UI, song files and takes: none of them has a
+        // reason to send NaN or infinity, so such a call is malformed.
+        if a.iter().any(|x| !x.is_finite()) {
+            return None;
+        }
         let n = |i: usize| a.get(i).copied();
         let u = |i: usize| n(i).map(|x| x.max(0.0) as u32);
         let us = |i: usize| n(i).map(|x| x.max(0.0) as usize);

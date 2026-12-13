@@ -9,18 +9,24 @@
 //! `~/Music/Pulsar`, Open Recent, and asking before unsaved work is lost.
 //! Menu choices are sent to the UI as `pulsar://menu` events; the UI decides
 //! what they mean and calls back into the `song_*` commands for files.
+//!
+//! The file commands only touch files the user chose: in an Open, Save or
+//! Export panel this session, or from Open Recent. A song file is data from
+//! anywhere, so the page is never trusted to name a path itself.
 
 // No console window on Windows release builds (harmless on the Mac).
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 
 use pulsar_native::{mixdown, Call, Native, Status};
 use serde::{Deserialize, Serialize};
 use tauri::menu::{AboutMetadata, Menu, MenuBuilder, MenuItemBuilder, SubmenuBuilder};
-use tauri::{AppHandle, Emitter, Manager, State, WindowEvent, Wry};
+use tauri::{AppHandle, Emitter, Manager, RunEvent, State, WindowEvent, Wry};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind, MessageDialogResult};
 
 const RECENT_MAX: usize = 10;
@@ -31,6 +37,30 @@ struct Audio(Result<Native, String>);
 
 /// Recently opened or saved songs, newest first.
 struct Recent(Mutex<Vec<PathBuf>>);
+
+/// Files the user picked in a panel this session (songs and exports).
+#[derive(Default)]
+struct Picked(Mutex<HashSet<PathBuf>>);
+
+/// Set once the UI has dealt with unsaved work, so quitting can go ahead.
+#[derive(Default)]
+struct Closing(AtomicBool);
+
+/// What `song_save` answers for a path the user hasn't chosen; the UI then
+/// asks with the Save panel instead.
+const NEEDS_SAVE_AS: &str = "needs-save-as";
+
+fn pick(app: &AppHandle, path: &Path) {
+    app.state::<Picked>().0.lock().unwrap_or_else(|e| e.into_inner()).insert(path.to_path_buf());
+}
+
+fn picked(app: &AppHandle, path: &Path) -> bool {
+    app.state::<Picked>().0.lock().unwrap_or_else(|e| e.into_inner()).contains(path)
+}
+
+fn in_recent(app: &AppHandle, path: &Path) -> bool {
+    app.state::<Recent>().0.lock().unwrap_or_else(|e| e.into_inner()).iter().any(|p| p == path)
+}
 
 #[derive(Serialize, Clone)]
 #[serde(tag = "t")]
@@ -155,7 +185,7 @@ fn load_recent(app: &AppHandle) -> Vec<PathBuf> {
 fn remember(app: &AppHandle, path: &Path) {
     let list = {
         let recent = app.state::<Recent>();
-        let mut r = recent.0.lock().unwrap();
+        let mut r = recent.0.lock().unwrap_or_else(|e| e.into_inner());
         r.retain(|p| p != path);
         r.insert(0, path.to_path_buf());
         r.truncate(RECENT_MAX);
@@ -189,24 +219,32 @@ async fn song_open(app: AppHandle) -> Result<Option<SongDoc>, String> {
     .map_err(|e| e.to_string())?;
     let Some(fp) = picked else { return Ok(None) };
     let path = fp.into_path().map_err(|e| e.to_string())?;
+    pick(&app, &path);
     let doc = read_song(&path)?;
     remember(&app, &path);
     Ok(Some(doc))
 }
 
-/// Read a song by path (Open Recent).
+/// Read a song from Open Recent.
 #[tauri::command]
 fn song_open_path(app: AppHandle, path: String) -> Result<SongDoc, String> {
     let p = PathBuf::from(&path);
+    if !in_recent(&app, &p) && !picked(&app, &p) {
+        return Err(format!("{} isn't in Open Recent.", p.display()));
+    }
     let doc = read_song(&p)?;
     remember(&app, &p);
     Ok(doc)
 }
 
-/// Save over an existing song file.
+/// Save over the song file that is open. Only a file chosen in a panel or in
+/// Open Recent; anything else answers `NEEDS_SAVE_AS`.
 #[tauri::command]
 fn song_save(app: AppHandle, path: String, text: String) -> Result<SongDoc, String> {
     let p = PathBuf::from(&path);
+    if !in_recent(&app, &p) && !picked(&app, &p) {
+        return Err(NEEDS_SAVE_AS.into());
+    }
     write_song(&p, &text)?;
     remember(&app, &p);
     Ok(SongDoc { name: song_name(&p), path, text: None })
@@ -225,6 +263,7 @@ async fn song_save_as(app: AppHandle, name: String, text: String) -> Result<Opti
     .map_err(|e| e.to_string())?;
     let Some(fp) = picked else { return Ok(None) };
     let path = with_ext(fp.into_path().map_err(|e| e.to_string())?);
+    pick(&app, &path);
     write_song(&path, &text)?;
     remember(&app, &path);
     Ok(Some(SongDoc { path: path.display().to_string(), name: song_name(&path), text: None }))
@@ -273,6 +312,7 @@ fn set_doc(app: AppHandle, name: String, edited: bool) {
 /// Close for real, after the UI has dealt with unsaved changes.
 #[tauri::command]
 fn close_app(app: AppHandle) {
+    app.state::<Closing>().0.store(true, Ordering::SeqCst);
     if let Some(w) = app.get_webview_window("main") {
         let _ = w.destroy();
     }
@@ -324,6 +364,7 @@ async fn export_audio(app: AppHandle, req: ExportRequest) -> Result<Option<Expor
         let name = path.file_name().and_then(|f| f.to_str()).unwrap_or("Untitled").to_string();
         path.set_file_name(format!("{name}.wav"));
     }
+    pick(&app, &path);
 
     let calls: Vec<Call> = req.calls.iter().filter_map(|(f, a)| Call::parse(f, a)).collect();
     let take: Vec<(f64, Call)> = req.take.iter().filter_map(|(at, f, a)| Call::parse(f, a).map(|c| (*at, c))).collect();
@@ -347,10 +388,15 @@ async fn export_audio(app: AppHandle, req: ExportRequest) -> Result<Option<Expor
     .map(Some)
 }
 
-/// Show a file in the Finder.
+/// Show an exported file in the Finder.
 #[tauri::command]
-fn reveal(path: String) {
-    let _ = std::process::Command::new("open").arg("-R").arg(path).spawn();
+fn reveal(app: AppHandle, path: String) {
+    let p = PathBuf::from(path);
+    // Only a file exported this session, and always an absolute path, so it
+    // can't be read as one of `open`'s options.
+    if p.is_absolute() && picked(&app, &p) {
+        let _ = std::process::Command::new("open").arg("-R").arg(p).spawn();
+    }
 }
 
 // ---- menu ----
@@ -431,7 +477,7 @@ fn on_menu(app: &AppHandle, id: &str) {
     };
     match id {
         "recent-clear" => {
-            app.state::<Recent>().0.lock().unwrap().clear();
+            app.state::<Recent>().0.lock().unwrap_or_else(|e| e.into_inner()).clear();
             save_recent(app, &[]);
         }
         "songs-folder" => {
@@ -439,7 +485,7 @@ fn on_menu(app: &AppHandle, id: &str) {
         }
         _ if id.starts_with("recent:") => {
             let i: usize = id[7..].parse().unwrap_or(usize::MAX);
-            let path = app.state::<Recent>().0.lock().unwrap().get(i).cloned();
+            let path = app.state::<Recent>().0.lock().unwrap_or_else(|e| e.into_inner()).get(i).cloned();
             if let Some(p) = path {
                 send("open-path", Some(p.display().to_string()));
             }
@@ -465,6 +511,8 @@ fn main() {
             let recent = load_recent(app.handle());
             app.set_menu(build_menu(app.handle(), &recent)?)?;
             app.manage(Recent(Mutex::new(recent)));
+            app.manage(Picked::default());
+            app.manage(Closing::default());
             songs_dir(app.handle());
 
             // Closing the window asks the UI first (unsaved changes).
@@ -494,8 +542,19 @@ fn main() {
             export_audio,
             reveal,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running Pulsar Studio");
+        .build(tauri::generate_context!())
+        .expect("error while building Pulsar Studio")
+        .run(|app, event| {
+            // Quit from the Dock, logging out or shutting down: ask the UI
+            // about unsaved work first, as the menu and the close button do.
+            // `close_app` sets Closing and exits with a code, which goes through.
+            if let RunEvent::ExitRequested { api, code: None, .. } = event {
+                if !app.state::<Closing>().0.load(Ordering::SeqCst) {
+                    api.prevent_exit();
+                    let _ = app.emit("pulsar://menu", MenuEvent { id: "close".into(), path: None });
+                }
+            }
+        });
 }
 
 #[cfg(test)]
