@@ -601,3 +601,188 @@ fn orbit_live_keys_use_last_note_priority() {
     assert!(rms(&a) > 0.02 && rms(&b) > 0.02, "{} {}", rms(&a), rms(&b));
     assert!(rms(&c) < 1e-3, "released: {}", rms(&c));
 }
+
+// ---- Orbit-1 arpeggiator, hold and key transpose --------------------------
+
+/// A plain, steady saw so pitch can be read from zero crossings.
+fn orbit_plain(e: &mut pulsar_engine::Engine) {
+    mute_all_but(e, unit::OB);
+    for (id, v) in [
+        (param::OB_SAW, 1.0),
+        (param::OB_SUB, 0.0),
+        (param::OB_PULSE, 0.0),
+        (param::OB_CUTOFF, 1.0),
+        (param::OB_RESONANCE, 0.0),
+        (param::OB_ENV, 0.0),
+        (param::OB_VIBRATO, 0.0),
+        (param::OB_PORTA_MODE, 0.0),
+        (param::OB_ATTACK, 0.0),
+        (param::OB_SUSTAIN, 1.0),
+        (param::OB_RELEASE, 0.0),
+    ] {
+        e.set_param(unit::OB, id, v);
+    }
+}
+
+/// Frequency from rising zero crossings (with a little hysteresis).
+fn pitch(x: &[f32]) -> f32 {
+    let (mut armed, mut first, mut last, mut n) = (false, None, 0usize, 0usize);
+    for (i, &v) in x.iter().enumerate() {
+        if v < -0.02 {
+            armed = true;
+        } else if armed && v > 0.02 {
+            armed = false;
+            if first.is_none() {
+                first = Some(i);
+            } else {
+                n += 1;
+            }
+            last = i;
+        }
+    }
+    match first {
+        Some(f) if n > 0 => n as f32 * SR as f32 / (last - f) as f32,
+        _ => 0.0,
+    }
+}
+
+fn hz(midi: i32) -> f32 {
+    440.0 * 2f32.powf((midi - 69) as f32 / 12.0)
+}
+
+/// Pitch of the note sounding in each step's first 40%.
+fn step_pitches(l: &[f32], steps: usize) -> Vec<f32> {
+    let s = step_samples();
+    (0..steps).map(|k| pitch(&l[k * s + 300..k * s + s * 2 / 5])).collect()
+}
+
+fn near(got: f32, midi: i32) -> bool {
+    (got / hz(midi) - 1.0).abs() < 0.03
+}
+
+#[test]
+fn orbit_arp_climbs_the_held_keys_while_stopped() {
+    let mut e = engine();
+    orbit_plain(&mut e);
+    e.set_param(unit::OB, param::OB_ARP, 1.0); // up
+    e.orbit_key_on(64, 1.0);
+    e.orbit_key_on(60, 1.0);
+    e.orbit_key_on(67, 1.0);
+    let (l, _) = render(&mut e, (step_samples() * 5) as f32 / SR as f32, SR);
+    let p = step_pitches(&l, 5);
+    for (got, want) in p.iter().zip([60, 64, 67, 60, 64]) {
+        assert!(near(*got, want), "arp up: {p:?}");
+    }
+}
+
+#[test]
+fn orbit_arp_octaves_and_down() {
+    let mut e = engine();
+    orbit_plain(&mut e);
+    e.set_param(unit::OB, param::OB_ARP, 2.0); // down
+    e.set_param(unit::OB, param::OB_ARP_OCT, 2.0);
+    e.orbit_key_on(60, 1.0);
+    e.orbit_key_on(67, 1.0);
+    let (l, _) = render(&mut e, (step_samples() * 5) as f32 / SR as f32, SR);
+    let p = step_pitches(&l, 5);
+    for (got, want) in p.iter().zip([79, 72, 67, 60, 79]) {
+        assert!(near(*got, want), "arp down over 2 octaves: {p:?}");
+    }
+}
+
+#[test]
+fn orbit_arp_takes_over_from_the_pattern_on_the_clock() {
+    let mut e = engine();
+    orbit_plain(&mut e);
+    for i in 0..16 {
+        e.set_orbit_step(0, i, orbit_note(2, 0, false)); // D everywhere
+    }
+    e.set_param(unit::OB, param::OB_ARP, 1.0);
+    e.set_param(unit::OB, param::OB_ARP_RATE, 1.0); // 1/8: every other step
+    e.start();
+    let (l, _) = render(&mut e, (step_samples() * 2) as f32 / SR as f32, SR);
+    assert!(near(step_pitches(&l, 1)[0], 62), "pattern plays with no keys down");
+    e.orbit_key_on(55, 1.0);
+    e.orbit_key_on(59, 1.0);
+    let (l, _) = render(&mut e, (step_samples() * 4) as f32 / SR as f32, SR);
+    // Steps 2..5: arp notes on 2 and 4, nothing new started on 3 and 5.
+    let p = step_pitches(&l, 4);
+    assert!(near(p[0], 55) && near(p[2], 59), "arp on the 8ths: {p:?}");
+    e.orbit_key_off(55);
+    e.orbit_key_off(59);
+    let (l, _) = render(&mut e, (step_samples() * 2) as f32 / SR as f32, SR);
+    assert!(near(step_pitches(&l, 1)[0], 62), "pattern back after the keys go up");
+}
+
+#[test]
+fn orbit_hold_keeps_the_arp_going_until_a_new_hand() {
+    let mut e = engine();
+    orbit_plain(&mut e);
+    e.set_param(unit::OB, param::OB_ARP, 1.0);
+    e.set_param(unit::OB, param::OB_HOLD, 1.0);
+    e.orbit_key_on(60, 1.0);
+    e.orbit_key_on(64, 1.0);
+    e.orbit_key_off(60);
+    e.orbit_key_off(64);
+    let (l, _) = render(&mut e, (step_samples() * 4) as f32 / SR as f32, SR);
+    let p = step_pitches(&l, 4);
+    for (got, want) in p.iter().zip([60, 64, 60, 64]) {
+        assert!(near(*got, want), "held after release: {p:?}");
+    }
+    // A new key with none down starts a new held set.
+    e.orbit_key_on(69, 1.0);
+    e.orbit_key_off(69);
+    let (l, _) = render(&mut e, (step_samples() * 3) as f32 / SR as f32, SR);
+    let p = step_pitches(&l, 3);
+    assert!(p.iter().skip(1).all(|&f| near(f, 69)), "new hand: {p:?}");
+    // Hold off lets go.
+    e.set_param(unit::OB, param::OB_HOLD, 0.0);
+    render(&mut e, 0.2, SR);
+    let (l, _) = render(&mut e, 0.1, SR);
+    assert!(rms(&l) < 1e-3, "silent once hold is off: {}", rms(&l));
+}
+
+#[test]
+fn orbit_hold_sustains_a_plain_key() {
+    let mut e = engine();
+    orbit_plain(&mut e);
+    e.set_param(unit::OB, param::OB_HOLD, 1.0);
+    e.orbit_key_on(60, 1.0);
+    e.orbit_key_off(60);
+    let (l, _) = render(&mut e, 0.5, SR);
+    assert!(rms(&l[l.len() - 2000..]) > 0.05, "still sounding");
+}
+
+#[test]
+fn orbit_transpose_shifts_the_pattern() {
+    let mut e = engine();
+    orbit_plain(&mut e);
+    for i in 0..16 {
+        e.set_orbit_step(0, i, orbit_note(0, 0, false));
+    }
+    e.set_param(unit::OB, param::OB_TRANSPOSE, 7.0);
+    e.start();
+    let (l, _) = render(&mut e, (step_samples() * 2) as f32 / SR as f32, SR);
+    assert!(near(step_pitches(&l, 1)[0], 67), "C up a fifth: {}", step_pitches(&l, 1)[0]);
+    e.set_param(unit::OB, param::OB_TRANSPOSE, -5.0);
+    let (l, _) = render(&mut e, (step_samples() * 2) as f32 / SR as f32, SR);
+    assert!(near(step_pitches(&l, 1)[0], 55), "down a fourth");
+}
+
+#[test]
+fn orbit_arp_32nds_play_twice_a_step() {
+    let mut e = engine();
+    orbit_plain(&mut e);
+    e.set_param(unit::OB, param::OB_ARP, 1.0);
+    e.set_param(unit::OB, param::OB_ARP_RATE, 3.0);
+    e.orbit_key_on(60, 1.0);
+    e.orbit_key_on(72, 1.0);
+    e.start();
+    let s = step_samples();
+    let (l, _) = render(&mut e, (s * 2) as f32 / SR as f32, SR);
+    let half = s / 2;
+    let p: Vec<f32> = (0..4).map(|k| pitch(&l[k * half + 200..k * half + half * 2 / 5])).collect();
+    for (got, want) in p.iter().zip([60, 72, 60, 72]) {
+        assert!(near(*got, want), "32nds: {p:?}");
+    }
+}

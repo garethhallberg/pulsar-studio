@@ -296,5 +296,10 @@ dialog.export .takenote{margin:0;padding:8px 10px;border-radius:5px;background:#
 @media (max-width:900px){.obg,.nvg{grid-template-columns:1fr}}
 
 /* ---- which synth the computer keyboard plays ---- */
+.obarp{margin:8px 0 4px}
+.obarp .tog{margin:0 0 5px;flex-wrap:nowrap;gap:4px;align-items:center}
+.obarp .tog .lab{min-width:3.6em;margin:0}
+.obarp .sm{min-height:34px;padding:2px 8px;font-size:13px}
+.obtr{display:inline-block;min-width:2.4em;text-align:center;font-variant-numeric:tabular-nums}
 .keysbadge{display:none;margin-left:8px;padding:1px 7px;border-radius:9px;background:var(--led);color:#111;font:700 11px/1.6 "Archivo Narrow";letter-spacing:.03em;vertical-align:middle}
 .unit.keys .keysbadge{display:inline-block}

@@ -361,11 +361,34 @@ pub struct OrbitUnit {
     pub bank: Option<usize>,
     /// Gate length as a fraction of a step (0.05..1).
     pub gate: f32,
+    /// Arpeggiator over the keys held (Off plays the pattern and keys as usual).
+    pub arp: ArpMode,
+    /// Arp note length: 0 = 1/4, 1 = 1/8, 2 = 1/16, 3 = 1/32.
+    pub arp_rate: u8,
+    /// Octaves the arp climbs through (1..3).
+    pub arp_oct: u8,
+    /// Hold: released keys keep sounding (and keep arpeggiating) until the
+    /// next key goes down with none held.
+    hold: bool,
+    /// Semitones added to every pattern note (key transpose).
+    pub transpose: i8,
     /// Samples until the gate closes; `u32::MAX` = held into a tie.
     gate_left: u32,
-    /// Live keys held, oldest first (last-note priority).
+    /// Keys physically down, oldest first (last-note priority).
     keys: [i8; ORBIT_KEYS],
     held: usize,
+    /// Notes the arp plays (and Hold keeps): the keys down, plus any held over.
+    set: [i8; ORBIT_KEYS],
+    in_set: usize,
+    arp_index: usize,
+    /// Samples to the next arp note when free-running (stopped) or for the
+    /// second 1/32 note in a step; 0 = none due.
+    arp_next: u32,
+    /// Step length in samples at the current tempo, and whether the clock
+    /// runs; see `set_clock`.
+    step_len: f64,
+    running: bool,
+    rng: u32,
 }
 
 impl OrbitUnit {
@@ -375,9 +398,21 @@ impl OrbitUnit {
             banks: [NotePattern::empty(); BANKS],
             bank: Some(0),
             gate: 0.5,
+            arp: ArpMode::Off,
+            arp_rate: 2,
+            arp_oct: 1,
+            hold: false,
+            transpose: 0,
             gate_left: 0,
             keys: [0; ORBIT_KEYS],
             held: 0,
+            set: [0; ORBIT_KEYS],
+            in_set: 0,
+            arp_index: 0,
+            arp_next: 0,
+            step_len: 5512.5,
+            running: false,
+            rng: 0x9e37_79b9,
         }
     }
 
@@ -394,7 +429,37 @@ impl OrbitUnit {
         }
     }
 
+    /// Called by the engine each block: the step length at the current
+    /// tempo, and whether the clock runs. On Start the arp hands its timing
+    /// to the clock.
+    pub fn set_clock(&mut self, step_len: f64, running: bool) {
+        self.step_len = step_len;
+        if running && !self.running {
+            self.arp_next = 0;
+        }
+        self.running = running;
+    }
+
+    fn arp_on(&self) -> bool {
+        self.arp != ArpMode::Off && self.in_set > 0
+    }
+
+    /// Arp note length in samples.
+    fn arp_len(&self) -> f64 {
+        self.step_len * [4.0, 2.0, 1.0, 0.5][self.arp_rate.min(3) as usize]
+    }
+
     pub fn on_step(&mut self, n: u64, step_samples: f64) {
+        self.step_len = step_samples;
+        if self.arp_on() {
+            // The arp takes over from the pattern while it has notes.
+            let every = [4u64, 2, 1, 1][self.arp_rate.min(3) as usize];
+            if n.is_multiple_of(every) {
+                self.arp_note();
+                self.arp_next = if self.arp_rate >= 3 { (step_samples * 0.5) as u32 } else { 0 };
+            }
+            return;
+        }
         let Some(b) = self.bank else { return };
         let pat = &self.banks[b];
         let len = pat.len.max(1);
@@ -407,20 +472,109 @@ impl OrbitUnit {
         let next = pat.step(i + 1);
         let tied_in = n > 0 && prev.gate && prev.slide && self.gate_left == u32::MAX;
         let vel = if st.accent { 1.0 } else { 0.7 };
-        self.voice.note_on(st.midi(ORBIT_BASE_NOTE), vel, tied_in);
+        let note = (st.midi(ORBIT_BASE_NOTE) + self.transpose as f32).clamp(0.0, 127.0);
+        self.voice.note_on(note, vel, tied_in);
         self.gate_left = if st.slide && next.gate { u32::MAX } else { ((step_samples * self.gate as f64) as u32).max(1) };
+    }
+
+    fn rand(&mut self) -> u32 {
+        let mut x = self.rng;
+        x ^= x << 13;
+        x ^= x >> 17;
+        x ^= x << 5;
+        self.rng = x;
+        x
+    }
+
+    /// Play the next arp note.
+    fn arp_note(&mut self) {
+        let mut up = [0i8; ORBIT_KEYS];
+        let n = self.in_set;
+        up[..n].copy_from_slice(&self.set[..n]);
+        up[..n].sort_unstable();
+        let oct = self.arp_oct.clamp(1, 3) as usize;
+        let total = n * oct;
+        let at = |k: usize| up[k % n] as i32 + 12 * (k / n) as i32;
+        let idx = self.arp_index;
+        let k = match self.arp {
+            ArpMode::Up => idx % total,
+            ArpMode::Down => total - 1 - idx % total,
+            ArpMode::UpDown => {
+                let period = if total > 1 { 2 * total - 2 } else { 1 };
+                let p = idx % period;
+                if p < total { p } else { period - p }
+            }
+            ArpMode::Random => self.rand() as usize % total,
+            ArpMode::Off => return,
+        };
+        self.arp_index = self.arp_index.wrapping_add(1);
+        self.voice.note_on(at(k).clamp(0, 127) as f32, 0.8, false);
+        self.gate_left = ((self.arp_len() * self.gate as f64) as u32).max(1);
+    }
+
+    pub fn set_arp(&mut self, mode: ArpMode) {
+        if mode == self.arp {
+            return;
+        }
+        let was = self.arp_on();
+        self.arp = mode;
+        self.arp_index = 0;
+        self.arp_next = 0;
+        if was && !self.arp_on() {
+            // Back to plain keys: sound the top key still down, or stop.
+            self.gate_left = 0;
+            if self.held > 0 {
+                self.voice.note_on(self.keys[self.held - 1] as f32, 0.8, false);
+            } else {
+                self.voice.note_off();
+            }
+        } else if !was && self.arp_on() && !self.running {
+            self.arp_next = 1;
+        }
+    }
+
+    pub fn hold(&self) -> bool {
+        self.hold
+    }
+
+    /// Hold off lets go of every note not physically down.
+    pub fn set_hold(&mut self, on: bool) {
+        self.hold = on;
+        if on {
+            return;
+        }
+        self.in_set = self.held;
+        self.set[..self.held].copy_from_slice(&self.keys[..self.held]);
+        if self.held == 0 && self.arp == ArpMode::Off && self.gate_left == 0 {
+            self.voice.note_off();
+        }
+        if self.in_set == 0 {
+            self.arp_next = 0;
+        }
     }
 
     /// A key pressed on the computer keyboard (MIDI note).
     pub fn key_on(&mut self, note: i32, velocity: f32) {
         let note = note.clamp(0, 127) as i8;
-        self.remove_key(note);
-        if self.held == ORBIT_KEYS {
-            self.keys.copy_within(1.., 0);
-            self.held -= 1;
+        if self.held == 0 && self.hold {
+            // A fresh hand after letting go: a new held set.
+            self.in_set = 0;
         }
-        self.keys[self.held] = note;
-        self.held += 1;
+        let was_arp = self.arp_on();
+        remove(&mut self.keys, &mut self.held, note);
+        push(&mut self.keys, &mut self.held, note);
+        remove(&mut self.set, &mut self.in_set, note);
+        push(&mut self.set, &mut self.in_set, note);
+        if self.arp != ArpMode::Off {
+            if !was_arp {
+                self.arp_index = 0;
+                // Stopped, the arp runs on its own; playing, it waits for the next step.
+                if !self.running {
+                    self.arp_next = 1;
+                }
+            }
+            return;
+        }
         let legato = self.held > 1;
         self.voice.note_on(note as f32, velocity, legato);
         self.gate_left = 0;
@@ -430,21 +584,25 @@ impl OrbitUnit {
     pub fn key_off(&mut self, note: i32) {
         let note = note.clamp(0, 127) as i8;
         let was_top = self.held > 0 && self.keys[self.held - 1] == note;
-        self.remove_key(note);
+        remove(&mut self.keys, &mut self.held, note);
+        if !self.hold {
+            remove(&mut self.set, &mut self.in_set, note);
+        }
+        if self.arp != ArpMode::Off {
+            if self.in_set == 0 {
+                self.arp_next = 0;
+                self.gate_left = 0;
+                self.voice.note_off();
+            }
+            return;
+        }
         if !was_top {
             return;
         }
         if self.held > 0 {
             self.voice.note_on(self.keys[self.held - 1] as f32, 0.8, true);
-        } else {
+        } else if !self.hold {
             self.voice.note_off();
-        }
-    }
-
-    fn remove_key(&mut self, note: i8) {
-        if let Some(i) = self.keys[..self.held].iter().position(|&k| k == note) {
-            self.keys.copy_within(i + 1..self.held, i);
-            self.held -= 1;
         }
     }
 
@@ -452,18 +610,46 @@ impl OrbitUnit {
         self.voice.stop();
         self.gate_left = 0;
         self.held = 0;
+        self.in_set = 0;
+        self.arp_next = 0;
+        self.arp_index = 0;
     }
 
     #[inline]
     pub fn tick(&mut self) -> f32 {
+        if self.arp_next != 0 {
+            self.arp_next -= 1;
+            if self.arp_next == 0 && self.arp_on() {
+                self.arp_note();
+                if !self.running {
+                    self.arp_next = (self.arp_len() as u32).max(1);
+                }
+            }
+        }
         if self.gate_left != 0 && self.gate_left != u32::MAX {
             self.gate_left -= 1;
-            if self.gate_left == 0 && self.held == 0 {
+            if self.gate_left == 0 && (self.held == 0 || self.arp_on()) {
                 self.voice.note_off();
             }
         }
         self.voice.tick()
     }
+}
+
+fn remove(list: &mut [i8; ORBIT_KEYS], len: &mut usize, note: i8) {
+    if let Some(i) = list[..*len].iter().position(|&k| k == note) {
+        list.copy_within(i + 1..*len, i);
+        *len -= 1;
+    }
+}
+
+fn push(list: &mut [i8; ORBIT_KEYS], len: &mut usize, note: i8) {
+    if *len == ORBIT_KEYS {
+        list.copy_within(1.., 0);
+        *len -= 1;
+    }
+    list[*len] = note;
+    *len += 1;
 }
 
 impl Default for OrbitUnit {

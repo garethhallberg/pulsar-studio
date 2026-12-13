@@ -15,6 +15,7 @@ export const UNIT = { p16: 0, v9: 1, sq: 2, nv: 3, ob: 4, global: 255 };
 export const OB = {
   range: 10, tune: 11, lfoRate: 12, lfoWave: 13, vib: 14, pw: 15, pwmSrc: 16, pulse: 17, saw: 18, sub: 19, subMode: 20,
   noise: 21, cut: 22, res: 23, env: 24, vcfLfo: 25, kbd: 26, A: 27, D: 28, S: 29, R: 30, vca: 31, porta: 32, portaMode: 33, vol: 34,
+  arp: 35, arpRate: 36, arpOct: 37, hold: 38, tr: 39,
 };
 export const P = { level: 0, mute: 1, length: 2, accent: 3, arp: 3, gate: 4, tempo: 0, swing: 1, master: 2 };
 export const SQ = { cut: 10, res: 11, env: 12, dec: 13, acc: 14, dist: 15, vol: 16, square: 17, tune: 18 };

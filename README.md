@@ -41,6 +41,18 @@ The computer keyboard plays whichever synth (Nova-6 or Orbit-1) was clicked
 last; a **⌨ Keys** badge shows which. Orbit-1's live keys use last-note
 priority, so overlapping notes glide in auto portamento.
 
+**Arpeggiator, Hold and key transpose**, as on the SH-101:
+
+- **Arp** (Up, Up and down, Down, Random; 1/4 to 1/32; 1–3 octaves) plays the
+  keys held in time. With the transport running it takes over from the
+  pattern while keys are down and waits for the clock; stopped, it runs on its
+  own at the current tempo.
+- **Hold** keeps released keys sounding (and arpeggiating) until a new key
+  goes down with none held; turning it off lets go.
+- **Transpose** (±24 semitones) shifts every pattern note. With **Key
+  transpose** on, the keys set it instead of playing: C is no shift, G is +7.
+  These are ordinary parameters (35–39), so takes record them and songs save them.
+
 Adding a fifth box changed a few interfaces: sections carry five banks and
 fills (the four-bank form still parses, with Orbit-1 sitting out), playing
 banks are reported four bits per unit (15 = none), there are five mixer
@@ -222,8 +234,8 @@ Save file and Open file… buttons download and import the same files.
 
 ```sh
 rustup target add wasm32-unknown-unknown   # once
-cargo test --release                       # 61 tests: clock, patterns, drum voices, bass, chords, Orbit-1, mixer, pedals, banks, songs, native calls, mixdown, takes
-./build-wasm.sh                            # → web/studio/engine.wasm (~103 KB, no imports)
+cargo test --release                       # 68 tests: clock, patterns, drum voices, bass, chords, Orbit-1 (incl. arp), mixer, pedals, banks, songs, native calls, mixdown, takes
+./build-wasm.sh                            # → web/studio/engine.wasm (~107 KB, no imports)
 node tools/test_songfile.mjs               # song file format + every example in songs/ opens
 python3 tools/serve.py                     # → http://localhost:8000/studio/ (no browser caching)
 ```

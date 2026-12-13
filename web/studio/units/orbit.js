@@ -2,7 +2,9 @@
 // noise on sliders), a resonant filter, ADSR, an LFO and portamento, with a
 // sequencer of up to 64 steps shown 16 at a time. Steps hold a note, an
 // octave, an accent and a tie (the note runs into the next one). Played live
-// from the computer keyboard when its panel has the keys.
+// from the computer keyboard when its panel has the keys, with the SH-101's
+// arpeggiator (and Hold) and key transpose: keys then shift the pattern
+// instead of playing.
 
 import { UNIT, P, OB } from '../engine.js';
 import { knob, fader, shell, NN, clamp, banked, restoreBanks, BANKS, playable, hasKeys, typing } from '../ui.js';
@@ -11,6 +13,14 @@ const THEME = { pn: 'linear-gradient(180deg,#4a4d52,#3a3d41 35%,#2f3236)', tx: '
   key1: '#e2ddd0', key1b: '#c6c0b0', key2: '#3c7fc9', key2b: '#2d65a3', k1: '#a7abb0', k2: '#2a2c30', kp: '#ff5a3a' };
 
 const MAX = 64, PAGE = 16;
+// Arp settings, with the engine's values: mode 0 off, 1 up, 2 down, 3 up and down, 4 random.
+const ARP = [
+  ['mode', 'Arp', [['Off', 0], ['Up', 1], ['U&D', 3], ['Down', 2], ['Rnd', 4]]],
+  ['rate', 'Rate', [['1/4', 0], ['1/8', 1], ['1/16', 2], ['1/32', 3]]],
+  ['oct', 'Oct', [['1', 1], ['2', 2], ['3', 3]]],
+];
+const ARP_IDS = { mode: 'arp', rate: 'arpRate', oct: 'arpOct', hold: 'hold', tr: 'tr' };
+const arpDefaults = () => ({ mode: 0, rate: 2, oct: 1, hold: 0, tr: 0 });
 const rest = () => ({ n: 0, o: 0, a: false, s: false, g: false });
 
 /** Sounds, all aimed at leads and melodies except the last two. */
@@ -43,6 +53,7 @@ export function orbitUnit(engine, save) {
   const u = {
     key: 'ob', kind: 'mono', name: 'ORBIT-1', sub: 'SH-101-style monosynth · up to 64 steps', vol: 0.6, mute: false, sel: 0, cur: -1,
     maxLen: MAX, page: 0, follow: true, gate: 0.5, patch: 'Classic lead', p: { ...PATCHES['Classic lead'] },
+    arp: arpDefaults(), keyTr: false,
   };
   banked(u, 'notes', () => ({ notes: Array.from({ length: MAX }, rest), len: 16 }));
   u.filled = (b) => u.banks[b].notes.some((st) => st.g);
@@ -56,8 +67,9 @@ export function orbitUnit(engine, save) {
   const sendStep = (i, b = u.bank) => { const s = u.banks[b].notes[i]; engine.call('set_orbit_step', b, i, s.n, s.o, s.a ? 1 : 0, s.s ? 1 : 0, s.g ? 1 : 0); };
   u.pushBank = (b) => { engine.call('set_length', id, b, u.banks[b].len); for (let i = 0; i < MAX; i++) sendStep(i, b); };
   const sendParam = (k) => engine.param(id, OB[k], u.p[k]);
+  const sendArp = (k) => engine.param(id, OB[ARP_IDS[k]], u.arp[k]);
   const sendAll = () => { Object.keys(OB).forEach((k) => { if (k in u.p) sendParam(k); }); engine.param(id, OB.vol, 0.8); engine.param(id, P.gate, u.gate); };
-  u.push = () => { u.onLevel(); u.onMute(); sendAll(); for (let b = 0; b < BANKS; b++) u.pushBank(b); u.onBank(); };
+  u.push = () => { u.onLevel(); u.onMute(); sendAll(); Object.keys(ARP_IDS).forEach(sendArp); for (let b = 0; b < BANKS; b++) u.pushBank(b); u.onBank(); };
 
   // Audition a note when stopped (a short key press).
   const play = (note, ms = 260) => {
@@ -74,7 +86,8 @@ export function orbitUnit(engine, save) {
       <p class="lab" data-r="sl"></p><div class="kb" data-r="kb"></div><div class="tog" data-r="tog"></div>
       <div class="tog obpg"><span class="lab">Page</span><span data-r="pages"></span><button class="sm" data-r="follow"></button></div>
       <div class="knobs" data-r="sk"></div>
-      <p class="hint">With <b>⌨ Keys</b> on this panel (click it to take them), <kbd>A</kbd>–<kbd>K</kbd> play Orbit-1 live and <kbd>Z</kbd> / <kbd>X</kbd> shift octave (<span data-r="oct">0</span>).</p>
+      <div class="sec obarp" data-r="arp"></div>
+      <p class="hint">With <b>⌨ Keys</b> on this panel (click it to take them), <kbd>A</kbd>–<kbd>K</kbd> play Orbit-1 live and <kbd>Z</kbd> / <kbd>X</kbd> shift octave (<span data-r="oct">0</span>). With the arp on, held keys are arpeggiated in time; with <b>Key transpose</b> on, keys shift the pattern from C instead of playing.</p>
     </div><div>
       <p class="lab">Patch</p><div class="tog" data-r="patches" style="margin:0 0 10px"></div>
       <div class="secs" data-r="secs"></div>
@@ -128,7 +141,19 @@ export function orbitUnit(engine, save) {
       h.appendChild(d);
     });
   };
-  u.render = () => { u.renderSteps(); u.renderEd(); u.renderSynth(); u.drawMute(); u.drawLen(); u.drawBanks(); };
+  u.renderArp = () => {
+    const a = u.arp, tr = (a.tr > 0 ? '+' : '') + a.tr;
+    q('arp').innerHTML = '<h3>Arp &amp; transpose</h3>' + ARP.map(([k, lab, opts]) => `<div class="tog"><span class="lab">${lab}</span>` +
+      opts.map(([t, v]) => `<button class="sm" data-a="${k}" data-v="${v}" aria-pressed="${a[k] === v}">${t}</button>`).join('') + '</div>').join('') +
+      `<div class="tog"><button class="sm" data-a="hold" aria-pressed="${!!a.hold}">Hold</button>` +
+      `<button class="sm" data-a="keytr" aria-pressed="${u.keyTr}">Key transpose</button></div>` +
+      `<div class="tog"><span class="lab">Transpose</span><button class="sm" data-a="trdn" aria-label="Transpose down">−</button>` +
+      `<b class="obtr" aria-live="polite">${tr}</b><button class="sm" data-a="trup" aria-label="Transpose up">+</button>` +
+      `<button class="sm" data-a="tr0" ${a.tr ? '' : 'disabled'} aria-label="No transpose">0</button></div>`;
+  };
+  const setArp = (k, v) => { u.arp[k] = v; sendArp(k); save(); u.renderArp(); };
+  const setTr = (v) => setArp('tr', clamp(Math.round(v), -24, 24));
+  u.render = () => { u.renderSteps(); u.renderEd(); u.renderSynth(); u.renderArp(); u.drawMute(); u.drawLen(); u.drawBanks(); };
   u.show = (n) => {
     const s = n < 0 || u.playBank !== u.bank ? -1 : n % u.len;
     if (s === u.cur) return;
@@ -185,6 +210,17 @@ export function orbitUnit(engine, save) {
     Object.assign(u.p, PATCHES[u.patch]);
     sendAll(); save(); u.renderSynth(); play(60, 500);
   });
+  q('arp').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-a]');
+    if (!b || b.disabled) return;
+    const k = b.dataset.a;
+    if (k === 'hold') setArp('hold', u.arp.hold ? 0 : 1);
+    else if (k === 'trdn') setTr(u.arp.tr - 1);
+    else if (k === 'trup') setTr(u.arp.tr + 1);
+    else if (k === 'tr0') setTr(0);
+    else if (k === 'keytr') { u.keyTr = !u.keyTr; u.releaseKeys(); save(); u.renderArp(); }
+    else { engine.resume(); setArp(k, +b.dataset.v); }
+  });
   q('secs').addEventListener('click', (e) => {
     const b = e.target.closest('[data-sw]');
     if (!b) return;
@@ -201,10 +237,11 @@ export function orbitUnit(engine, save) {
     if (k === 'z' || k === 'x') { oct = clamp(oct + (k === 'x' ? 1 : -1), -2, 2); q('oct').textContent = (oct > 0 ? '+' : '') + oct; return; }
     const i = KEYS.indexOf(k);
     if (i < 0 || held[k] != null) return;
+    e.preventDefault();
+    if (u.keyTr) { setTr(oct * 12 + i); return; } // C (the A key, octave 0) = no transpose
     engine.resume();
     held[k] = 60 + oct * 12 + i;
     engine.call('orbit_key_on', held[k], 0.85);
-    e.preventDefault();
   });
   const up = (k) => { if (held[k] != null) { engine.call('orbit_key_off', held[k]); delete held[k]; } };
   document.addEventListener('keyup', (e) => up(e.key.toLowerCase()));
@@ -224,7 +261,7 @@ export function orbitUnit(engine, save) {
     });
     u.len = clamp(toks.length || 16, 1, MAX);
   };
-  u.state = () => ({ banks: u.banks, bank: u.bank, p: u.p, patch: u.patch, gate: u.gate, vol: u.vol, mute: u.mute });
+  u.state = () => ({ banks: u.banks, bank: u.bank, p: u.p, patch: u.patch, gate: u.gate, vol: u.vol, mute: u.mute, arp: u.arp, keyTr: u.keyTr });
   u.restore = (s) => {
     restoreBanks(u, s, 'notes', (b, notes) => {
       if (Array.isArray(notes)) b.notes = Array.from({ length: MAX }, (_, i) => ({ ...rest(), ...(notes[i] || {}) }));
@@ -233,6 +270,9 @@ export function orbitUnit(engine, save) {
     if (PATCHES[s.patch]) u.patch = s.patch;
     u.gate = typeof s.gate === 'number' ? clamp(s.gate, 0.05, 1) : u.gate;
     u.vol = s.vol ?? u.vol; u.mute = !!s.mute;
+    const a = { ...arpDefaults(), ...(s.arp || {}) };
+    u.arp = { mode: [0, 1, 2, 3, 4].includes(a.mode) ? a.mode : 0, rate: clamp(a.rate | 0, 0, 3), oct: clamp(a.oct | 0, 1, 3), hold: a.hold ? 1 : 0, tr: clamp(a.tr | 0, -24, 24) };
+    u.keyTr = !!s.keyTr;
     u.page = Math.floor(Math.min(u.sel, u.len - 1) / PAGE);
   };
   u.playing = () => false; // replaced by the app

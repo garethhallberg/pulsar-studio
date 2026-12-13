@@ -108,6 +108,15 @@ pub mod param {
     pub const OB_PORTA: u32 = 32;
     pub const OB_PORTA_MODE: u32 = 33;
     pub const OB_VOLUME: u32 = 34;
+    /// 0 off, 1 up, 2 down, 3 up and down, 4 random (as Nova-6's arp).
+    pub const OB_ARP: u32 = 35;
+    /// 0 = 1/4, 1 = 1/8, 2 = 1/16, 3 = 1/32.
+    pub const OB_ARP_RATE: u32 = 36;
+    /// 1..3 octaves.
+    pub const OB_ARP_OCT: u32 = 37;
+    pub const OB_HOLD: u32 = 38;
+    /// Semitones added to the pattern, -24..24.
+    pub const OB_TRANSPOSE: u32 = 39;
     // global
     pub const TEMPO: u32 = 0;
     pub const SWING: u32 = 1;
@@ -340,9 +349,22 @@ impl Engine {
                 self.nv.synth.set_params(p);
             }
             unit::OB => {
-                if id == param::GATE {
-                    self.ob.gate = clamp(v, 0.05, 1.0);
-                    return;
+                match id {
+                    param::GATE => return self.ob.gate = clamp(v, 0.05, 1.0),
+                    param::OB_ARP => {
+                        return self.ob.set_arp(match v as i32 {
+                            1 => ArpMode::Up,
+                            2 => ArpMode::Down,
+                            3 => ArpMode::UpDown,
+                            4 => ArpMode::Random,
+                            _ => ArpMode::Off,
+                        })
+                    }
+                    param::OB_ARP_RATE => return self.ob.arp_rate = (v.max(0.0) as u8).min(3),
+                    param::OB_ARP_OCT => return self.ob.arp_oct = (v.max(1.0) as u8).min(3),
+                    param::OB_HOLD => return self.ob.set_hold(v >= 0.5),
+                    param::OB_TRANSPOSE => return self.ob.transpose = { let t = clamp(v, -24.0, 24.0); (if t < 0.0 { t - 0.5 } else { t + 0.5 }) as i8 },
+                    _ => {}
                 }
                 let mut p = self.ob.voice.params();
                 let on = v >= 0.5;
@@ -630,6 +652,7 @@ impl Engine {
     /// Render stereo audio.
     pub fn process(&mut self, left: &mut [f32], right: &mut [f32]) {
         let step_samples = self.clock.step_samples();
+        self.ob.set_clock(step_samples, self.clock.is_playing());
         self.sync_echo(false);
         for (l, r) in left.iter_mut().zip(right.iter_mut()) {
             if self.timed.waiting() > 0 {
