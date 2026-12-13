@@ -1,4 +1,10 @@
-// The UI's handle on the Rust engine in the AudioWorklet.
+// The UI's handle on the Rust engine.
+//
+// Two backends with one interface:
+// - in a browser, the engine is WebAssembly in an AudioWorklet;
+// - in the Mac app (Tauri), it runs natively on Core Audio, reached through
+//   the `engine_calls` command and `pulsar://status` events.
+// Both take the same call names and report the same step and meter messages.
 //
 // Mirrors the engine's ids (crates/pulsar-engine/src/lib.rs). Calls made
 // before the engine is ready are queued and sent once it is, so units can
@@ -20,8 +26,13 @@ export const NV = {
   env: 21, vcfLfo: 22, kbd: 23, vca: 24, level: 25, A: 26, D: 27, S: 28, R: 29, chorus: 30,
 };
 
+const TAURI = typeof window !== 'undefined' && window.__TAURI__ && window.__TAURI__.core ? window.__TAURI__ : null;
+
 export class Engine {
   constructor() {
+    this.native = !!TAURI;
+    this.lat = 0;
+    this.sending = Promise.resolve();
     this.ctx = null;
     this.node = null;
     this.ready = false;
@@ -32,8 +43,45 @@ export class Engine {
     this.onStatus = () => {};
   }
 
-  /** Load the wasm and worklet. Needs no user gesture; audio starts on resume(). */
+  /** Start the engine: native in the Mac app, otherwise the wasm worklet. */
   async boot() {
+    return this.native ? this.bootNative() : this.bootWorklet();
+  }
+
+  async bootNative() {
+    let info;
+    try {
+      info = await TAURI.core.invoke('engine_info');
+    } catch (e) {
+      this.onStatus(false, 'Audio output failed: ' + e);
+      return;
+    }
+    await TAURI.event.listen('pulsar://status', (ev) => this.status(ev.payload, performance.now() / 1000));
+    this.lat = (info.bufferFrames || 512) / info.sampleRate;
+    this.ready = true;
+    if (this.queue.length) this.send(this.queue.splice(0));
+    const buf = info.bufferFrames ? ` · ${info.bufferFrames}-frame buffer` : '';
+    this.onStatus(true, `Native engine on ${info.device} · ${info.sampleRate} Hz${buf}`);
+  }
+
+  /** A status message from either backend. `now` is when it arrived (native). */
+  status(m, now) {
+    if (m.t === 'step') this.onStep(this.native ? { ...m, at: now } : m);
+    else if (m.t === 'meters') this.onMeters(m.m);
+  }
+
+  /** Send a batch of calls, in order. */
+  send(batch) {
+    if (!this.native) { this.node.port.postMessage(batch); return; }
+    const b = batch.map((m) => [m.f, m.a.map(Number)]);
+    // Chain the invokes so batches can't overtake each other.
+    this.sending = this.sending.then(() => TAURI.core.invoke('engine_calls', { batch: b }))
+      .then((bad) => { if (bad) console.warn(`Engine rejected ${bad} call(s)`); })
+      .catch((e) => console.error('Engine call failed:', e));
+  }
+
+  /** Load the wasm and worklet. Needs no user gesture; audio starts on resume(). */
+  async bootWorklet() {
     let bytes;
     try {
       const r = await fetch('engine.wasm');
@@ -63,16 +111,14 @@ export class Engine {
         const m = ev.data;
         if (m.t === 'ready') {
           this.ready = true;
-          if (this.queue.length) this.node.port.postMessage(this.queue.splice(0));
+          if (this.queue.length) this.send(this.queue.splice(0));
           this.onStatus(true, 'Rust engine running on the audio thread');
           resolve();
         } else if (m.t === 'error') {
           this.onStatus(false, 'Engine error: ' + m.msg);
           resolve();
-        } else if (m.t === 'step') {
-          this.onStep(m);
-        } else if (m.t === 'meters') {
-          this.onMeters(m.m);
+        } else {
+          this.status(m);
         }
       };
     });
@@ -82,7 +128,7 @@ export class Engine {
   call(f, ...a) {
     const m = { f, a };
     if (!this.ready) { this.queue.push(m); return; }
-    if (!this.out.length) queueMicrotask(() => this.node.port.postMessage(this.out.splice(0)));
+    if (!this.out.length) queueMicrotask(() => this.send(this.out.splice(0)));
     this.out.push(m);
   }
 
@@ -94,8 +140,15 @@ export class Engine {
     if (this.ctx && this.ctx.state !== 'running') await this.ctx.resume();
   }
 
-  /** Seconds of output latency, if the browser reports it. */
+  /** The clock step times are measured on, in seconds. */
+  now() {
+    if (this.native) return performance.now() / 1000;
+    return this.ctx ? this.ctx.currentTime : 0;
+  }
+
+  /** Seconds from a step being reported to it being heard. */
   latency() {
+    if (this.native) return this.lat;
     return this.ctx ? (this.ctx.outputLatency || 0) + (this.ctx.baseLatency || 0) : 0;
   }
 }

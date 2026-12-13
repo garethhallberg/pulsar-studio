@@ -1,0 +1,137 @@
+//! Engine calls by name, as the UI sends them.
+//!
+//! The UI speaks the same call names in the browser (to the AudioWorklet) and
+//! in the Mac app (to this crate), so `engine.js` needs no second vocabulary.
+//! Each call is parsed on the UI side into a small `Copy` value and applied on
+//! the audio thread, which never allocates.
+
+use pulsar_engine::Engine;
+use pulsar_seq::NoteStep;
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Call {
+    SetParam { unit: u32, id: u32, value: f32 },
+    SetDrumVoice { unit: u32, voice: usize, level: f32, tune: f32, decay: f32 },
+    SetDrumStep { unit: u32, bank: usize, row: usize, step: usize, on: bool },
+    SetLength { unit: u32, bank: usize, len: usize },
+    SelectBank { unit: u32, bank: usize },
+    SetMode(u32),
+    SetSection { i: usize, bars: u32, tempo: f32, banks: [u8; 4], fills: [u8; 4], mutes: u32, fx: u32 },
+    SetSongLength(usize),
+    SetSongEntry { i: usize, section: usize },
+    TriggerSection(usize),
+    DrumTrigger { unit: u32, voice: usize, accent: bool },
+    SetBassStep { bank: usize, i: usize, step: NoteStep },
+    BassAudition(NoteStep),
+    SetChordStep { bank: usize, i: usize, kind: u32, count: u32, notes: [u8; 6] },
+    ChordNoteOn { note: i32, velocity: f32 },
+    ChordNoteOff(i32),
+    Start,
+    Stop,
+}
+
+fn step(note: f64, octave: f64, accent: f64, slide: f64, gate: f64) -> NoteStep {
+    NoteStep {
+        note: (note.max(0.0) as u32).min(12) as u8,
+        octave: (octave as i32).clamp(-1, 1) as i8,
+        accent: accent != 0.0,
+        slide: slide != 0.0,
+        gate: gate != 0.0,
+    }
+}
+
+/// A bank or fill from the UI: 0..7, anything else is "none" (255).
+fn bank_byte(x: f64) -> u8 {
+    if (0.0..255.0).contains(&x) { x as u8 } else { 255 }
+}
+
+impl Call {
+    /// Parse a call from its export name and numeric arguments. Unknown names
+    /// and short argument lists give `None`.
+    pub fn parse(name: &str, a: &[f64]) -> Option<Call> {
+        let n = |i: usize| a.get(i).copied();
+        let u = |i: usize| n(i).map(|x| x.max(0.0) as u32);
+        let us = |i: usize| n(i).map(|x| x.max(0.0) as usize);
+        let f = |i: usize| n(i).map(|x| x as f32);
+        let b = |i: usize| n(i).map(|x| x != 0.0);
+        Some(match name {
+            "set_param" => Call::SetParam { unit: u(0)?, id: u(1)?, value: f(2)? },
+            "set_drum_voice" => Call::SetDrumVoice { unit: u(0)?, voice: us(1)?, level: f(2)?, tune: f(3)?, decay: f(4)? },
+            "set_drum_step" => Call::SetDrumStep { unit: u(0)?, bank: us(1)?, row: us(2)?, step: us(3)?, on: b(4)? },
+            "set_length" => Call::SetLength { unit: u(0)?, bank: us(1)?, len: us(2)? },
+            "select_bank" => Call::SelectBank { unit: u(0)?, bank: us(1)? },
+            "set_mode" => Call::SetMode(u(0)?),
+            "set_section" => {
+                if a.len() < 13 {
+                    return None;
+                }
+                Call::SetSection {
+                    i: us(0)?,
+                    bars: u(1)?,
+                    tempo: f(2)?,
+                    banks: [3, 4, 5, 6].map(|k| bank_byte(a[k])),
+                    fills: [7, 8, 9, 10].map(|k| bank_byte(a[k])),
+                    mutes: u(11)?,
+                    fx: u(12)?,
+                }
+            }
+            "set_song_length" => Call::SetSongLength(us(0)?),
+            "set_song_entry" => Call::SetSongEntry { i: us(0)?, section: us(1)? },
+            "trigger_section" => Call::TriggerSection(us(0)?),
+            "drum_trigger" => Call::DrumTrigger { unit: u(0)?, voice: us(1)?, accent: b(2)? },
+            "set_bass_step" => {
+                if a.len() < 7 {
+                    return None;
+                }
+                Call::SetBassStep { bank: us(0)?, i: us(1)?, step: step(a[2], a[3], a[4], a[5], a[6]) }
+            }
+            "bass_audition" => {
+                if a.len() < 3 {
+                    return None;
+                }
+                Call::BassAudition(step(a[0], a[1], a[2], 0.0, 1.0))
+            }
+            "set_chord_step" => {
+                if a.len() < 10 {
+                    return None;
+                }
+                Call::SetChordStep {
+                    bank: us(0)?,
+                    i: us(1)?,
+                    kind: u(2)?,
+                    count: u(3)?,
+                    notes: [4, 5, 6, 7, 8, 9].map(|k| a[k].clamp(0.0, 127.0) as u8),
+                }
+            }
+            "chord_note_on" => Call::ChordNoteOn { note: n(0)? as i32, velocity: f(1)? },
+            "chord_note_off" => Call::ChordNoteOff(n(0)? as i32),
+            "start" => Call::Start,
+            "stop" => Call::Stop,
+            _ => return None,
+        })
+    }
+
+    /// Apply to the engine. Runs on the audio thread: no allocation.
+    pub fn apply(self, e: &mut Engine) {
+        match self {
+            Call::SetParam { unit, id, value } => e.set_param(unit, id, value),
+            Call::SetDrumVoice { unit, voice, level, tune, decay } => e.set_drum_voice(unit, voice, level, tune, decay),
+            Call::SetDrumStep { unit, bank, row, step, on } => e.set_drum_step(unit, bank, row, step, on),
+            Call::SetLength { unit, bank, len } => e.set_length(unit, bank, len),
+            Call::SelectBank { unit, bank } => e.select_bank(unit, bank),
+            Call::SetMode(m) => e.set_mode(m),
+            Call::SetSection { i, bars, tempo, banks, fills, mutes, fx } => e.set_section(i, bars, tempo, banks, fills, mutes, fx),
+            Call::SetSongLength(n) => e.set_song_length(n),
+            Call::SetSongEntry { i, section } => e.set_song_entry(i, section),
+            Call::TriggerSection(s) => e.trigger_section(s),
+            Call::DrumTrigger { unit, voice, accent } => e.drum_trigger(unit, voice, accent),
+            Call::SetBassStep { bank, i, step } => e.set_bass_step(bank, i, step),
+            Call::BassAudition(step) => e.bass_audition(step),
+            Call::SetChordStep { bank, i, kind, count, notes } => e.set_chord_step(bank, i, Engine::chord_step_from(kind, notes, count)),
+            Call::ChordNoteOn { note, velocity } => e.chord_note_on(note, velocity),
+            Call::ChordNoteOff(note) => e.chord_note_off(note),
+            Call::Start => e.start(),
+            Call::Stop => e.stop(),
+        }
+    }
+}

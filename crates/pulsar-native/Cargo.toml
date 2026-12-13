@@ -1,0 +1,12 @@
+[package]
+name = "pulsar-native"
+version = "0.1.0"
+edition = "2021"
+description = "Runs the Pulsar engine on the system's audio output (Core Audio on the Mac)"
+license = "MIT"
+
+[dependencies]
+pulsar-engine = { path = "../pulsar-engine" }
+cpal = "0.18"
+rtrb = "0.4"
+pulsar-seq = { path = "../pulsar-seq" }

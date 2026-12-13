@@ -1,8 +1,10 @@
 # Pulsar
 
 A studio of Roland-inspired hardware clones for the Mac, synthesised in Rust.
-The engine compiles to WebAssembly and runs in the browser's AudioWorklet
-today; the same crates are meant to drive a native Mac app later.
+The main home is a **Mac app** (Tauri): the studio UI in a native window, the
+engine running natively on Core Audio. The same engine also compiles to
+WebAssembly and runs in a browser's AudioWorklet, which is how the shared
+artifact works.
 
 Live rack: [Pulsar Studio Rack](https://claude.ai/artifact/T1AA48MdSvFNx8sQFXT4tM) ·
 engine spike: [Pulsar Engine Test](https://claude.ai/artifact/Gvnp6Ptjj81LV8wM5UmxfV)
@@ -73,6 +75,13 @@ crates/
                   sections and song/live modes (song.rs), and the flat
                   parameter/step API the UI drives
   pulsar-wasm/    extern "C" exports over the engine for the AudioWorklet
+  pulsar-native/  the engine on the system audio output (cpal → Core Audio):
+                  call queue in, step/meter reports out; `Renderer` is the
+                  device-free part, used by the tests and examples
+app/
+  src-tauri/      the Mac app: Tauri shell showing web/studio, with
+                  `engine_calls` / `engine_info` commands and
+                  `pulsar://status` events; own Cargo workspace
 tools/
   render/         offline renderer to WAV, plus the engine integration tests
   bundle.py       copies web/ into dist/ for publishing
@@ -85,11 +94,33 @@ web/
   engine-test/    the original spike page (frozen, with its own wasm)
 ```
 
+## The Mac app
+
+Once:
+
+```sh
+xcode-select --install                        # Apple's command-line tools, if not already there
+cargo install tauri-cli --version "^2" --locked
+```
+
+Run it while developing, or build the `.app` and a `.dmg`:
+
+```sh
+cd app/src-tauri
+cargo tauri dev        # opens Pulsar Studio, serving web/studio straight from the repo
+cargo tauri build      # → target/release/bundle/macos/Pulsar Studio.app and bundle/dmg/
+```
+
+In the app, `engine.js` finds `window.__TAURI__` and sends its calls to the
+native engine instead of starting an AudioWorklet; the status line shows the
+output device, sample rate and buffer size. No wasm build is needed for the
+app. The app asks Core Audio for 256-frame buffers (about 5 ms at 48 kHz).
+
 ## Build
 
 ```sh
 rustup target add wasm32-unknown-unknown   # once
-cargo test --release                       # 38 tests: clock, patterns, every drum voice, bass, chords, mixer, pedals, banks, songs, live mode
+cargo test --release                       # 41 tests: clock, patterns, drum voices, bass, chords, mixer, pedals, banks, songs, native calls
 ./build-wasm.sh                            # → web/studio/engine.wasm (~82 KB, no imports)
 python3 tools/serve.py                     # → http://localhost:8000/studio/ (no browser caching)
 ```

@@ -68,7 +68,7 @@ function masterKnobs() {
 const pending = [];
 engine.onStep = (m) => pending.push({ ...m, at: m.at + engine.latency() });
 function frame() {
-  const now = engine.ctx ? engine.ctx.currentTime : 0;
+  const now = engine.now();
   while (pending.length && pending[0].at <= now) {
     const m = pending.shift(), n = m.n;
     units.forEach((u, i) => { const b = (m.pb >>> (8 * i)) & 255; u.setPlayBank(n < 0 || b === 255 ? null : b); });
