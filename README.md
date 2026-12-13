@@ -75,10 +75,12 @@ crates/
   pulsar-wasm/    extern "C" exports over the engine for the AudioWorklet
 tools/
   render/         offline renderer to WAV, plus the engine integration tests
-  bundle.py       copies web/ into dist/ for serving or publishing
+  bundle.py       copies web/ into dist/ for publishing
+  serve.py        local dev server for web/ with caching turned off
 web/
   studio/         the rack: index.html, studio.css, app.js, engine.js (worklet
-                  client), ui.js (knobs, faders, unit shell), songs.js,
+                  client), ui.js (knobs, faders, unit shell, banks), mixer.js,
+                  song.js (Song view), songs.js (grooves),
                   units/{drums,bass,nova}.js, worklet.js, engine.wasm
   engine-test/    the original spike page (frozen, with its own wasm)
 ```
@@ -87,11 +89,16 @@ web/
 
 ```sh
 rustup target add wasm32-unknown-unknown   # once
-cargo test --release                       # 36 tests: clock, patterns, every drum voice, bass, chords, mixer, pedals, banks, songs, live mode
+cargo test --release                       # 38 tests: clock, patterns, every drum voice, bass, chords, mixer, pedals, banks, songs, live mode
 ./build-wasm.sh                            # → web/studio/engine.wasm (~82 KB, no imports)
-python3 tools/bundle.py                    # → dist/
-cd dist/studio && python3 -m http.server   # an AudioWorklet needs http, not file://
+python3 tools/serve.py                     # → http://localhost:8000/studio/ (no browser caching)
 ```
+
+An AudioWorklet needs http, not `file://`. `tools/serve.py` serves `web/` with
+caching turned off: the page is several ES modules, and a cached old module
+mixed with a new one stops the whole page loading. With a plain static server,
+use Cmd+Shift+R after changes. `python3 tools/bundle.py` copies `web/` into
+`dist/` for publishing.
 
 Listen offline (renders the "Acid house" groove, stereo):
 
