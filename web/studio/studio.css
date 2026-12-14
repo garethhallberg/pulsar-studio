@@ -309,6 +309,7 @@ dialog.export .takenote{margin:0;padding:8px 10px;border-radius:5px;background:#
 .patchbar strong{font-size:23px;margin-right:auto}
 .patchbar span,.patchhelp{color:#c2bcad}
 .patchbar .sm{min-height:36px}
+.patchbar [aria-pressed=mixed]::after{content:" · 1/2";color:#ffcf82}
 .patchbar .cut[aria-pressed=true]{background:#ff829a}
 .lesson{margin:9px 0;color:#ffcf82}
 .case{position:relative;padding:8px 8px 38px;border-radius:8px;background:linear-gradient(#484643,#1d1c1c);box-shadow:inset 0 2px #ffffff36,0 10px 20px #0009}
@@ -370,3 +371,10 @@ dialog.export .takenote{margin:0;padding:8px 10px;border-radius:5px;background:#
 .scope .sm{min-height:30px;font-size:14px}
 .case .conductor .ports,.case .scope .ports{margin-top:5px}
 @media(max-width:700px){.channels,.case .conductor .ports{grid-template-columns:repeat(4,1fr)}}
+
+.case>.generation section{background:linear-gradient(110deg,#344c49,#233734 75%);flex-basis:150px}
+.case>.generation section:has(select){flex-basis:265px}
+.generation .controls>output{font:600 18px/34px ui-monospace,monospace;font-variant-numeric:tabular-nums;color:#93f7cf;min-width:5ch;background:#101e1c;padding:0 8px;border-radius:3px;box-shadow:inset 0 1px 4px #0008}
+.generation .controls>output.slew-volts{width:11ch;white-space:nowrap;font-size:15px}
+.generation select{padding:0 5px}
+.generation .scale-notes{flex-basis:100%;font:600 14px/1.4 ui-monospace,monospace;white-space:pre-wrap;color:#c5e9dd}

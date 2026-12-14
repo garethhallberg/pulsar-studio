@@ -40,7 +40,7 @@ pub struct Channel {
 }
 
 // A pure function of cycle and seed, so skipped cycles never change a later roll.
-fn roll(cycle: u64, seed: u32) -> f32 {
+pub(crate) fn roll(cycle: u64, seed: u32) -> f32 {
     let mut x = (cycle as u32).wrapping_add(seed.wrapping_mul(0x9e3779b9));
     x = (x ^ (x >> 16)).wrapping_mul(0x7feb352d);
     x = (x ^ (x >> 15)).wrapping_mul(0x846ca68b);

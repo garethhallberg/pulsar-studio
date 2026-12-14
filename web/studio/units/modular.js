@@ -3,8 +3,25 @@ import { instruments, readConductor, pushConductor } from './conductor.js';
 import { UNIT, MOD, P } from '../engine.js';
 import { knob, num, pct, BANK_NAMES, NN } from '../ui.js';
 
-const defaults = [.22, .04,.14,.55,.04, .02,.1,.08,.06, .5,.502,.32,.35, 7/31,3/32,0, 1,1];
-const blank = Array(19).fill(0);
+const defaults = [.22, .04,.14,.55,.04, .02,.1,.08,.06, .5,.502,.32,.35, 7/31,3/32,0, 1,1, .2,.35,.15];
+const blank = Array(23).fill(0);
+const inputId = i => i < 19 ? MOD.input+i : MOD.genInput+i-19;
+// Keep the saved order and semitone offsets in sync with modular.rs SCALES.
+const scales = [
+  ['Minor', [0,2,3,5,7,8,10]],
+  ['Major', [0,2,4,5,7,9,11]],
+  ['Minor pentatonic', [0,3,5,7,10]],
+  ['Major pentatonic', [0,2,4,7,9]],
+  ['Dorian', [0,2,3,5,7,9,10]],
+  ['Phrygian', [0,1,3,5,7,8,10]],
+  ['Lydian', [0,2,4,6,7,9,11]],
+  ['Mixolydian', [0,2,4,5,7,9,10]],
+  ['Locrian', [0,1,3,5,6,8,10]],
+  ['Chromatic', [0,1,2,3,4,5,6,7,8,9,10,11]],
+];
+const glideTime = v => Math.round(v*v*1000)+' ms/V';
+// Keep the gate and voice identical so the three pitch paths are easy to compare.
+const generated = pitch => [17,0,pitch,0,0,0,0,0,9,7,0,0,15,0,0,0,0,pitch,0,45,17,pitch>=47?46:0,pitch===48?47:0];
 const lessons = [
   ['Blank', blank, 'Press Start. Connect VCO A Saw to Output In. Try Square in its place.'],
   ['Drone', [...blank.slice(0,12),9], 'Turn Tune on VCO A. The oscillator runs continuously. A gate tells the amplifier when to let it through.'],
@@ -18,6 +35,9 @@ const lessons = [
   ['Bass double', [26,26,25,25,9,12,13,8,14,7,0,0,15], 'Program a line on Squelch-03 in Rack first. The case plays the same notes on its own voice. Move Tune on VCO B by an octave or a fifth to harmonise.'],
   ['Kick pulse', [31,0,0,0,0,0,0,0,0,0,9,7,0,0,0,0,0,7,16], 'Program a kick on Pulsar-16 in Rack first. Each kick fires Envelope A, which opens VCA B on a VCO A drone. It plays through Output 2, on the Modular 2 strip. Raise Attack to swell after each hit.'],
   ['Track', [2,37,1,25,0,0,9,18,14,7,11,8,15,17,44,0,0,8,16], 'Tutorial 19. Output 1: the sequencer plucks on Conductor-8 output 1, filter swept by output 2. Output 2: a drone on the Squelch-03 note, swelling after each Vector-9 kick. Each new section resets the tune.'],
+  ['Steps', generated(46), 'Tutorial 20. Each pulse from Conductor-8 output 1 catches a new noise voltage. Watch the staircase and try a smaller Noise range.'],
+  ['Tuned', generated(47), 'Tutorials 21–22. The Quantiser chooses the nearest note. Try Minor pentatonic, then change the root. Stop and Start to repeat the same draws.'],
+  ['Glide', generated(48), 'Tutorial 23. Drag Rise up to 1000 ms/V and Fall down to 0. Listen for slides up and jumps down, then swap them.'],
 ];
 for (const [,wires] of lessons) while (wires.length<blank.length) wires.push(0);
 const colours = ['#ffbd54','#79e3cd','#ff829a','#8cbcff','#deb0fc'];
@@ -35,20 +55,38 @@ export function modularUnit(engine, save) {
   const u = {
     key:'mod', name:'Modular', el, vol:.6, mute:false, bank:0,
     onLevel:()=>send(P.level,u.vol), onMute:()=>send(P.mute,+u.mute),
-    drawMute:()=>el.querySelector('.cut')?.setAttribute('aria-pressed',u.mute),
+    drawMute:drawGroup,
     setPlayBank:b=>{ playBank=b; },
-    drawSolo:on=>{solo=on;el.querySelector('.solo')?.setAttribute('aria-pressed',on);},
+    drawSolo:drawGroup,
     push, render, show, restore, monitor,
-    state:()=>({vol:u.vol,mute:u.mute,vol2:second.vol,mute2:second.mute,bank:u.bank,inputs,knobs,notes,conductor}),
+    state:()=>({vol:u.vol,mute:u.mute,vol2:second.vol,mute2:second.mute,bank:u.bank,inputs,knobs,notes,conductor,root,scale}),
   };
   // Output 2 has its own mixer strip, Modular 2. Section mutes cover both.
   const second = u.second = {
     key:'mod2', name:'Modular 2', el, vol:.6, mute:false,
     onLevel:()=>engine.param(UNIT.mod2,P.level,second.vol),
     onMute:()=>engine.param(UNIT.mod2,P.mute,+second.mute),
-    drawMute:()=>{}, setPlayBank:()=>{}, show:()=>{},
+    drawMute:drawGroup, drawSolo:drawGroup, setPlayBank:()=>{}, show:()=>{},
   };
-  let conductor=readConductor(), trace, solo=false, lastSeq=-1, lastRhythm=-1;
+  const strips = [u, second];
+  function drawGroup() {
+    const show = (selector, a, b) => el.querySelector(selector)?.setAttribute('aria-pressed', a === b ? a : 'mixed');
+    show('.cut', u.mute, second.mute);
+    show('.solo', u.isSolo?.() ?? false, second.isSolo?.() ?? false);
+  }
+  // Apply a mixed setting to both outputs before clearing it on the next click.
+  function toggleGroup(kind) {
+    const active = s => kind === 'solo' ? s.isSolo() : s.mute;
+    const target = !strips.every(active);
+    for (const strip of strips) {
+      if (active(strip) === target) continue;
+      if (kind === 'solo') strip.toggleSolo();
+      else strip.toggleMute();
+    }
+    save();
+  }
+  let root=0, scale=0, heldDisplay, noteDisplay, slewDisplay;
+  let conductor=readConductor(), trace, lastSeq=-1, lastRhythm=-1;
   let inputs=blank.slice(), knobs=defaults.slice(), notes=Array(64).fill(0);
   notes.splice(0,8, 1,13,8,11,1,16,8,13);
   let selected=0, playBank=null, step=-1, panel, hint, ring, leads, jacks, guide=0;
@@ -59,6 +97,8 @@ export function modularUnit(engine, save) {
     second.mute=s.mute2===true;
     u.bank=Math.floor(num(s.bank,0,0,7));
     conductor=readConductor(s.conductor);
+    root=Math.round(num(s.root,0,0,11));
+    scale=Math.round(num(s.scale,0,0,scales.length-1));
     inputs=blank.map((_,i)=>Number.isInteger(s.inputs?.[i]) && s.inputs[i]>=0 && s.inputs[i]<=MOD.outs ? s.inputs[i] : 0);
     knobs=defaults.map((v,i)=>num(s.knobs?.[i],v,0,1));
     notes=Array.from({length:64},(_,i)=>Math.floor(num(s.notes?.[i],0,0,25)));
@@ -67,9 +107,11 @@ export function modularUnit(engine, save) {
   function push() {
     u.onLevel(); u.onMute(); second.onLevel(); second.onMute();
     pushConductor(conductor,send);
+    send(MOD.root,root);
+    send(MOD.scale,scale);
     knobs.forEach((v,i)=>send(MOD.knob+i,v));
     notes.forEach((v,i)=>send(MOD.step+i,v));
-    inputs.forEach((v,i)=>send(MOD.input+i,v));
+    inputs.forEach((v,i)=>send(inputId(i),v));
     engine.call('select_bank',UNIT.mod,u.bank);
   }
   function rhythm() {
@@ -98,6 +140,13 @@ export function modularUnit(engine, save) {
       lastSeq=report[MOD.outs]; lastRhythm=report[MOD.outs+1]; lights();
     }
     trace(report,inputs[17]);
+    const midi=48+Math.round(report[46]*12);
+    const live=lastSeq>=0 || lastRhythm>=0 || report[44]!==0;
+    heldDisplay.textContent=live ? signed(+report[45].toFixed(2))+' V' : '—';
+    noteDisplay.textContent=live && inputs[21] ? NN[(midi%12+12)%12]+(Math.floor(midi/12)-1) : '—';
+    const target=report[inputs[22]-1], out=report[47];
+    const direction=target>out ? '↑' : target<out ? '↓' : '=';
+    slewDisplay.textContent=!inputs[22] ? 'Patch In' : live ? direction+' '+out.toFixed(2)+' V' : '—';
     for (let i=1;i<=MOD.outs;i++) {
       jacks[i].style.setProperty('--signal',Math.min(1,Math.abs(report[i-1])/5));
     }
@@ -123,7 +172,7 @@ export function modularUnit(engine, save) {
   }
   function patch(i) {
     inputs[i]=selected;
-    send(MOD.input+i,selected);
+    send(inputId(i),selected);
     selected=0; draw(); save();
   }
   const resize=new ResizeObserver(draw);
@@ -140,14 +189,14 @@ export function modularUnit(engine, save) {
     el.querySelectorAll('[data-patch]').forEach(b=>b.onclick=()=>{
       guide=+b.dataset.patch;
       inputs=lessons[guide][1].slice();
-      inputs.forEach((v,i)=>send(MOD.input+i,v));
+      inputs.forEach((v,i)=>send(inputId(i),v));
       el.querySelector('.lesson').textContent=lessons[guide]?.[2] ?? 'Custom patch. Hover over a connected input to trace its cable.';
       selected=0; draw(); save();
     });
     el.querySelector('.dim').onclick=()=>leads.classList.toggle('faint');
-    el.querySelector('.cut').onclick=()=>{u.mute=!u.mute;u.onMute();u.drawMute();save();};
-    el.querySelector('.solo').onclick=()=>u.toggleSolo();
-    u.drawSolo(solo); u.drawMute();
+    el.querySelector('.cut').onclick=()=>toggleGroup('mute');
+    el.querySelector('.solo').onclick=()=>toggleGroup('solo');
+    drawGroup();
     const row=()=>panel.appendChild(document.createElement('div'));
     let rail=row();
     function module(name, weight, controls, ports) {
@@ -204,6 +253,38 @@ export function modularUnit(engine, save) {
       return c;
     }
     trace=instruments(conductor,send,save,module,colour);
+    rail=row();
+    rail.className='generation';
+    module('Noise',2,[[18,'Range',v=>'±'+(5*v).toFixed(2)+' V']],[[45,'White']]);
+    const hold=module('Sample & Hold',2,[],[['i19','Signal'],['i20','Clock'],[46,'Out']]);
+    heldDisplay=hold.appendChild(document.createElement('output'));
+    heldDisplay.textContent='—';
+    const quant=module('Quantiser',4,[],[['i21','Pitch'],[47,'Out']]);
+    const available=document.createElement('span');
+    available.className='scale-notes';
+    available.setAttribute('aria-live','polite');
+    function showNotes() {
+      available.textContent='Notes  '+scales[scale][1].map(interval=>NN[(root+interval)%12]).join(' ');
+    }
+    function selector(label,options,index,change) {
+      const select=quant.appendChild(document.createElement('select'));
+      select.ariaLabel=label;
+      options.forEach(name=>select.appendChild(document.createElement('option')).textContent=name);
+      select.selectedIndex=index;
+      select.onchange=()=>{change(select.selectedIndex);showNotes();save();};
+    }
+    selector('Root',NN.slice(0,12),root,i=>{root=i;send(MOD.root,i);});
+    selector('Scale',scales.map(([name])=>name),scale,i=>{scale=i;send(MOD.scale,i);});
+    noteDisplay=quant.appendChild(document.createElement('output'));
+    noteDisplay.textContent='—';
+    quant.append(available);
+    showNotes();
+    const limiter=module('Slew Limiter',2,[[19,'Rise',glideTime],[20,'Fall',glideTime]],[['i22','In'],[48,'Out']]);
+    slewDisplay=limiter.appendChild(document.createElement('output'));
+    slewDisplay.className='slew-volts';
+    slewDisplay.ariaLabel='Slew Limiter output';
+    slewDisplay.title='Output voltage · ↑ rising · ↓ falling · = at target';
+    slewDisplay.textContent=inputs[22] ? '—' : 'Patch In';
     rail=row();
     const seq=module('Sequence',4,[],[['i13','Clock'],['i14','Reset'],[1,'Pitch'],[2,'Gate']]);
     seq.innerHTML=`<div class="banks">${[...BANK_NAMES].map((b,i)=>`<button aria-pressed="${u.bank===i}">${b}</button>`).join('')}</div><div class="steps"></div><span class="running"></span>`;

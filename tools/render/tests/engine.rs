@@ -940,7 +940,7 @@ fn conductor_scope_and_audio_are_block_independent() {
             let n = chunk.len();
             e.process(chunk, &mut right[..n]);
         }
-        let scope = &modular_report(&mut e)[26..];
+        let scope = &modular_report(&mut e)[OUTS + 2..];
         assert!(scope.iter().all(|x| (0.0..=2.0).contains(x)));
         assert!(scope.iter().any(|v| *v > 1.99));
         assert!(rms(&audio) > 0.01);
@@ -1003,4 +1003,88 @@ fn modular_second_output_has_its_own_strip() {
     e.start();
     let (l, _) = render(&mut e, 0.5, SR);
     assert!(rms(&l[12000..]) < 0.001);
+}
+
+#[test]
+fn studio_in_drops_hits_while_the_case_sits_out_but_keeps_the_return_downbeat() {
+    let mut e = engine();
+    e.set_param(unit::GLOBAL, param::TEMPO, 120.);
+    load_drums(&mut e, unit::V9, &[("BD", "....x..........."), ("AC", "....x...........")]);
+    load_drums(&mut e, unit::P16, &[("SD", "x...............")]);
+    e.set_section(0, 1, 0., [255, 0, 255, 255, 255, 255], [255; 6], 0, 3);
+    e.set_section(1, 1, 0., [0, 255, 255, 255, 255, 0], [255; 6], 0, 3);
+    e.set_song_entry(0, 0);
+    e.set_song_entry(1, 1);
+    e.set_song_length(2);
+    e.set_mode(1);
+    e.start();
+    for _ in 0..2 {
+        advance_samples(&mut e, 2 * SR as usize + 10);
+        let r = modular_report(&mut e);
+        assert_eq!((r[36], r[41]), (0., 0.), "no delayed Vector-9 kick or accent");
+        assert_eq!((r[31], r[42], r[43]), (5., 5., 5.), "new snare, bar and section");
+        advance_samples(&mut e, 2 * SR as usize - 10);
+    }
+}
+
+#[test]
+fn clocked_noise_holds_the_actual_sample_and_replays_at_both_export_rates() {
+    let melody = |sr: usize, seed: f32| {
+        let mut e = new_engine();
+        e.prepare(sr as f32);
+        e.set_param(unit::GLOBAL, param::TEMPO, 120.);
+        // Conductor ×2 clocks Noise → S&H → Quantiser → Slew → VCO A.
+        for (id, v) in [(170, 9.), (251, seed), (68, 0.2), (252, 45.), (253, 17.),
+                        (254, 46.), (255, 47.), (69, 0.2), (70, 0.2), (82, 48.), (92, 9.)] {
+            e.set_param(unit::MOD, id, v);
+        }
+        e.start();
+        let mut melody = Vec::new();
+        for _ in 0..8 {
+            advance_samples(&mut e, 1);
+            let noise = modular_report(&mut e)[44];
+            assert!(noise.abs() <= 1.);
+            advance_samples(&mut e, 1);
+            assert_eq!(modular_report(&mut e)[45], noise);
+            advance_samples(&mut e, sr / 4 - 2);
+            let report = modular_report(&mut e);
+            assert_eq!(report[45], noise);
+            assert_eq!(report[46], report[47]);
+            let note = (report[46] * 12.).round() as i32;
+            assert!([0, 2, 3, 5, 7, 8, 10].contains(&note.rem_euclid(12)));
+            melody.push(note);
+        }
+        e.stop();
+        e.start();
+        advance_samples(&mut e, 3);
+        assert_eq!((modular_report(&mut e)[46] * 12.).round() as i32, melody[0]);
+        melody
+    };
+    let notes = melody(48000, 1.);
+    assert!(notes.windows(2).any(|pair| pair[0] != pair[1]));
+    assert_eq!(notes, melody(44100, 1.));
+    assert_ne!(notes, melody(48000, 2.));
+}
+
+#[test]
+fn live_slew_controls_change_vco_pitch_independently() {
+    // At 60 bpm each step lasts 250 ms. Alternate C3 and C4 through
+    // Quantiser → Slew → VCO A, keeping the oscillator audible throughout.
+    for (rise, fall, expected) in [(1., 0., [49, 48]), (0., 1., [60, 59])] {
+        let mut e = engine();
+        e.set_param(unit::GLOBAL, param::TEMPO, 60.);
+        for (id, v) in [(100, 13.), (101, 25.), (102, 13.), (254, 1.), (255, 47.),
+                        (82, 48.), (59, 0.5), (92, 9.)] {
+            e.set_param(unit::MOD, id, v);
+        }
+        e.start();
+        e.set_param(unit::MOD, 69, rise);
+        e.set_param(unit::MOD, 70, fall);
+        advance_samples(&mut e, SR as usize / 4);
+        for note in expected {
+            let (audio, _) = render(&mut e, 0.25, SR);
+            let got = pitch(&audio[3000..5000]);
+            assert!(near(got, note), "rise {rise}, fall {fall}: expected MIDI {note}, got {got} Hz");
+        }
+    }
 }

@@ -56,6 +56,9 @@ pub mod param {
     pub const MOD_CHANNEL: u32 = 170;
     pub const MOD_TIME: u32 = 250;
     pub const MOD_SEED: u32 = 251;
+    pub const MOD_GEN_INPUT: u32 = 252;
+    pub const MOD_ROOT: u32 = 256;
+    pub const MOD_SCALE: u32 = 257;
     // drums
     pub const ACCENT_LEVEL: u32 = 3;
     // chord unit sequencing
@@ -483,7 +486,7 @@ impl Engine {
         self.sq.set_bank(c.banks[2]);
         self.nv.set_bank(c.banks[3]);
         self.ob.set_bank(c.banks[4]);
-        self.case.bank = c.banks[5];
+        self.case.set_bank(c.banks[5]);
         for (i, s) in self.mix.strips.iter_mut().enumerate() {
             // The case's second output follows the case's section mute.
             let u = if i as u32 == unit::MOD2 { unit::MOD as usize } else { i };

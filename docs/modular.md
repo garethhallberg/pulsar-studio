@@ -4,7 +4,7 @@ First playable case, 14 December 2026. See [Tutorial 16](tutorials.md#tutorial-1
 
 ## What you can play today
 
-Open Modular with ⌘4. Four fixed rails hold Conductor-8, an oscilloscope, two oscillators, two envelopes, two VCAs, a low-pass filter, an LFO, a bipolar two-input mixer, an eight-step sequencer with banks A–H, a Euclidean gate generator, two outputs and a Studio In rail. Start runs the case. Stop silences it, including drones. Output 1 plays on the Modular strip and Output 2 on its own Modular 2 strip, each with the usual pedals, EQ, mute and solo. A section mute on the Modular row mutes both.
+Open Modular with ⌘4. Five fixed rails hold Conductor-8, Noise, Sample & Hold, Quantiser, Slew Limiter, an oscilloscope, two oscillators, two envelopes, two VCAs, a low-pass filter, an LFO, a bipolar two-input mixer, an eight-step sequencer with banks A–H, a Euclidean gate generator, two outputs and a Studio In rail. Start runs the case. Stop silences it, including drones. Output 1 plays on the Modular strip and Output 2 on its own Modular 2 strip, each with the usual pedals, EQ, mute and solo. A section mute on the Modular row mutes both. Choosing — for the bank takes the case out of the section, clears active gates and ignores incoming triggers until it returns.
 
 Studio In (14 December 2026) turns what the other boxes play into voltages:
 
@@ -19,9 +19,9 @@ Studio In (14 December 2026) turns what the other boxes play into voltages:
 
 Drum, accent, bar and section signals are 5 V gates 45% of a step long, raised on the step the sequencer plays them, so swing carries through. A box keeps playing when its signals are patched: mute its strip to hear only the case. Pitches use the same 1 V per octave with 0 V at C3.
 
-The sample loop in `pulsar-engine/src/modular.rs` reads every cable from the previous sample. Each input selects one of 44 outputs or silence. One output can feed several inputs. Each cable adds one sample, including in feedback loops, independently of the device buffer. Pitch is 1 V per octave with 0 V at C3. Gates are 5 V and audio is nominally ±5 V. Each output blocks DC and limits peaks before the mixer.
+The sample loop in `pulsar-engine/src/modular.rs` reads every cable from the previous sample. Each input selects one of 48 outputs or silence. One output can feed several inputs. Each cable adds one sample, including in feedback loops, independently of the device buffer. Pitch is 1 V per octave with 0 V at C3. Gates are 5 V and audio is nominally ±5 V. Each output blocks DC and limits peaks before the mixer.
 
-Unit 5 uses parameter IDs 50–67 for knobs, 80–98 for connections (98 is Output 2) and 100–163 for notes (0 rest, 1–25 C2 to C4). Unit 6 is the Modular 2 strip: level, mute and the mixer ids only. The patch is shared across banks. Takes record wiring and knobs. Notes stay in the song. Older songs open with no cables and no modular bank in their saved sections.
+Unit 5 uses parameter IDs 50–70 for knobs, 80–98 for connections (98 is Output 2) and 100–163 for notes (0 rest, 1–25 C2 to C4). Unit 6 is the Modular 2 strip: level, mute and the mixer ids only. The patch is shared across banks. Takes record wiring and knobs. Notes stay in the song. Older songs open with no cables and no modular bank in their saved sections.
 
 The sections below describe the wider plan. Studio Out, movable modules and the full set of rhythm controls remain open work.
 
@@ -98,8 +98,47 @@ Inspired by [Pamela’s NEW Workout](https://busycircuits.com/pages/alm017/). Se
 - Outputs 17–24 follow the engine's swung beat position. Each has a rate from ÷64 to ×16. Choose Gate, Sine, Triangle, Random, Decay or Euclid. Phase delays a cycle. Width controls gate duration, triangle peak or decay length. Level is the peak voltage, with a positive or bipolar range.
 - Chance skips entire cycles. A hash of the song seed, output number and cycle selects the skips and random voltages. Repeat limits the random pattern to 1–64 cycles. Zero leaves the cycle count unrestricted. Start resets the count.
 - Parameters 170–249 have ten fields per output in order of rate index, shape index, level, width, phase, chance, length, hits, repeat and bipolar switch. Parameter 250 selects the scope span. Parameter 251 stores the seed.
-- Inputs 93–96 are Clock and Reset for Sequence and Euclidean respectively. Each clock advances on the rising edge at 1 V. Reset selects the first step on the next edge, including a simultaneous edge. Unpatched clocks use the studio sixteenths. The Modular Solo button mirrors the Mixer.
-- Input 97 is a passive probe. Each of 160 time slices captures minimum and maximum voltage in a preallocated ring. The meter report appends 24 voltage readings, two playheads and 160 pairs of extrema. The short channel previews show snapshots at the meter rate. Use the main trace to inspect narrow pulses.
+- Inputs 93–96 are Clock and Reset for Sequence and Euclidean respectively. Each clock advances on the rising edge at 1 V. Reset selects the first step on the next edge, including a simultaneous edge. Unpatched clocks use the studio sixteenths. Panel Solo and Mute apply to both outputs. The Mixer keeps separate switches for each. A mixed state is shown as 1/2.
+- Input 97 is a passive probe. Each of 160 time slices captures minimum and maximum voltage in a preallocated ring. The meter report appends 48 voltage readings, two playheads and 160 pairs of extrema. The short channel previews show snapshots at the meter rate. Use the main trace to inspect narrow pulses.
+
+## Generative synthesis roadmap
+
+### Phase 3 — let the patch choose the notes
+
+Items 1–3 are playable. Load **Steps**, **Tuned** or **Glide** and follow [Tutorial 20](tutorials.md#tutorial-20-catch-a-voltage). The next project is *The Machine Composes*.
+
+Outputs 45–48 carry white noise, held voltage, quantised pitch and slew. Input parameters 252–255 select the signal, clock, quantiser pitch and slew input. Parameters 256 and 257 choose the root and scale. Knobs 68–70 control noise range (±0–5 V), rise and fall (0–1 second per volt). Older patches open with these inputs disconnected, ±1 V noise and C natural minor.
+
+Noise uses the saved Conductor seed and starts a fresh stream every 1/96 beat. The default clock samples the same values at both export rates. Free-running clocks or pulses between these boundaries can catch different samples. The hold captures on a rising crossing of 1 V. The quantiser rounds ties upwards. Slew moves linearly, with separate rates for rising and falling voltages.
+
+1. **Noise and Sample & Hold.** Patch noise to the signal input and a Conductor-8 gate to the clock input. Capture one voltage per rising edge and hold it until the next. Check the steps on the scope. Save the random seed so a take and its export agree.
+2. **Quantiser.** Map incoming pitch to notes in a chosen key and scale at 1 V per octave. Start with C minor. Compare the raw staircase with the tuned melody and try other scales and modes.
+3. **Slew Limiter.** Put it after the quantiser to glide between notes. Compare a slow rise with a fast fall. Check the time to reach a target at both export sample rates.
+4. **First example song, *The Machine Composes*.** Use Conductor-8 for timing, a quantised random source for pitch and a separate Euclidean gate for articulation. Let the second voice answer the first. Save a patch that plays from a fresh start and reproduces its choices in a WAV.
+5. **Logic, sequential switching and voltage controls.** Combine gates with AND, OR and XOR. Switch between phrases using a clock and reset. Add dedicated attenuverters and offsets so shaping a voltage leaves the audio mixer free.
+
+### Lessons (20–23 available, 24–27 planned)
+
+| Tutorial | Experiment |
+| --- | --- |
+| 20 | Capture noise with Sample & Hold and watch the voltage steps |
+| 21 | Turn random voltages into a melody with a quantiser |
+| 22 | Keep the same voltages and change the scale or mode |
+| 23 | Use slew to glide between notes |
+| 24 | Combine rhythms with logic |
+| 25 | Switch between phrases to make a longer pattern |
+| 26 | Build a self-generating ambient piece |
+| 27 | Perform a Berlin School track |
+
+### Make room in the case
+
+Plan this alongside Phase 3. Give each module a stable identity so two instances can coexist and moving either keeps its cables, saved songs and takes intact. Support adding, removing and dragging modules, folding rails, zooming and panning. Keep the current case as the starting layout for older songs.
+
+Add a module library with examples, save patches independently of songs and let players inspect a socket's voltage, purpose and connections. Test the inspector on a silent patch by following the signal from oscillator to output.
+
+### Later sound sources and processors
+
+Explore complex oscillators and frequency modulation, wavefolders, low-pass gates, function generators, multimode and formant filters, and modular percussion. Follow those with experiments in granular synthesis, tape loops and sample manipulation. Choose the order as musical projects call for them.
 
 ## Open questions
 

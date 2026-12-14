@@ -78,19 +78,21 @@ export function createMixer(engine, units, master, save) {
       ms.querySelector('[data-k=mute]').setAttribute('aria-pressed', u.mute);
       ms.querySelector('[data-k=solo]').setAttribute('aria-pressed', x.solo);
       el.classList.toggle('muted', u.mute);
-      u.drawSolo?.(x.solo);
+      u.drawSolo?.();
     };
+    u.isSolo = () => x.solo;
+    u.toggleMute = () => { u.mute = !u.mute; u.onMute(); u.drawMute(); draw(); };
     u.toggleSolo = () => {
       x.solo = !x.solo;
       s(u.key, MIX.solo, x.solo ? 1 : 0);
-      draw(); save();
+      draw();
     };
     ms.addEventListener('click', (e) => {
       const b = e.target.closest('button');
       if (!b) return;
-      if (b.dataset.k === 'mute') { u.mute = !u.mute; u.onMute(); u.drawMute(); }
-      else return u.toggleSolo();
-      draw(); save();
+      if (b.dataset.k === 'mute') u.toggleMute();
+      else u.toggleSolo();
+      save();
     });
     u.onVolChange = () => { u.updFader && u.updFader(); draw(); };
     draw();

@@ -1,7 +1,7 @@
 //! Fixed teaching case. Each input indexes a voltage in the last sample's
 //! output table, so even feedback has a bounded cost independent of block size.
-use crate::conductor::{Channel, Scope};
-use crate::param::{MOD_CHANNEL, MOD_INPUT, MOD_KNOB, MOD_SEED, MOD_STEP, MOD_TIME};
+use crate::conductor::{roll, Channel, Scope};
+use crate::param::{MOD_CHANNEL, MOD_GEN_INPUT, MOD_INPUT, MOD_KNOB, MOD_ROOT, MOD_SCALE, MOD_SEED, MOD_STEP, MOD_TIME};
 use pulsar_dsp::{
     env::Adsr,
     filter::{DcBlock, Ladder4},
@@ -18,9 +18,10 @@ use pulsar_dsp::{
 ///  17–24 Conductor-8, 25–28 Squelch-03 pitch/gate/accent/slide,
 ///  29–30 Nova-6 pitch/gate, 31–36 Pulsar-16 BD/SD/CP/CH/OH/accent,
 ///  37–42 Vector-9 BD/SD/CP/CH/OH/accent, 43 bar, 44 section.
-pub const OUTS: usize = 44;
-/// Inputs: 0–17 as before, 18 Output 2.
-pub const INS: usize = 19;
+///  45 noise, 46 held voltage, 47 quantised pitch, 48 slew.
+pub const OUTS: usize = 48;
+/// Inputs: 0–17 as before, 18 Output 2, 19–20 sample and clock, 21 quantiser, 22 slew.
+pub const INS: usize = 23;
 const TRIGS: usize = 14;
 /// Kit voices sent to Studio In: bass drum, snare, clap, closed hat, open hat.
 pub const P16_VOICES: [usize; 5] = [0, 1, 6, 10, 9];
@@ -96,11 +97,50 @@ impl Playhead {
     }
 }
 
+// In the same order as the scale selector. Intervals above the chosen root.
+const SCALES: &[&[i32]] = &[
+    &[0, 2, 3, 5, 7, 8, 10], // natural minor
+    &[0, 2, 4, 5, 7, 9, 11], // major
+    &[0, 3, 5, 7, 10],       // minor pentatonic
+    &[0, 2, 4, 7, 9],        // major pentatonic
+    &[0, 2, 3, 5, 7, 9, 10], // Dorian
+    &[0, 1, 3, 5, 7, 8, 10], // Phrygian
+    &[0, 2, 4, 6, 7, 9, 11], // Lydian
+    &[0, 2, 4, 5, 7, 9, 10], // Mixolydian
+    &[0, 1, 3, 5, 6, 8, 10], // Locrian
+    &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+];
+
+fn quantise(volts: f32, root: i32, scale: usize) -> f32 {
+    let pitch = clamp(volts, -10., 10.) * 12.;
+    // Shift by whole octaves before truncating so negative pitches round down.
+    let base = root + ((pitch + 132. - root as f32) as i32 / 12 - 11) * 12;
+    let mut lower = base;
+    for interval in SCALES[scale].iter().skip(1).copied().chain([12]) {
+        let upper = base + interval;
+        if 2. * pitch < (lower + upper) as f32 {
+            break;
+        }
+        lower = upper;
+    }
+    lower as f32 / 12.
+}
+
+fn slew(value: f64, target: f32, rise: f32, fall: f32, sr: f32) -> f64 {
+    let target = clamp(target, -10., 10.) as f64;
+    let time = if target > value { rise } else { fall } as f64;
+    if time == 0. {
+        return target;
+    }
+    let step = 1. / (sr as f64 * time * time);
+    value + (target - value).clamp(-step, step)
+}
+
 pub struct Case {
     pub bank: Option<usize>,
     notes: [u8; 64],
-    knobs: [Smoothed; 18],
-    targets: [f32; 18],
+    knobs: [Smoothed; 21],
+    targets: [f32; 21],
     inputs: [usize; INS],
     volts: [f32; OUTS + 1],
     trigs: [u32; TRIGS],
@@ -109,6 +149,12 @@ pub struct Case {
     channels: [Channel; 8],
     scope: Scope,
     seed: u32,
+    noise_cell: u64,
+    noise_sample: u32,
+    clock_high: bool,
+    root: i32,
+    scale: usize,
+    glide: f64,
     osc: [PolyBlepOsc; 2],
     env: [Adsr; 2],
     phase: f32,
@@ -121,8 +167,8 @@ impl Case {
         Self {
             bank: Some(0),
             notes: [0; 64],
-            knobs: [Smoothed::new(0.0); 18],
-            targets: [0.; 18],
+            knobs: [Smoothed::new(0.0); 21],
+            targets: [0.; 21],
             inputs: [0; INS],
             volts: [0.; OUTS + 1],
             trigs: [0; TRIGS],
@@ -138,6 +184,12 @@ impl Case {
             channels: [Channel::new(); 8],
             scope: Scope::new(),
             seed: 1,
+            noise_cell: u64::MAX,
+            noise_sample: 0,
+            clock_high: false,
+            root: 0,
+            scale: 0,
+            glide: 0.,
             osc: [PolyBlepOsc::new(); 2],
             env: [Adsr::new(); 2],
             phase: 0.,
@@ -155,8 +207,19 @@ impl Case {
         }
         self.reset();
     }
+    pub fn set_bank(&mut self, bank: Option<usize>) {
+        // Even a patch with two idle external clocks can have active gates.
+        if self.bank.is_some() && bank.is_none() {
+            self.reset();
+        }
+        self.bank = bank;
+    }
+
     pub fn reset(&mut self) {
         self.volts.fill(0.);
+        self.noise_cell = u64::MAX;
+        self.clock_high = false;
+        self.glide = 0.;
         self.trigs = [0; TRIGS];
         self.heads = [Playhead::default(); 2];
         self.scope.reset(self.sr);
@@ -182,7 +245,7 @@ impl Case {
     }
     pub fn set(&mut self, id: u32, v: f32) {
         match id {
-            MOD_KNOB..=67 => {
+            MOD_KNOB..=70 => {
                 let i = (id - MOD_KNOB) as usize;
                 self.targets[i] = clamp(v, 0., 1.);
                 self.knobs[i].set(self.targets[i]);
@@ -193,11 +256,15 @@ impl Case {
             }
             MOD_TIME => self.scope.time(v, self.sr),
             MOD_SEED => self.seed = (v as u32).min(65535),
-            MOD_INPUT..=98 => {
+            MOD_ROOT => self.root = clamp(v, 0., 11.) as i32,
+            MOD_SCALE => self.scale = (v as usize).min(SCALES.len() - 1),
+            MOD_INPUT..=98 | MOD_GEN_INPUT..=255 => {
+                // The sequence already owns ids 100–163.
+                let index = if id >= MOD_GEN_INPUT { 19 + id - MOD_GEN_INPUT } else { id - MOD_INPUT };
                 if id == 97 {
                     self.scope.reset(self.sr);
                 }
-                self.inputs[(id - MOD_INPUT) as usize] = if (0.0..(OUTS + 1) as f32).contains(&v) {
+                self.inputs[index as usize] = if (0.0..(OUTS + 1) as f32).contains(&v) {
                     v as usize
                 } else {
                     0
@@ -224,6 +291,10 @@ impl Case {
     /// (bits as in `DrumUnit::struck`), their accents, and the bar and
     /// section pulses. Each trigger is a gate 45% of a step long.
     pub fn studio_step(&mut self, drums: [(u16, bool); 2], bar: bool, section: bool, samples: f64) {
+        // Trigger counters only run while the case is in the section.
+        if self.bank.is_none() {
+            return;
+        }
         let len = ((samples * 0.45) as u32).max(1);
         for (k, (struck, accent)) in drums.into_iter().enumerate() {
             let voices = if k == 0 { P16_VOICES } else { V9_VOICES };
@@ -247,9 +318,6 @@ impl Case {
     /// One sample: the two case outputs, left at 0 when unpatched.
     pub fn tick(&mut self, orbit: &Orbit, studio: &Studio, beat: f64, pulse: Option<u64>, samples: f64) -> (f32, f32) {
         let Some(bank) = self.bank else {
-            if pulse.is_some() && self.heads.iter().any(|h| h.current.is_some()) {
-                self.reset();
-            }
             return (0., 0.);
         };
         let x = self.inputs.map(|i| self.volts[i]);
@@ -292,10 +360,29 @@ impl Case {
             *t = t.saturating_sub(1);
         }
         self.scope.tick(x[17]);
+        // Start a fresh stream every 1/96 beat. Grid-aligned clocks then
+        // sample the same white noise at both 44.1 and 48 kHz.
+        let cell = ((beat + 1e-10) * 96.) as u64;
+        if cell != self.noise_cell {
+            self.noise_cell = cell;
+            self.noise_sample = 0;
+        }
+        let noise = roll(self.noise_sample as u64, (cell as u32).wrapping_mul(65537) ^ self.seed ^ 0x53a9);
+        self.noise_sample = self.noise_sample.wrapping_add(1);
+        let (voice, generation) = self.knobs.split_at_mut(18);
+        v[45] = (noise * 2. - 1.) * 5. * generation[0].tick();
+        let high = x[20] >= 1.;
+        if high && !self.clock_high {
+            v[46] = x[19];
+        }
+        self.clock_high = high;
+        v[47] = quantise(x[21], self.root, self.scale);
+        self.glide = slew(self.glide, x[22], generation[1].tick(), generation[2].tick(), self.sr);
+        v[48] = self.glide as f32;
         if self.inputs == [0; INS] {
             return (0., 0.);
         }
-        let k = self.knobs.each_mut().map(|v| v.tick());
+        let k: [f32; 18] = core::array::from_fn(|i| voice[i].tick());
         v[4] = (orbit.pitch() - 48.) / 12.;
         v[5] = if orbit.is_gated() { 5. } else { 0. };
         self.phase += (0.05 + 12. * k[0] * k[0]) / self.sr;
@@ -350,5 +437,51 @@ impl Case {
 impl Default for Case {
     fn default() -> Self {
         Self::new()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn nearest_scale_note_across_octaves_and_keys() {
+        for octave in -4..=4 {
+            let c = octave as f32;
+            assert_eq!(quantise(c + 3.25 / 12., 0, 0), (12 * octave + 3) as f32 / 12.);
+            assert_eq!(quantise(c + 3.25 / 12., 0, 1), (12 * octave + 4) as f32 / 12.);
+            assert_eq!(quantise(c - 0.2 / 12., 0, 0), c);
+            // B is the third of G major.
+            assert_eq!(quantise(c - 0.8 / 12., 7, 1), (12 * octave - 1) as f32 / 12.);
+        }
+        for (i, scale) in SCALES.iter().enumerate() {
+            for &note in *scale {
+                let v = note as f32 / 12.;
+                assert_eq!(quantise(v, 0, i), v);
+            }
+        }
+    }
+
+    #[test]
+    fn linear_glide_has_independent_times_per_volt() {
+        for sr in [44100, 48000] {
+            let mut v = 0_f64;
+            for i in 0..sr / 4 {
+                if i == sr / 8 {
+                    assert!((v - 0.5).abs() < 0.001);
+                }
+                v = slew(v, 1., 0.5, 0.25, sr as f32);
+            }
+            assert!((v - 1.).abs() < 1e-9);
+            // 125 ms at 44.1 kHz ends halfway between samples.
+            for i in 0..(sr + 7) / 8 {
+                if i == sr / 16 {
+                    assert!(v.abs() < 0.001);
+                }
+                v = slew(v, -1., 0.5, 0.25, sr as f32);
+            }
+            assert!((v + 1.).abs() < 1e-9);
+            assert_eq!(slew(v, 2., 0., 0., sr as f32), 2.);
+        }
     }
 }

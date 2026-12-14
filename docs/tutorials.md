@@ -1,6 +1,6 @@
 # Pulsar Studio tutorials
 
-Nineteen hands-on tutorials. For modular synthesis, start with [Your first patch](#tutorial-16-your-first-patch); [Tutorial 19](#tutorial-19-a-whole-track-boxes-and-case-together) puts the boxes and the case together in one track. Exported from the shared tutorials doc on 13 December 2026; update both together.
+Twenty-three hands-on tutorials. [Tutorial 20](#tutorial-20-catch-a-voltage) begins a four-part experiment in making melodies from noise. For modular synthesis, start with [Your first patch](#tutorial-16-your-first-patch); [Tutorial 19](#tutorial-19-a-whole-track-boxes-and-case-together) puts the boxes and the case together in one track. Exported from the shared tutorials doc on 13 December 2026; update both together.
 
 ## Before you start
 
@@ -861,7 +861,7 @@ Save the song. For a performance, record a take while turning Cutoff and swappin
 
 You can play the same eight notes over and over and still surprise yourself. Here you'll give one clock to the melody and another to the filter. Listen for which notes jump out.
 
-Save your work, choose **File › New Song** (⌘N), open **Modular** (⌘4) and leave the tempo at 120. Select **Pluck** and press **Start**. If you're working in an existing song, **Solo** beside Mute isolates the case provided no other strip is soloed. Solo also appears on the Mixer. **Blank** removes the cables. It leaves the other instruments playing.
+Save your work, choose **File › New Song** (⌘N), open **Modular** (⌘4) and leave the tempo at 120. Select **Pluck** and press **Start**. If you're working in an existing song, **Solo** beside Mute isolates the case provided no other strip is soloed. The panel's **Solo** and **Mute** each control both outputs. In the Mixer you can still adjust Modular and Modular 2 separately. If just one strip has a setting on, the panel shows **1/2**. Click once to switch it on for both, then again to switch it off for both. **Blank** removes the cables. It leaves the other instruments playing.
 
 ### 1. Give the notes a clock
 
@@ -991,7 +991,7 @@ Press **Start** in **Pattern** mode to check the parts together. The drone stays
 
 ### 4. Make the sections
 
-On the **Song** tab, rename the four starter sections and add three with **+ New section**. Leave **Fill** at none except where shown. The **Modular** row's bank chooses the sequencer bank, and **—** silences both case outputs.
+On the **Song** tab, press **Clear order** under Song order. This removes the four starter entries and keeps the section cards. Rename those four cards and add three with **+ New section**. Leave **Fill** at none except where shown. The **Modular** row's bank chooses the sequencer bank, and **—** silences both case outputs.
 
 | Section | Bars | Vector-9 | Squelch-03 | Nova-6 | Modular | Fill (Vector-9) | Echo | Hall |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -1003,7 +1003,7 @@ On the **Song** tab, rename the four starter sections and add three with **+ New
 | Drop 2 | 16 | A | A | A | A | C | on | on |
 | Outro | 8 | B | — | — | A | none | on | off |
 
-Set Pulsar-16 and Orbit-1 to **—** in every section. Press **+ Song** on each card in the order above: 80 bars, about 2 minutes 37 seconds at 122 BPM.
+Set Pulsar-16 and Orbit-1 to **—** in every section. Press **+ Song** once on each card in the order above. Check that Song order shows **7 parts · 80 bars**. That’s about 2 minutes 37 seconds at 122 BPM.
 
 Listen to what Studio In does as the song moves on. In the Intro and the Breakdown there are no kicks, so the drone falls silent by itself and the pluck plays alone. When the drums return, the drone comes back, already following the bass. You haven't programmed any of that into the sections.
 
@@ -1032,3 +1032,56 @@ The case is most alive when you play it. Choose **Song** mode, press **● Rec**
 Press **Stop**, then **Play take** to hear it back. **File › Export Audio…** with **The song, once through** includes the take (Tutorial 12).
 
 **Try next:** move the drone's pitch cable from Squelch-03 Pitch to **Nova-6 Pitch**, so the drone follows the pad's lowest note in the breakdown. Or patch **Vector-9 OH** to Envelope B Gate in place of BD, so the drone swells on the off-beats.
+
+## Tutorial 20: Catch a voltage
+
+How do you get a tune out of a hiss? Imagine taking a photograph of the noise every time a light flashes. **Sample & Hold** takes that photograph. It remembers one voltage until the next flash.
+
+1. Choose **File › New Song**, open **Modular** (⌘4), load **Steps** and press **Start**. Leave the tempo at 120 and set the scope to **2 s**. Listen for four changes of pitch per second. Some jumps sound decidedly out of tune. That's useful here.
+2. Find **Noise** on the green rail. Its **White** output goes to **Sample & Hold Signal**. Click **White**, then **Oscilloscope In**. The scope fills with a fuzzy band. Try **10 ms** to see the detail. The notes keep playing because the scope is just another listener.
+3. Connect **Sample & Hold Out → Oscilloscope In** and return to **2 s**. The fuzz becomes a staircase. Each time **Conductor-8 output 1** goes high, Sample & Hold catches the voltage on **Signal**. Its display shows the value it caught. The same pulse starts Envelope A so you can hear the note.
+4. Click **Sample & Hold Clock** to unplug it. You'll hear the same pitch over and over. The envelope is still getting pulses. Connect **Conductor-8 output 1 → Sample & Hold Clock** again and the tune starts moving.
+5. Turn Noise **Range** down from ±1 V towards zero. The staircase gets shorter and the pitches gather around C3. At zero they settle on one note. Return to **±1 V** for the next lesson.
+
+**Try another source.** Connect **Conductor-8 output 2 → Sample & Hold Signal**. Its slow sine wave becomes a pattern of steps going up and down. Load **Steps** again to restore the noise cable. Wiring buttons leave your knob settings alone.
+
+## Tutorial 21: Tune the staircase
+
+Load **Tuned** from a new song or carry on from Tutorial 20. Check that the Quantiser shows **C** and **Minor**. Press **Start** if the transport is stopped.
+
+The new cable path is **Sample & Hold Out → Quantiser Pitch**, then **Quantiser Out → VCO A Pitch**. The oscillator goes up an octave for each extra volt. A semitone is one twelfth of a volt. The Quantiser finds the nearest note in the scale and sends out the voltage for that note.
+
+1. Set **Conductor-8 Seed** to **1** and Noise **Range** to **±1 V**. Press **Stop**, then **Start**. With the default clock, the first catch is about +0.65 V. That's 7.8 semitones above C3. The nearest note in C minor is eight semitones up, A♭3. The display uses sharps, so you'll see **G#3**. Slow output 1 to **÷2** if you need longer to read it.
+2. Switch between **Steps** and **Tuned**. The pulse stays steady. Listen for the way some slightly different voltages now land on exactly the same note.
+3. Stop and restart the transport a couple of times. Listen for the same opening each time. Change **Seed** to **2** and restart. You have a different tune with the same timing and scale.
+
+**If you hear only one note**, check Noise Range and the two cables into Sample & Hold. **If you hear silence**, load Tuned in a new song and press Start. A quantiser produces pitch instructions. The oscillator and amplifier turn them into sound.
+
+## Tutorial 22: Same voltages, different scales
+
+Start a new song, load **Tuned** and leave Seed at **1**. For each comparison, play the first bar, stop, change just the scale and start again. Watch the voltage on Sample & Hold and the note beside the scale selector.
+
+The **Notes** line under the Quantiser selectors lists every note the scale allows, starting at the root. It updates even when playback is stopped. The illuminated display beside the selectors shows the single note coming out now, including its octave.
+
+Try switching between **C Minor pentatonic** (C D# F G A#) and **C Major pentatonic** (C D E G A). They share C and G. If the incoming voltage lands close to either one, you can change scales and hear exactly the same note. Watch which notes change as you play the bar again.
+
+| Choose | Listen for |
+| --- | --- |
+| C Minor | Your starting tune. Hum its first few notes. |
+| C Minor pentatonic | Five possible notes per octave. More voltages land on the same note. |
+| C Dorian | Like natural minor with a raised sixth. The first catch now lands on G instead of A♭. |
+| C Major | The third, sixth and seventh are higher than in natural minor. Listen for which notes stay put. |
+| C Chromatic | All twelve semitones are available. Compare this with Steps to hear what rounding alone does. |
+
+Now choose **Minor** and change the root from **C** to **D**. You're moving the set of allowed notes under the same incoming voltages. Some notes move up, others down and some stay where they were. To shift **every** note by the same interval instead, leave the scale alone and turn **VCO A Tune**.
+
+## Tutorial 23: Glide between notes
+
+Start a new song, load **Glide** and press **Start**. Set the scope to **2 s**. The **Slew Limiter** sits between the Quantiser and VCO A. The Quantiser shows the destination note. Beside Rise and Fall, the Slew Limiter shows its output voltage as it climbs (↑), falls (↓) or reaches the target (=). For a clear comparison, drag **Rise** all the way up and **Fall** all the way down, then swap them. If the slides are hard to hear, connect **VCO A Saw → Output In 1** to hear the pitch continuously. Load **Glide** again to bring back the envelope.
+
+1. Turn **Rise** and **Fall** all the way down. Compare **Glide** with **Tuned**. Both should give you abrupt pitch changes. Return to **Glide**.
+2. Set **Rise** to about **250 ms/V** and leave **Fall** at zero. Listen for a slide upwards and an immediate jump down. Look for sloping climbs and vertical drops on the scope.
+3. Swap the settings. Now the pitch dives slowly and springs back up. If you lose the end of a slide as the envelope closes, slow Conductor-8 output 1 to **×1**.
+4. Turn both controls up to **1,000 ms/V**. A one-octave jump needs a whole second. When a new note arrives sooner, the glide changes direction from wherever it has got to. The pitch can spend most of its time between the scale notes.
+
+**One last experiment.** Load **Tuned**. Connect **Sample & Hold Out → Slew Limiter In**, then **Slew Limiter Out → Quantiser Pitch**. The scope still watches the Quantiser. Now a slow glide crosses a series of allowed notes, like running a finger along a keyboard. Load **Glide** to hear the smooth version again.

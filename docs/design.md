@@ -17,11 +17,17 @@ Code: github.com/garethhallberg/pulsar-studio (local `~/pulsar-studio`). Mac app
 | Squelch-03 | TB-303 | Mono bass: saw/square, resonant filter, env mod, accent, slide, drive; keyboard step editor; randomise |
 | Nova-6 | Juno-60/106 | 6-voice poly: saw, PWM pulse, sub, noise, HPF, VCF, ADSR, chorus I/II/I+II; chord sets, hold, arpeggiator, live play on A–K |
 | Orbit-1 | SH-101 | Mono: saw/pulse/sub/noise mixer, PWM, LFO (incl. random), VCF, ADSR/gate, portamento; up to 64 steps with ties; live play |
-| Modular | Patchable case | Two oscillators, filter, envelopes, VCAs, LFO, mixer, eight-step banks, Euclidean rhythm and Orbit-1 input |
+| Modular | Patchable case | Two oscillators, filter, envelopes, VCAs, LFO, mixer, eight-step banks, Euclidean rhythm, Studio In from all five boxes and two outputs |
 
 The case includes eight clocked modulation outputs, patchable clocks and resets, a scope and a Solo button shared with the mixer. It uses fixed module slots and one sample of delay per cable. It runs on the native audio thread with the rest of the rack. See [the case notes](modular.md) for the signal conventions and remaining work.
 
 Shared: master clock (tempo, swing, start/stop), per-box level and mute, eight pattern banks per box, Rack | Mixer | Song | Modular views, five grooves (load into the banks on show), autosave in the web view's storage. Laid out for the 16" MacBook Pro.
+
+## Modular roadmap
+
+**Two-output case.** Studio In drops triggers while a section leaves the case out. Panel Solo and Mute control both outputs while the Mixer keeps independent switches. Tutorial 19 starts from a cleared song order for its seven sections and 80 bars.
+
+**Phase 3 brings generative synthesis.** Noise, Sample & Hold, Quantiser and Slew Limiter are playable in Steps, Tuned and Glide. The Quantiser lists the notes in the selected key and scale alongside its live pitch display. The Slew Limiter shows its live output voltage and direction so you can follow a slide while the Quantiser displays the destination note. Tutorials 20–23 cover the four modules. The next milestone is *The Machine Composes*, an example song that turns clocked randomness into a repeatable melody. Then add logic, sequential switching and dedicated voltage controls. Plan the configurable case alongside these modules. See the [build order and lessons](modular.md#generative-synthesis-roadmap).
 
 ## Direction (13 December 2026)
 

@@ -79,7 +79,7 @@ h2,h3,tr{break-inside:avoid}
 </aside>
 <main id="guide">
 <h1>Studio tutorials</h1>
-<p>Eighteen hands-on lessons. For the modular case, jump to <a href="#tutorial-16-your-first-patch">Your first patch</a>, <a href="#tutorial-17-conducting-a-sequence">Conductor-8</a> or <a href="#tutorial-18-read-the-oscilloscope">the oscilloscope</a>.</p>
+<p>LESSON_COUNT hands-on lessons. For the modular case, jump to <a href="#tutorial-16-your-first-patch">Your first patch</a>, <a href="#tutorial-17-conducting-a-sequence">Conductor-8</a>, <a href="#tutorial-18-read-the-oscilloscope">the oscilloscope</a>, <a href="#tutorial-19-a-whole-track-boxes-and-case-together">a whole track</a> or <a href="#tutorial-20-catch-a-voltage">making melodies from noise</a>.</p>
 CHAPTERS
 </main>
 </div>
@@ -106,4 +106,4 @@ markChapter();
 </script>
 </html>
 """
-(docs / "tutorials.html").write_text(page.replace("NAVIGATION", "\n".join(links)).replace("CHAPTERS", "\n".join(sections)), encoding="utf-8")
+(docs / "tutorials.html").write_text(page.replace("LESSON_COUNT", str(len(chapters) - 1)).replace("NAVIGATION", "\n".join(links)).replace("CHAPTERS", "\n".join(sections)), encoding="utf-8")
