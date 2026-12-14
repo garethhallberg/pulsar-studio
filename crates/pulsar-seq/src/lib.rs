@@ -140,7 +140,13 @@ impl Clock {
     }
 
     pub fn set_tempo(&mut self, bpm: f32) {
+        // Preserve the fraction of the current step already played. Otherwise
+        // changing tempo mid-step can fire a fast clock output a second time.
+        let fraction = (self.pos - self.next_grid) / self.step_samples();
         self.tempo = (bpm as f64).clamp(20.0, 300.0);
+        if self.playing {
+            self.next_grid = self.pos - fraction * self.step_samples();
+        }
     }
 
     /// 0 = straight, 1 = full triplet-ish shuffle (odd steps delayed by up to
@@ -181,6 +187,16 @@ impl Clock {
             return -1.0;
         }
         self.next_step as f64 + (self.pos - self.next_grid) / self.step_samples()
+    }
+
+    /// Continuous beat position with the odd sixteenths shifted to the
+    /// same samples as tick(). Each pair still spans exactly half a beat.
+    pub fn swung_beats(&self) -> f64 {
+        let start = (self.next_step & !1) as f64;
+        let t = self.position() - start;
+        let split = 1.0 + self.swing * 0.66;
+        let warped = if t < split { t / split } else { 1.0 + (t - split) / (2.0 - split) };
+        (start + warped) * 0.25
     }
 
     #[inline]
@@ -292,4 +308,20 @@ fn rotating_three_over_eight() {
     for i in 0..16 {
         assert_eq!(euclidean(i, 8, 3, 1), matches!(i % 8, 1 | 4 | 7));
     }
+}
+
+#[test]
+fn tempo_edit_keeps_the_swing_and_beat_phase() {
+    let mut clock = Clock::new();
+    clock.prepare(48000.);
+    clock.set_tempo(120.);
+    clock.set_swing(0.5);
+    clock.start();
+    for _ in 0..3000 { clock.tick(); }
+    let beat = clock.swung_beats();
+    clock.set_tempo(60.);
+    assert_eq!(beat, clock.swung_beats());
+    for _ in 0..9960 { assert!(clock.tick().is_none()); }
+    assert_eq!(clock.swung_beats(), 0.25);
+    assert_eq!(clock.tick(), Some(1));
 }

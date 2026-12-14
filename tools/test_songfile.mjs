@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict';
 import { toFile, fromFile, FORMAT, VERSION } from '../web/studio/songfile.js';
 
+import { readConductor, pushConductor } from '../web/studio/units/conductor.js';
+
 let n = 0;
 const test = (name, f) => { f(); n++; console.log('ok', name); };
 
@@ -12,6 +14,26 @@ const state = {
   song: { mode: 'song', sections: [{ name: 'Intro', bars: 4 }], order: [0] },
   take: { on: true, initial: [['set_param', 2, 10, 0.2]], events: [[4.5, 'set_param', 2, 10, 0.4], [8, 'chord_note_on', 60, 0.8]], end: 8 },
 };
+
+test('Conductor defaults, saved clock settings and hostile fields', () => {
+  const original = readConductor();
+  assert.equal(original.channels.length, 8);
+  assert.equal(original.channels[0][0], 9);
+  original.channels[2][5] = 0.31;
+  original.seed = 749;
+  const text = toFile('Clocks', { ...state, units: { mod: { conductor: original } } });
+  const restored = readConductor(fromFile(text).state.units.mod.conductor);
+  assert.deepEqual(restored, original);
+  const bad = readConductor({ channels: [[99, -1, '<svg>', -2, {}, Infinity, 0, 1000, 500, 9]], seed: -1, time: 100 });
+  assert.deepEqual(bad.channels[0], [15, 0, 1, 0.01, 0, 1, 1, 32, 64, 1]);
+  assert.equal(bad.time, 3);
+  assert.equal(bad.seed, 0);
+  const calls = new Map();
+  pushConductor(restored, (id, v) => calls.set(id, v));
+  assert.equal(calls.size, 82);
+  assert.equal(calls.get(195), 0.31);
+  assert.equal(calls.get(251), 749);
+});
 
 test('round trip keeps everything', () => {
   const text = toFile('Acid jam', state);

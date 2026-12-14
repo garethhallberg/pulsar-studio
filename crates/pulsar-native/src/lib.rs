@@ -61,6 +61,8 @@ impl Msg {
 
 /// What the audio thread reports back: the same fields the AudioWorklet posts.
 #[derive(Clone, Copy, Debug, PartialEq)]
+// Keep the scope snapshot inline. Boxing it would allocate on the audio thread.
+#[allow(clippy::large_enum_variant)]
 pub enum Status {
     /// The global step changed (-1 when stopped).
     Step {

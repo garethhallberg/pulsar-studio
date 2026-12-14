@@ -1,6 +1,7 @@
 //! Fixed teaching case. Each input indexes a voltage in the last sample's
 //! output table, so even feedback has a bounded cost independent of block size.
-use crate::param::{MOD_INPUT, MOD_KNOB, MOD_STEP};
+use crate::conductor::{Channel, Scope};
+use crate::param::{MOD_CHANNEL, MOD_INPUT, MOD_KNOB, MOD_SEED, MOD_STEP, MOD_TIME};
 use pulsar_dsp::{
     env::Adsr,
     filter::{DcBlock, Ladder4},
@@ -10,16 +11,76 @@ use pulsar_dsp::{
     Orbit,
 };
 
+#[derive(Default, Clone, Copy)]
+struct Playhead {
+    next: u64,
+    current: Option<u64>,
+    high: bool,
+    reset_high: bool,
+    remaining: u32,
+    enabled: bool,
+}
+
+impl Playhead {
+    fn advance(
+        &mut self,
+        pulse: Option<u64>,
+        samples: f64,
+        clock: Option<f32>,
+        reset: Option<f32>,
+    ) -> Option<u64> {
+        let reset_now = reset.is_some_and(|v| v >= 1.);
+        if reset_now && !self.reset_high {
+            self.next = 0;
+        }
+        self.reset_high = reset_now;
+        let high = clock.is_some_and(|v| v >= 1.);
+        let edge = if clock.is_some() {
+            high && !self.high
+        } else {
+            pulse.is_some()
+        };
+        self.high = high;
+        if !edge {
+            return None;
+        }
+        let n = if clock.is_none() && reset.is_none() {
+            pulse?
+        } else {
+            self.next
+        };
+        self.next = n.wrapping_add(1);
+        self.current = Some(n);
+        self.remaining = (samples * 0.45) as u32;
+        Some(n)
+    }
+    fn gate(&mut self, external: bool) -> f32 {
+        let on = if external {
+            self.high
+        } else {
+            self.remaining > 0
+        };
+        self.remaining = self.remaining.saturating_sub(1);
+        if on && self.enabled {
+            5.
+        } else {
+            0.
+        }
+    }
+}
+
 pub struct Case {
     pub bank: Option<usize>,
     notes: [u8; 64],
     knobs: [Smoothed; 18],
     targets: [f32; 18],
-    inputs: [usize; 13],
-    volts: [f32; 17],
+    inputs: [usize; 18],
+    volts: [f32; 25],
     sr: f32,
-    gate: u32,
-    hit: bool,
+    heads: [Playhead; 2],
+    channels: [Channel; 8],
+    scope: Scope,
+    seed: u32,
     osc: [PolyBlepOsc; 2],
     env: [Adsr; 2],
     phase: f32,
@@ -34,11 +95,20 @@ impl Case {
             notes: [0; 64],
             knobs: [Smoothed::new(0.0); 18],
             targets: [0.; 18],
-            inputs: [0; 13],
-            volts: [0.; 17],
+            inputs: [0; 18],
+            volts: [0.; 25],
             sr: 48000.,
-            gate: 0,
-            hit: false,
+            heads: [Playhead {
+                next: 0,
+                current: None,
+                high: false,
+                reset_high: false,
+                remaining: 0,
+                enabled: false,
+            }; 2],
+            channels: [Channel::new(); 8],
+            scope: Scope::new(),
+            seed: 1,
             osc: [PolyBlepOsc::new(); 2],
             env: [Adsr::new(); 2],
             phase: 0.,
@@ -48,6 +118,9 @@ impl Case {
     }
     pub fn prepare(&mut self, sr: f32) {
         self.sr = sr;
+        for c in &mut self.channels {
+            c.prepare(sr);
+        }
         for k in &mut self.knobs {
             k.prepare(sr, 0.004);
         }
@@ -55,7 +128,11 @@ impl Case {
     }
     pub fn reset(&mut self) {
         self.volts.fill(0.);
-        self.gate = 0;
+        self.heads = [Playhead::default(); 2];
+        self.scope.reset(self.sr);
+        for c in &mut self.channels {
+            c.reset();
+        }
         self.phase = 0.;
         for (k, v) in self.knobs.iter_mut().zip(self.targets) {
             k.reset(v);
@@ -78,8 +155,17 @@ impl Case {
                 self.targets[i] = clamp(v, 0., 1.);
                 self.knobs[i].set(self.targets[i]);
             }
-            MOD_INPUT..=92 => {
-                self.inputs[(id - MOD_INPUT) as usize] = if (0.0..17.0).contains(&v) {
+            MOD_CHANNEL..=249 => {
+                let n = (id - MOD_CHANNEL) as usize;
+                self.channels[n / 10].set(n % 10, v);
+            }
+            MOD_TIME => self.scope.time(v, self.sr),
+            MOD_SEED => self.seed = (v as u32).min(65535),
+            MOD_INPUT..=97 => {
+                if id == 97 {
+                    self.scope.reset(self.sr);
+                }
+                self.inputs[(id - MOD_INPUT) as usize] = if (0.0..25.0).contains(&v) {
                     v as usize
                 } else {
                     0
@@ -89,47 +175,59 @@ impl Case {
             _ => {}
         }
     }
-    pub fn step(&mut self, n: u64, samples: f64) {
-        let Some(b) = self.bank else {
-            self.reset();
+    pub fn report(&self, out: &mut [f32], playing: bool) {
+        if !playing || self.bank.is_none() {
+            out.fill(0.);
+            out[24..26].fill(-1.);
             return;
-        };
-        let note = self.notes[b * 8 + (n % 8) as usize];
-        if note != 0 {
-            self.volts[1] = (note as f32 - 13.) / 12.;
         }
-        self.volts[2] = if note != 0 { 5. } else { 0. };
-        self.gate = (samples * 0.45) as u32;
-        let len = 1 + (self.targets[13] * 31. + 0.5) as u32;
-        self.hit = pulsar_seq::euclidean(
-            n,
-            len,
-            (self.targets[14] * 32. + 0.5) as u32,
-            (self.targets[15] * 31. + 0.5) as u32,
-        );
+        out[..24].copy_from_slice(&self.volts[1..]);
+        let length = 1 + (self.targets[13] * 31. + 0.5) as u64;
+        out[24] = self.heads[0].current.map_or(-1., |n| (n % 8) as f32);
+        out[25] = self.heads[1].current.map_or(-1., |n| (n % length) as f32);
+        self.scope.report(&mut out[26..]);
     }
-    pub fn tick(&mut self, orbit: &Orbit) -> f32 {
-        if self.bank.is_none() {
-            return 0.;
-        }
-        // A blank case costs nothing on older songs. Keep the sequencer
-        // advancing so a new cable cannot resurrect an expired gate.
-        if self.inputs == [0; 13] {
-            self.gate = self.gate.saturating_sub(1);
-            if self.gate == 0 {
-                self.volts[2] = 0.;
+
+    pub fn tick(&mut self, orbit: &Orbit, beat: f64, pulse: Option<u64>, samples: f64) -> f32 {
+        let Some(bank) = self.bank else {
+            if pulse.is_some() && self.heads.iter().any(|h| h.current.is_some()) {
+                self.reset();
             }
+            return 0.;
+        };
+        let x = self.inputs.map(|i| self.volts[i]);
+        let v = &mut self.volts;
+        for (i, c) in self.channels.iter_mut().enumerate() {
+            v[17 + i] = c.tick(beat, self.seed * 8 + i as u32 + 1);
+        }
+        for (i, h) in self.heads.iter_mut().enumerate() {
+            let j = 13 + 2 * i;
+            let clock = (self.inputs[j] != 0).then_some(x[j]);
+            let reset = (self.inputs[j + 1] != 0).then_some(x[j + 1]);
+            if let Some(n) = h.advance(pulse, samples, clock, reset) {
+                if i == 0 {
+                    let note = self.notes[bank * 8 + (n % 8) as usize];
+                    if note != 0 {
+                        v[1] = (note as f32 - 13.) / 12.;
+                    }
+                    h.enabled = note != 0;
+                } else {
+                    let len = 1 + (self.targets[13] * 31. + 0.5) as u32;
+                    h.enabled = pulsar_seq::euclidean(
+                        n,
+                        len,
+                        (self.targets[14] * 32. + 0.5) as u32,
+                        (self.targets[15] * 31. + 0.5) as u32,
+                    );
+                }
+            }
+            v[2 + i] = h.gate(clock.is_some());
+        }
+        self.scope.tick(x[17]);
+        if self.inputs == [0; 18] {
             return 0.;
         }
         let k = self.knobs.each_mut().map(|v| v.tick());
-        let x = self.inputs.map(|i| self.volts[i]);
-        let v = &mut self.volts;
-        // 0 is an open jack. Pitch uses C3 at 0 V. Gates are 5 V.
-        if self.gate == 0 {
-            v[2] = 0.;
-        }
-        v[3] = if self.hit && self.gate > 0 { 5. } else { 0. };
-        self.gate = self.gate.saturating_sub(1);
         v[4] = (orbit.pitch() - 48.) / 12.;
         v[5] = if orbit.is_gated() { 5. } else { 0. };
         self.phase += (0.05 + 12. * k[0] * k[0]) / self.sr;

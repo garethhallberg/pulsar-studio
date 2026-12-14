@@ -4,13 +4,13 @@ First playable case, 14 December 2026. See [Tutorial 16](tutorials.md#tutorial-1
 
 ## What you can play today
 
-Open Modular with ⌘4. Two fixed rails hold two oscillators, two envelopes, two VCAs, a low-pass filter, an LFO, a bipolar two-input mixer, an eight-step sequencer with banks A–H, a Euclidean gate generator, Orbit-1 pitch and gate and one output. Start runs the case. Stop silences it, including drones. The Modular strip has the usual pedals, EQ, mute and solo.
+Open Modular with ⌘4. Three fixed rails hold Conductor-8, an oscilloscope, two oscillators, two envelopes, two VCAs, a low-pass filter, an LFO, a bipolar two-input mixer, an eight-step sequencer with banks A–H, a Euclidean gate generator, Orbit-1 pitch and gate and one output. Start runs the case. Stop silences it, including drones. The Modular strip has the usual pedals, EQ, mute and solo.
 
-The sample loop in `pulsar-engine/src/modular.rs` reads every cable from the previous sample. Each input selects one of 16 outputs or silence. One output can feed several inputs. Each cable adds one sample, including in feedback loops, independently of the device buffer. Pitch is 1 V per octave with 0 V at C3. Gates are 5 V and audio is nominally ±5 V. Output blocks DC and limits peaks before the mixer.
+The sample loop in `pulsar-engine/src/modular.rs` reads every cable from the previous sample. Each input selects one of 24 outputs or silence. One output can feed several inputs. Each cable adds one sample, including in feedback loops, independently of the device buffer. Pitch is 1 V per octave with 0 V at C3. Gates are 5 V and audio is nominally ±5 V. Output blocks DC and limits peaks before the mixer.
 
-Unit 5 uses parameter IDs 50–67 for knobs, 80–92 for connections and 100–163 for notes (0 rest, 1–25 C2 to C4). The patch is shared across banks. Takes record wiring and knobs. Notes stay in the song. Older songs open with no cables and no modular bank in their saved sections.
+Unit 5 uses parameter IDs 50–67 for knobs, 80–97 for connections and 100–163 for notes (0 rest, 1–25 C2 to C4). The patch is shared across banks. Takes record wiring and knobs. Notes stay in the song. Older songs open with no cables and no modular bank in their saved sections.
 
-The sections below describe the wider plan. Extra Studio In sources, more outputs, movable modules, a scope and the full set of rhythm controls remain open work.
+The sections below describe the wider plan. Extra Studio In sources, more outputs, movable modules and the full set of rhythm controls remain open work.
 
 ## Purpose
 
@@ -78,9 +78,15 @@ Studio In, Euclidean rhythm, VCO, wavefolder, VCF, VCA, ADSR, function generator
 Candidates from exploring: formant/resonance filter bank (Formant-style); analogue-style drum voices (kick, snare/noise, metallic hats) so the case can make a whole track.
 Later: West Coast / Buchla-style modules (low-pass gate, complex oscillator), and whatever the exploring turns up.
 
-## Panel improvement for later
+## Conductor-8 and the oscilloscope
 
-Add **Solo** beside Mute on the Modular panel, linked to the Modular strip's Solo button in the Mixer. This lets you audition patches in an existing song while the other boxes keep sending pitch and gate. Blank disconnects only the case, so the rest of the studio can still be heard unless you solo it.
+Inspired by [Pamela’s NEW Workout](https://busycircuits.com/pages/alm017/). See [Tutorial 17](tutorials.md#tutorial-17-conducting-a-sequence) and [Tutorial 18](tutorials.md#tutorial-18-read-the-oscilloscope).
+
+- Outputs 17–24 follow the engine's swung beat position. Each has a rate from ÷64 to ×16. Choose Gate, Sine, Triangle, Random, Decay or Euclid. Phase delays a cycle. Width controls gate duration, triangle peak or decay length. Level is the peak voltage, with a positive or bipolar range.
+- Chance skips entire cycles. A hash of the song seed, output number and cycle selects the skips and random voltages. Repeat limits the random pattern to 1–64 cycles. Zero leaves the cycle count unrestricted. Start resets the count.
+- Parameters 170–249 have ten fields per output in order of rate index, shape index, level, width, phase, chance, length, hits, repeat and bipolar switch. Parameter 250 selects the scope span. Parameter 251 stores the seed.
+- Inputs 93–96 are Clock and Reset for Sequence and Euclidean respectively. Each clock advances on the rising edge at 1 V. Reset selects the first step on the next edge, including a simultaneous edge. Unpatched clocks use the studio sixteenths. The Modular Solo button mirrors the Mixer.
+- Input 97 is a passive probe. Each of 160 time slices captures minimum and maximum voltage in a preallocated ring. The meter report appends 24 voltage readings, two playheads and 160 pairs of extrema. The short channel previews show snapshots at the meter rate. Use the main trace to inspect narrow pulses.
 
 ## Open questions
 

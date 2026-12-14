@@ -70,11 +70,13 @@ h2,h3,tr{break-inside:avoid}
 <a href="#tutorial-13-orbit-1-a-lead-line"><b>13</b>Orbit-1, a lead line</a>
 <a href="#tutorial-14-orbit-1-from-a-blank-panel"><b>14</b>Orbit-1 from a blank panel</a>
 <a href="#tutorial-15-play-a-sequence-through-the-changes"><b>15</b>Play a sequence through the changes</a>
-<a href="#tutorial-16-your-first-patch"><b>16</b>Your first patch</a></nav>
+<a href="#tutorial-16-your-first-patch"><b>16</b>Your first patch</a>
+<a href="#tutorial-17-conducting-a-sequence"><b>17</b>Conducting a sequence</a>
+<a href="#tutorial-18-read-the-oscilloscope"><b>18</b>Read the oscilloscope</a></nav>
 </aside>
 <main id="guide">
 <h1>Studio tutorials</h1>
-<p>Sixteen hands-on lessons. For the modular case, jump to <a href="#tutorial-16-your-first-patch">Your first patch</a>.</p>
+<p>Eighteen hands-on lessons. For the modular case, jump to <a href="#tutorial-16-your-first-patch">Your first patch</a>, <a href="#tutorial-17-conducting-a-sequence">Conductor-8</a> or <a href="#tutorial-18-read-the-oscilloscope">the oscilloscope</a>.</p>
 <section id="before-you-start"><h2><small>•</small>Before you start</h2>
 <p>Tutorials 1 to 4 start from a new, empty song and build one instrument's part each, about ten minutes apiece: an 808 beat, a 909 groove on top, an acid bass line and chords. Tutorials 5 to 9 turn that loop into a finished song: variations in banks, a mix, an arrangement, a live performance and a WAV. Tutorials 10 and 11 put it all together, arranging a complete acid house track and a complete electro track from scratch. Tutorial 12 records a performance as a take. Tutorials 13 to 15 bring in Orbit-1, the fifth box: a lead line with its arpeggiator, its sounds built from a blank panel, and a whole track played live through key transpose. Do them in order; each builds on the one before.</p>
 <p><strong>Start from a blank slate.</strong> In the Mac app choose File › New Song (⌘N). In the browser version press <strong>New</strong> next to the tabs. The rack patterns are empty and Modular has a starter sequence with no cables, the tempo is 120 BPM and swing is 0%. If you have unsaved work, Pulsar asks first.</p>
@@ -1440,6 +1442,107 @@ h2,h3,tr{break-inside:avoid}
 <p>Load <strong>Three in eight</strong>. Set Length to 8, Hits to 3 and Rotate to 0. The lit dots mark steps 1, 4 and 7. Both envelopes now listen to that rhythm. The sequence still supplies the pitches.</p>
 <p>Change Length to 7. The rhythm comes round one step earlier than the tune. It takes 56 steps for both to return to the start together. Try four hits, add a little Echo and Hall on the Modular mixer strip and you're close to <strong>Seven Steps</strong>. A dash in the pitch sequence holds the last pitch here, because the Euclidean gate decides when to play.</p>
 <p>Save the song. For a performance, record a take while turning Cutoff and swapping the cable at Filter CV. The take remembers those moves. Editing a note changes the song itself.</p></section>
+<section id="tutorial-17-conducting-a-sequence"><h2><small>17</small>Conducting a sequence</h2>
+<p>You can play the same eight notes over and over and still surprise yourself. Here you'll give one clock to the melody and another to the filter. Listen for which notes jump out.</p>
+<p>Save your work, choose <strong>File › New Song</strong> (⌘N), open <strong>Modular</strong> (⌘4) and leave the tempo at 120. Select <strong>Pluck</strong> and press <strong>Start</strong>. If you're working in an existing song, <strong>Solo</strong> beside Mute isolates the case provided no other strip is soloed. Solo also appears on the Mixer. <strong>Blank</strong> removes the cables. It leaves the other instruments playing.</p>
+<h3>1. Give the notes a clock</h3>
+<p>Find <strong>Conductor-8</strong>. The eight small screens show what the eight numbered sockets are sending. Click a screen to edit that output. Click or drag from its <strong>socket</strong> to make a connection.</p>
+<ol>
+<li>Choose screen <strong>1</strong>. Check that Shape is <strong>Gate</strong>, Rate is <strong>×2</strong> and Level is <strong>5 V</strong>.</li>
+<li>Connect <strong>Conductor-8 1 → Sequence Clock</strong>. The tune should slow to half speed. The sequencer used to advance four times a beat. Now it advances twice.</li>
+<li>Set Rate to <strong>×1</strong>. Tap your foot with the notes. Try <strong>×4</strong>, then return to <strong>×2</strong>.</li>
+<li>Change <strong>Width</strong> from 50% to 10%. The notes become shorter, but the next note arrives at the same time. Return to 50%.</li>
+</ol>
+<p>A gate switches between low and high voltage. The jump up starts a step. The drop ends the gate. Unplug Clock and the sequencer follows Pulsar's sixteenths again.</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Rate</th>
+<th>At 120 BPM</th>
+<th>Cycles per bar</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>÷4</td>
+<td>Once every two seconds</td>
+<td>1</td>
+</tr>
+<tr>
+<td>×1</td>
+<td>Twice a second</td>
+<td>4</td>
+</tr>
+<tr>
+<td>×2</td>
+<td>Four times a second</td>
+<td>8</td>
+</tr>
+<tr>
+<td>×3</td>
+<td>Six times a second</td>
+<td>12</td>
+</tr>
+<tr>
+<td>×4</td>
+<td>Eight times a second</td>
+<td>16</td>
+</tr>
+</tbody>
+</table></div>
+<h3>2. Open the filter on a different rhythm</h3>
+<p>Keep output 1 at ×2 on Sequence Clock. Leave Envelope A alone so it still controls the volume.</p>
+<ol>
+<li>Connect <strong>Conductor-8 3 → Envelope B Gate</strong>. This replaces Sequence Gate at that input. Output 3 starts at <strong>×3</strong>. Count two notes against three openings of the filter per beat.</li>
+<li>Connect the same <strong>3 → Oscilloscope In</strong>. You can send a signal to two places. Choose <strong>2 s</strong> on the scope. After two seconds you should see twelve high stretches across the screen.</li>
+<li>Change output 3 to <strong>×2</strong>. Each note gets the same bright start. Now try <strong>×1.5</strong>. Which notes have the most bite?</li>
+<li>Return to <strong>×3</strong>. Raise <strong>Phase</strong> to 25%. Each filter pulse arrives a quarter of its own cycle later. Return to 0%.</li>
+</ol>
+<p><strong>Clockwork</strong> loads this wiring. Like the other wiring buttons, it keeps your current settings. If the notes stop, check that output 1 is a Gate with Chance at 100% and Level above 1 V.</p>
+<h3>3. Bring the tune back early</h3>
+<p>Connect <strong>Conductor-8 4 → Sequence Reset</strong>. Screen 4 starts at ×1. Stop and restart. You hear the first two notes repeating because every beat resets the sequence, while the clock supplies two notes per beat. When Reset and Clock arrive together, the first note plays immediately.</p>
+<p>Set output 4 to <strong>÷2</strong> for four notes, then <strong>÷4</strong> for all eight. Disconnect Reset. The <strong>Euclidean</strong> panel's Clock and Reset work the same way. Try connecting output 1 to its Clock and watch the dots move.</p>
+<h3>4. Give chance a memory</h3>
+<p>Select output 3. Set <strong>Chance</strong> to 60% and <strong>Repeat</strong> to 12. Each of the twelve pulses in a bar gets a chance to play. The same choices recur next bar. Change <strong>Seed</strong> at the top of Conductor-8 for another pattern. Seed affects all eight channels. Save the song to keep the one you like.</p>
+<p>Repeat counts cycles of this output. It repeats the random choices, including the values from the <strong>Random</strong> shape. With Repeat off, the choices keep changing. Stop and restart to hear the same choices from the beginning.</p></section>
+<section id="tutorial-18-read-the-oscilloscope"><h2><small>18</small>Read the oscilloscope</h2>
+<p>The oscilloscope draws voltage over time. The newest reading is on the right. The middle line is zero volts. The top and bottom lines are +5 V and −5 V. Connecting an output to the scope lets you inspect it while it continues doing its job elsewhere.</p>
+<h3>1. Watch a filter sweep</h3>
+<p>Start a new song at 120 BPM, open <strong>Modular</strong> and load <strong>Slow sweep</strong>. Press Start. Select screen <strong>2</strong> and look for <strong>÷4</strong>, <strong>Sine</strong>, <strong>2 V</strong> and <strong>Positive</strong>. The scope receives the same signal as Filter CV.</p>
+<ol>
+<li>Set the scope to <strong>2 s</strong>. Give it a bar to fill. You should see one smooth hill and valley, staying between 0 and +2 V. Listen for the brightest sound near the top.</li>
+<li>Switch Range to <strong>Bipolar</strong>. Now the wave dips below the centre line. The negative half closes the filter. Try increasing Level to 5 V. Remember the disappearing notes in Tutorial 16?</li>
+<li>Lower Level to 1 V and try <strong>Triangle</strong>. Move <strong>Peak</strong> to 20%. The short climb and long descent are both visible and audible.</li>
+<li>Slow the tempo to 90. The sweep still lasts a bar, but a bar now takes longer than two seconds. Change the scope to <strong>8 s</strong>. Three whole cycles should fit once the display fills.</li>
+</ol>
+<h3>2. Find the sound inside a note</h3>
+<p>Keep the tune playing. Click <strong>VCO A Saw</strong>, then <strong>Oscilloscope In</strong>. This replaces only the cable into the scope. Set the span to <strong>10 ms</strong> and press <strong>Freeze</strong>. The tune keeps going while the trace holds still.</p>
+<p>Look for a rising ramp and a sharp drop. Press <strong>Resume</strong>. Higher notes pack more ramps into the same time. Now try <strong>VCO A Square → Oscilloscope In</strong>. Compare the flat tops with the ramps. The tune still sounds the same because the filter is still listening to Saw.</p>
+<h3>3. Trace a silent patch</h3>
+<p>Load <strong>Notes</strong> and set the scope to <strong>2 s</strong>. Move its input cable along the following path.</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Probe here</th>
+<th>What to look for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sequence Gate</td>
+<td>Rectangles on the occupied steps</td>
+</tr>
+<tr>
+<td>Envelope A Out</td>
+<td>A shaped rise and fall after each gate</td>
+</tr>
+<tr>
+<td>VCA A Out</td>
+<td>Bursts of audio that follow the envelope</td>
+</tr>
+</tbody>
+</table></div>
+<p>Unplug <strong>Envelope A Gate</strong>. After the release fades, VCA A Out goes flat. Check VCO A Saw at 10 ms. The oscillator is still running. Reconnect <strong>Sequence Gate → Envelope A Gate</strong> to bring the notes back. You've just used the scope to find a missing cable by following the signal.</p></section>
 </main>
 </div>
 <a class="top" href="#contents">↑ Contents</a>

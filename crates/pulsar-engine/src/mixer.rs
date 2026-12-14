@@ -10,7 +10,9 @@ use core::f32::consts::{FRAC_1_SQRT_2, SQRT_2};
 pub const STRIPS: usize = 6;
 /// Meter slots: L/R per strip, then master L/R, compressor and limiter
 /// gain reduction (dB).
-pub const METERS: usize = STRIPS * 2 + 4;
+pub const AUDIO_METERS: usize = STRIPS * 2 + 4;
+/// Append jack voltages, both playheads and the scope to the existing reports.
+pub const METERS: usize = AUDIO_METERS + crate::conductor::REPORT;
 
 /// Fader position 0..1 to gain: 0.8 is unity, 1.0 is about +4 dB.
 #[inline]
@@ -265,7 +267,7 @@ impl Mixer {
     }
 
     /// Peaks since the last call, then reset: see `METERS` for the layout.
-    pub fn take_meters(&mut self) -> &[f32; METERS] {
+    pub fn take_meters(&mut self) -> &mut [f32; METERS] {
         for (i, s) in self.strips.iter_mut().enumerate() {
             self.meter_out[i * 2] = s.meter[0].take();
             self.meter_out[i * 2 + 1] = s.meter[1].take();
@@ -274,7 +276,7 @@ impl Mixer {
         self.meter_out[STRIPS * 2 + 1] = self.meters[1].take();
         self.meter_out[STRIPS * 2 + 2] = if self.glue_on { self.glue.reduction() } else { 0.0 };
         self.meter_out[STRIPS * 2 + 3] = if self.wall_on { self.wall.reduction() } else { 0.0 };
-        &self.meter_out
+        &mut self.meter_out
     }
 }
 

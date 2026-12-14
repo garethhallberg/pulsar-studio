@@ -77,12 +77,18 @@ export function createMixer(engine, units, master, save) {
       ms.querySelector('[data-k=mute]').setAttribute('aria-pressed', u.mute);
       ms.querySelector('[data-k=solo]').setAttribute('aria-pressed', x.solo);
       el.classList.toggle('muted', u.mute);
+      u.drawSolo?.(x.solo);
+    };
+    u.toggleSolo = () => {
+      x.solo = !x.solo;
+      s(u.key, MIX.solo, x.solo ? 1 : 0);
+      draw(); save();
     };
     ms.addEventListener('click', (e) => {
       const b = e.target.closest('button');
       if (!b) return;
       if (b.dataset.k === 'mute') { u.mute = !u.mute; u.onMute(); u.drawMute(); }
-      else { x.solo = !x.solo; s(u.key, MIX.solo, x.solo ? 1 : 0); }
+      else return u.toggleSolo();
       draw(); save();
     });
     u.onVolChange = () => { u.updFader && u.updFader(); draw(); };
@@ -159,6 +165,7 @@ export function createMixer(engine, units, master, save) {
   const held = {};
   const toH = (p) => clamp((20 * Math.log10(Math.max(p, 1e-6)) + 60) / 63, 0, 1);
   engine.onMeters = (m) => {
+    byKey.mod?.monitor(m, units.length * 2 + 4);
     if (host.hidden) return;
     const set = (id, l, r) => {
       const el = meters[id];

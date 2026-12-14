@@ -888,3 +888,62 @@ fn modular_follows_muted_orbit_and_respects_section_mute() {
     assert!(near(pitch(&l[5000..20000]), 69));
     assert!(rms(&l[100000..]) < 0.001);
 }
+
+fn modular_report(e: &mut Engine) -> &[f32] {
+    &e.take_meters()[pulsar_engine::mixer::AUDIO_METERS..]
+}
+
+fn advance_samples(e: &mut Engine, n: usize) {
+    e.process(&mut vec![0.; n], &mut vec![0.; n]);
+}
+
+#[test]
+fn conductor_follows_swing_and_resets_both_playheads_on_the_same_edge() {
+    let mut e = engine();
+    e.set_param(unit::GLOBAL, param::TEMPO, 120.);
+    e.set_param(unit::GLOBAL, param::SWING, 0.5);
+    // Output 1 ×4, output 2 ×2. The two clocks coincide every other pulse.
+    for (id, v) in [(170, 11.), (180, 9.), (93, 17.), (94, 18.), (95, 17.), (96, 18.), (63, 7./31.)] {
+        e.set_param(unit::MOD, id, v);
+    }
+    e.start();
+    advance_samples(&mut e, 1);
+    assert_eq!(&modular_report(&mut e)[24..26], &[-1., -1.]);
+    advance_samples(&mut e, 7979);
+    assert_eq!(&modular_report(&mut e)[24..26], &[0., 0.]);
+    advance_samples(&mut e, 1);
+    assert_eq!(modular_report(&mut e)[16], 5.);
+    advance_samples(&mut e, 1);
+    assert_eq!(&modular_report(&mut e)[24..26], &[1., 1.]);
+    advance_samples(&mut e, 4020);
+    assert_eq!(&modular_report(&mut e)[24..26], &[0., 0.]);
+    e.stop();
+    assert_eq!(modular_report(&mut e)[16], 0.);
+    e.start();
+    advance_samples(&mut e, 2);
+    assert_eq!(&modular_report(&mut e)[24..26], &[0., 0.]);
+}
+
+#[test]
+fn conductor_scope_and_audio_are_block_independent() {
+    let play = |block| {
+        let mut e = engine();
+        for (id, v) in [(170, 9.), (180, 4.), (181, 1.), (182, 0.4), (93, 17.), (97, 18.),
+                        (100, 13.), (101, 18.), (59, 0.5), (82, 1.), (88, 9.), (89, 2.), (92, 15.)] {
+            e.set_param(unit::MOD, id, v);
+        }
+        e.start();
+        let mut audio = vec![0.; 96000];
+        let mut right = vec![0.; block];
+        for chunk in audio.chunks_mut(block) {
+            let n = chunk.len();
+            e.process(chunk, &mut right[..n]);
+        }
+        let scope = &modular_report(&mut e)[26..];
+        assert!(scope.iter().all(|x| (0.0..=2.0).contains(x)));
+        assert!(scope.iter().any(|v| *v > 1.99));
+        assert!(rms(&audio) > 0.01);
+        (audio, scope.to_vec())
+    };
+    assert_eq!(play(128), play(317));
+}

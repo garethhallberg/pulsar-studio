@@ -79,7 +79,7 @@ h2,h3,tr{break-inside:avoid}
 </aside>
 <main id="guide">
 <h1>Studio tutorials</h1>
-<p>Sixteen hands-on lessons. For the modular case, jump to <a href="#tutorial-16-your-first-patch">Your first patch</a>.</p>
+<p>Eighteen hands-on lessons. For the modular case, jump to <a href="#tutorial-16-your-first-patch">Your first patch</a>, <a href="#tutorial-17-conducting-a-sequence">Conductor-8</a> or <a href="#tutorial-18-read-the-oscilloscope">the oscilloscope</a>.</p>
 CHAPTERS
 </main>
 </div>

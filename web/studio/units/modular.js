@@ -1,9 +1,10 @@
 // Socket numbers are part of the song and take formats. Zero means unplugged.
+import { instruments, readConductor, pushConductor } from './conductor.js';
 import { UNIT, MOD, P } from '../engine.js';
 import { knob, num, pct, BANK_NAMES, NN } from '../ui.js';
 
 const defaults = [.22, .04,.14,.55,.04, .02,.1,.08,.06, .5,.502,.32,.35, 7/31,3/32,0, 1,1];
-const blank = Array(13).fill(0);
+const blank = Array(18).fill(0);
 const lessons = [
   ['Blank', blank, 'Press Start. Connect VCO A Saw to Output In. Try Square in its place.'],
   ['Drone', [...blank.slice(0,12),9], 'Turn Tune on VCO A. The oscillator runs continuously. A gate tells the amplifier when to let it through.'],
@@ -11,8 +12,11 @@ const lessons = [
   ['Pluck', [2,2,1,0,0,0,9,8,14,7,0,0,15], 'Turn Decay on Envelope B to stretch the bright start of each note. Envelope A shapes the volume.'],
   ['Twin saw', [2,2,1,1,9,11,13,8,14,7,0,0,15], 'Move Tune on VCO B just off centre. Listen for a slow pulse as the two waves drift apart.'],
   ['Three in eight', [3,3,1,1,9,12,13,8,14,7,0,0,15], 'Turn Length to 7. The rhythm now slips against the eight pitches. Rotate moves the hits around the circle.'],
-  ['Orbit-1', [5,5,4,4,9,12,13,8,14,7,0,0,15], 'Play a pattern on Orbit-1. Mute its mixer strip to hear just the case. Its pitch and gate still reach Studio In.'],
+  ['Clockwork', [2,19,1,0,0,0,9,8,14,7,0,0,15,17,0,0,0,19], 'Output 1 steps the tune. Output 3 opens the filter and feeds the scope. Change its rate to hear the bright notes move.'],
+  ['Slow sweep', [2,0,1,0,0,0,9,18,14,7,0,0,15,17,0,0,0,18], 'Output 2 sweeps the filter and feeds the scope. Try changing its level, then switch between positive and bipolar voltage.'],
+  ['Orbit-1', [5,5,4,4,9,12,13,8,14,7,0,0,15], 'Enter notes on Orbit-1 in Rack first. An empty pattern is silent. Mute its mixer strip to hear just the case. Its pitch and gate still reach Studio In.'],
 ];
+for (const [,wires] of lessons) while (wires.length<blank.length) wires.push(0);
 const colours = ['#ffbd54','#79e3cd','#ff829a','#8cbcff','#deb0fc'];
 const colour = i => colours[(i-1)%colours.length];
 const signed = n => (n > 0 ? '+' : '') + n;
@@ -30,9 +34,11 @@ export function modularUnit(engine, save) {
     onLevel:()=>send(P.level,u.vol), onMute:()=>send(P.mute,+u.mute),
     drawMute:()=>el.querySelector('.cut')?.setAttribute('aria-pressed',u.mute),
     setPlayBank:b=>{ playBank=b; },
-    push, render, show, restore,
-    state:()=>({vol:u.vol,mute:u.mute,bank:u.bank,inputs,knobs,notes}),
+    drawSolo:on=>{solo=on;el.querySelector('.solo')?.setAttribute('aria-pressed',on);},
+    push, render, show, restore, monitor,
+    state:()=>({vol:u.vol,mute:u.mute,bank:u.bank,inputs,knobs,notes,conductor}),
   };
+  let conductor=readConductor(), trace, solo=false, lastSeq=-1, lastRhythm=-1;
   let inputs=blank.slice(), knobs=defaults.slice(), notes=Array(64).fill(0);
   notes.splice(0,8, 1,13,8,11,1,16,8,13);
   let selected=0, playBank=null, step=-1, panel, hint, ring, leads, jacks, guide=0;
@@ -40,13 +46,15 @@ export function modularUnit(engine, save) {
     u.vol=num(s.vol,.6,0,1);
     u.mute=s.mute===true;
     u.bank=Math.floor(num(s.bank,0,0,7));
-    inputs=blank.map((_,i)=>Number.isInteger(s.inputs?.[i]) ? num(s.inputs[i],0,0,16) : 0);
+    conductor=readConductor(s.conductor);
+    inputs=blank.map((_,i)=>Number.isInteger(s.inputs?.[i]) && s.inputs[i]>=0 && s.inputs[i]<=24 ? s.inputs[i] : 0);
     knobs=defaults.map((v,i)=>num(s.knobs?.[i],v,0,1));
     notes=Array.from({length:64},(_,i)=>Math.floor(num(s.notes?.[i],0,0,25)));
     guide=lessons.findIndex(([,wires])=>wires.every((v,i)=>inputs[i]===v));
   }
   function push() {
     u.onLevel(); u.onMute();
+    pushConductor(conductor,send);
     knobs.forEach((v,i)=>send(MOD.knob+i,v));
     notes.forEach((v,i)=>send(MOD.step+i,v));
     inputs.forEach((v,i)=>send(MOD.input+i,v));
@@ -63,9 +71,24 @@ export function modularUnit(engine, save) {
   function show(n) {
     step=n;
     if (!ring) return;
-    [...ring.children].forEach((dot,i)=>dot.classList.toggle('now',i===n%ring.children.length));
-    panel.querySelectorAll('select').forEach((s,i)=>s.classList.toggle('now',playBank===u.bank && n%8===i));
+    if (n<0) lastSeq=lastRhythm=-1;
+    lights();
     el.querySelector('.running').textContent=playBank==null?'': 'Playing '+BANK_NAMES[playBank];
+  }
+  function lights() {
+    [...ring.children].forEach((dot,i)=>dot.classList.toggle('now',i===lastRhythm));
+    panel.querySelectorAll('.steps select').forEach((s,i)=>s.classList.toggle('now',playBank===u.bank && lastSeq===i));
+  }
+  function monitor(m,offset) {
+    if (el.hidden || !trace || m.length<offset+26) return;
+    const report=m.slice(offset);
+    if (lastSeq!==report[24] || lastRhythm!==report[25]) {
+      lastSeq=report[24]; lastRhythm=report[25]; lights();
+    }
+    trace(report,inputs[17]);
+    for (let i=1;i<=24;i++) {
+      jacks[i].style.setProperty('--signal',Math.min(1,Math.abs(report[i-1])/5));
+    }
   }
   function draw() {
     if (!panel?.offsetWidth) return;
@@ -97,7 +120,7 @@ export function modularUnit(engine, save) {
     selected=0; jacks={};
     el.innerHTML=`<div class="patchbar"><strong>Pulsar Modular</strong><span>Load wiring</span>
       ${lessons.map(([name],i)=>`<button class="sm" data-patch="${i}">${name}</button>`).join('')}
-      <button class="sm dim">Dim cables</button><button class="sm cut">Mute</button></div>
+      <button class="sm dim">Dim cables</button><button class="sm solo">Solo</button><button class="sm cut">Mute</button></div>
       <div class="lesson"></div><div class="case"><svg aria-hidden="true"></svg></div>
       <p class="patchhelp" role="status"></p>`;
     panel=el.querySelector('.case'); leads=panel.querySelector('svg'); hint=el.querySelector('.patchhelp');
@@ -111,7 +134,8 @@ export function modularUnit(engine, save) {
     });
     el.querySelector('.dim').onclick=()=>leads.classList.toggle('faint');
     el.querySelector('.cut').onclick=()=>{u.mute=!u.mute;u.onMute();u.drawMute();save();};
-    u.drawMute();
+    el.querySelector('.solo').onclick=()=>u.toggleSolo();
+    u.drawSolo(solo); u.drawMute();
     const row=()=>panel.appendChild(document.createElement('div'));
     let rail=row();
     function module(name, weight, controls, ports) {
@@ -167,7 +191,9 @@ export function modularUnit(engine, save) {
       });
       return c;
     }
-    const seq=module('Sequence',4,[],[[1,'Pitch'],[2,'Gate']]);
+    trace=instruments(conductor,send,save,module,colour);
+    rail=row();
+    const seq=module('Sequence',4,[],[['i13','Clock'],['i14','Reset'],[1,'Pitch'],[2,'Gate']]);
     seq.innerHTML=`<div class="banks">${[...BANK_NAMES].map((b,i)=>`<button aria-pressed="${u.bank===i}">${b}</button>`).join('')}</div><div class="steps"></div><span class="running"></span>`;
     seq.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{
       u.bank=i;engine.call('select_bank',UNIT.mod,i);render();save();
@@ -179,7 +205,7 @@ export function modularUnit(engine, save) {
       s.value=notes[index];
       s.onchange=()=>{notes[index]=+s.value;send(MOD.step+index,+s.value);save();};
     }
-    const rhythmPanel=module('Euclidean',3,[[13,'Length',length],[14,'Hits',rounded(32)],[15,'Rotate',rounded(31)]],[[3,'Gate']]);
+    const rhythmPanel=module('Euclidean',3,[[13,'Length',length],[14,'Hits',rounded(32)],[15,'Rotate',rounded(31)]],[['i15','Clock'],['i16','Reset'],[3,'Gate']]);
     ring=document.createElement('div');ring.className='pulsewheel';rhythmPanel.prepend(ring);rhythm();
     module('Studio In',1,[],[[4,'Pitch'],[5,'Gate']]).textContent='Orbit-1';
     module('LFO',1,[[0,'Rate',v=>(.05+12*v*v).toFixed(2)+' Hz']],[[6,'Sine']]);
@@ -192,6 +218,7 @@ export function modularUnit(engine, save) {
     const output=module('Output',1,[],[['i12','In']]);
     u.updVol=knob(output,'Level',()=>u.vol,v=>{u.vol=v;u.onLevel();},pct,0,1,save);
     panel.onkeydown=e=>{if(e.key==='Escape'){selected=0;draw();}};
+    panel.querySelectorAll("section").forEach(m=>resize.observe(m));
     resize.observe(panel); show(step); draw();
   }
   return u;

@@ -19,7 +19,7 @@ Code: github.com/garethhallberg/pulsar-studio (local `~/pulsar-studio`). Mac app
 | Orbit-1 | SH-101 | Mono: saw/pulse/sub/noise mixer, PWM, LFO (incl. random), VCF, ADSR/gate, portamento; up to 64 steps with ties; live play |
 | Modular | Patchable case | Two oscillators, filter, envelopes, VCAs, LFO, mixer, eight-step banks, Euclidean rhythm and Orbit-1 input |
 
-The first case uses fixed module slots and one sample of delay per cable. It runs on the native audio thread with the rest of the rack. See [the case notes](modular.md) for the signal conventions and remaining work.
+The case includes eight clocked modulation outputs, patchable clocks and resets, a scope and a Solo button shared with the mixer. It uses fixed module slots and one sample of delay per cable. It runs on the native audio thread with the rest of the rack. See [the case notes](modular.md) for the signal conventions and remaining work.
 
 Shared: master clock (tempo, swing, start/stop), per-box level and mute, eight pattern banks per box, Rack | Mixer | Song | Modular views, five grooves (load into the banks on show), autosave in the web view's storage. Laid out for the 16" MacBook Pro.
 

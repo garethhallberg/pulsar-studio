@@ -8,7 +8,7 @@ artifact works.
 
 Live rack: [Pulsar Studio Rack](https://claude.ai/artifact/T1AA48MdSvFNx8sQFXT4tM) ·
 engine spike: [Pulsar Engine Test](https://claude.ai/artifact/Gvnp6Ptjj81LV8wM5UmxfV) ·
-**[Tutorials](docs/tutorials.md)**: sixteen of them, from a first 808 beat to whole tracks
+**[Tutorials](docs/tutorials.md)**: eighteen of them, from a first 808 beat to whole tracks
 
 More docs: [design and roadmap](docs/design.md) · [modular case plans](docs/modular.md) ·
 [AGENTS.md](AGENTS.md) (how to build, test and change the code safely)
@@ -26,7 +26,7 @@ Open [the offline guide](docs/tutorials.html) in a browser alongside the Mac app
 | Orbit-1 | SH-101-style monosynth | `orbit::Orbit` |
 | Modular | Patchable teaching case | `pulsar_engine::modular` |
 
-Start with [Your first patch](docs/tutorials.md#tutorial-16-your-first-patch) or open [Seven Steps](songs/Seven%20Steps.pulsar.json) and choose Modular (⌘4).
+Start with [Your first patch](docs/tutorials.md#tutorial-16-your-first-patch) or open [Seven Steps](songs/Seven%20Steps.pulsar.json) and choose Modular (⌘4). [Tutorial 17](docs/tutorials.md#tutorial-17-conducting-a-sequence) covers Conductor-8 and [Tutorial 18](docs/tutorials.md#tutorial-18-read-the-oscilloscope) covers the scope.
 
 All six run on one sample-accurate clock inside the engine. Each loops its own
 pattern length (1–16 steps in the UI, 1–64 for Orbit-1), so lines of different
@@ -253,8 +253,8 @@ itself.
 
 ```sh
 rustup target add wasm32-unknown-unknown   # once
-cargo test --release                       # 73 tests: clock, patterns, drum voices, bass, chords, Orbit-1 (incl. arp), mixer, pedals, banks, songs, native calls, mixdown, takes, hostile input
-./build-wasm.sh                            # → web/studio/engine.wasm (~107 KB, no imports)
+cargo test --release                       # 79 tests: clock, patterns, drum voices, bass, chords, Orbit-1 (incl. arp), mixer, pedals, banks, songs, native calls, mixdown, takes, hostile input
+./build-wasm.sh                            # → web/studio/engine.wasm (~117 KB, no imports)
 node tools/test_songfile.mjs               # song file format, every example in songs/ opens, untrusted-file helpers
 python3 tools/serve.py                     # → http://localhost:8000/studio/ (no browser caching)
 ```

@@ -332,8 +332,8 @@ dialog.export .takenote{margin:0;padding:8px 10px;border-radius:5px;background:#
 .ports .sink i{box-shadow:0 0 0 2px #efe6cf}
 .ports .source{color:var(--lead)}
 .ports button:hover i,.ports button[aria-pressed=true] i{outline:2px solid white;outline-offset:3px}
-.case svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;fill:none;stroke-width:4;opacity:.85;filter:drop-shadow(1px 3px 2px #000a);z-index:1}
-.case svg.faint{opacity:.13}
+.case>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;fill:none;stroke-width:4;opacity:.85;filter:drop-shadow(1px 3px 2px #000a);z-index:1}
+.case>svg.faint{opacity:.13}
 .case .banks,.case .steps{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;width:100%;padding:0;border:0}
 .case .banks button,.case select{background:#171e24;border:1px solid #070a0c;font:15px "Archivo Narrow",sans-serif;height:34px;cursor:pointer;color:var(--tx);border-radius:3px;text-align:center;padding:0}
 .case .banks [aria-pressed=true],.case select.now{background:var(--led);color:#111}
@@ -344,3 +344,30 @@ dialog.export .takenote{margin:0;padding:8px 10px;border-radius:5px;background:#
 .pulsewheel .now{box-shadow:0 0 0 2px white,0 0 9px white}
 .case .amp{font:46px/1 system-ui;color:#ffbd54}
 @media(max-width:600px){.case section:has(.steps){flex-basis:100%}.case .steps{grid-template-columns:repeat(4,1fr)}}
+
+/* The clock bank and scope share a rail. Only the cable layer floats above it. */
+.case .source i{position:relative}
+.case .source i:after{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--lead);box-shadow:0 0 9px var(--lead);opacity:var(--signal,0)}
+.case .conductor:has(.ports button){flex-basis:580px;background:linear-gradient(125deg,#254648,#1f3038)}
+.case .scope{flex-basis:286px;background:linear-gradient(125deg,#343e49,#202a34)}
+.conductor h3 input{font:14px monospace;width:72px;border:0;background:#122126;color:#ffcf82;padding:2px 5px}
+.channels,.case .conductor .ports{display:grid;grid-template-columns:repeat(8,1fr);width:100%;gap:3px}
+.channels button{background:#10191c;border:1px solid #080d10;padding:4px;cursor:pointer;line-height:1.1;border-radius:3px}
+.channels b{color:var(--channel);font-size:13px;margin-right:4px}
+.channels span{font-size:12px;white-space:nowrap}
+.channels button[aria-pressed=true]{border-color:var(--channel);background:#213138;box-shadow:inset 0 2px var(--channel)}
+.channels svg{display:block;width:100%;height:29px;margin-top:4px}
+.channels path,.scope path{fill:none;stroke:var(--channel,#79e3cd);stroke-width:1.6;vector-effect:non-scaling-stroke}
+.editor{display:flex;justify-content:center;align-items:start;gap:8px;width:100%;flex-wrap:wrap}
+.editor label{display:grid;flex:1 1 62px;max-width:116px;gap:2px;font-size:13px}
+.editor input{width:100%;margin:4px 0;accent-color:#ffcf82;cursor:pointer}
+.editor output,.readout output{font:14px monospace;color:#79e3cd}
+.case .editor select,.case .readout select{font-size:14px;height:30px}
+.scope .screen{position:relative;width:100%;background:#08191a;box-shadow:inset 0 0 10px #000;border-radius:4px;padding:5px 6px 5px 28px}
+.scope .screen span{position:absolute;left:6px;top:-10px;font:12px/50px monospace;color:#91aaa6}
+.scope .screen svg{display:block;width:100%;height:110px}
+.scope path.grid{stroke:#254448;stroke-width:1}
+.scope .readout{display:flex;gap:10px;align-items:center;justify-content:space-between;width:100%}
+.scope .sm{min-height:30px;font-size:14px}
+.case .conductor .ports,.case .scope .ports{margin-top:5px}
+@media(max-width:700px){.channels,.case .conductor .ports{grid-template-columns:repeat(4,1fr)}}

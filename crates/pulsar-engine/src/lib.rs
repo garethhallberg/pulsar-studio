@@ -12,6 +12,7 @@
 pub mod calls;
 pub mod mixer;
 mod modular;
+mod conductor;
 pub mod song;
 pub mod timed;
 pub mod units;
@@ -50,6 +51,9 @@ pub mod param {
     pub const MOD_KNOB: u32 = 50;
     pub const MOD_INPUT: u32 = 80;
     pub const MOD_STEP: u32 = 100;
+    pub const MOD_CHANNEL: u32 = 170;
+    pub const MOD_TIME: u32 = 250;
+    pub const MOD_SEED: u32 = 251;
     // drums
     pub const ACCENT_LEVEL: u32 = 3;
     // chord unit sequencing
@@ -663,7 +667,9 @@ impl Engine {
 
     /// Peak levels since the last call; layout in `mixer::METERS`.
     pub fn take_meters(&mut self) -> &[f32; METERS] {
-        self.mix.take_meters()
+        let out = self.mix.take_meters();
+        self.case.report(&mut out[mixer::AUDIO_METERS..], self.clock.is_playing());
+        out
     }
 
     /// Render stereo audio.
@@ -678,7 +684,9 @@ impl Engine {
                     c.apply(self);
                 }
             }
-            if let Some(n) = self.clock.tick() {
+            let beat = self.clock.swung_beats();
+            let pulse = self.clock.tick();
+            if let Some(n) = pulse {
                 if n as i64 == self.stop_at {
                     self.stop_at = -1;
                     self.stop();
@@ -700,14 +708,13 @@ impl Engine {
                 self.sq.on_step(n, step_samples);
                 self.nv.on_step(n, step_samples);
                 self.ob.on_step(n, step_samples);
-                self.case.step(n, step_samples);
             }
             let d1 = self.p16.tick();
             let d2 = self.v9.tick();
             let b = self.sq.tick();
             let c = self.nv.tick();
             let o = self.ob.tick();
-            let m = if self.clock.is_playing() { self.case.tick(&self.ob.voice) } else { 0.0 };
+            let m = if self.clock.is_playing() { self.case.tick(&self.ob.voice, beat, pulse, self.clock.step_samples()) } else { 0.0 };
             (*l, *r) = self.mix.tick([(d1, d1), (d2, d2), (b, b), c, (o, o), (m, m)]);
         }
     }
