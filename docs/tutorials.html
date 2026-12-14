@@ -1420,9 +1420,20 @@ h2,h3,tr{break-inside:avoid}
 <h3>3. Give the note a bright edge</h3>
 <p>Start from <strong>Notes</strong>. Connect <strong>VCO A Saw → Filter In</strong> and <strong>Filter Low → VCA A In</strong>. Low is the low-pass output. Turn Cutoff down from 80% to 32%. The buzz recedes as the filter removes higher frequencies.</p>
 <p>Connect <strong>Sequence Gate → Envelope B Gate</strong> and <strong>Envelope B Out → Filter CV</strong>. Each note starts bright and quickly darkens. Increase B's Decay. Compare that with increasing A's Release. One changes the way the note darkens, the other changes how long you hear it. <strong>Pluck</strong> restores these cables.</p>
-<p>Now replace <strong>Filter CV</strong> with <strong>LFO Sine</strong>. The low-frequency oscillator sweeps the tone even as the notes change. Try a slow Rate. Listen for a note that sounds dull on one pass and bright on the next.</p>
+<h4>Where did the notes go?</h4>
+<p>Connect <strong>LFO Sine → Filter CV</strong> in place of Envelope B. Leave <strong>Cutoff</strong> at 32% and set the LFO <strong>Rate</strong> near 0.2 Hz. Listen for at least ten seconds. You may hear the tune brighten, fade into silence and then sweep back in. Watch the step lights during the quiet part. The sequence keeps going.</p>
+<p>The low-frequency oscillator (LFO) sends a smooth wave from −5 V to +5 V and back. At zero volts the filter follows the Cutoff knob. Positive voltage opens it further. Negative voltage closes it. At the bottom of this sweep, the filter cuts out so much of the sound that even the lowest notes can disappear.</p>
+<p>Leave the cable in place and raise <strong>Cutoff</strong> to about 70%. Can you hear more of the tune through the quiet part? You've moved the whole sweep upwards. Now try making the sweep narrower.</p>
+<h4>Use Mix to tame the sweep</h4>
+<ol>
+<li>Unplug <strong>Filter CV</strong>. Connect <strong>LFO Sine → Mix A</strong>, then <strong>Mix Out → Filter CV</strong>. Leave Mix B unplugged.</li>
+<li>Set the <strong>A</strong> knob on Mix to <strong>+10%</strong> and bring <strong>Cutoff</strong> back to about <strong>40%</strong>. Mix now passes a tenth of the LFO signal, so the filter receives just −0.5 V to +0.5 V. Listen for the same note sounding dull on one pass and bright on the next.</li>
+<li>Slowly raise <strong>A</strong> towards <strong>+50%</strong>. The sweep gets deeper. Its speed stays the same.</li>
+<li>Turn <strong>A</strong> back to <strong>0%</strong>. The sweep stops. Keep turning to <strong>−10%</strong>. The sweep returns, but now the filter closes as the LFO voltage rises.</li>
+</ol>
+<p>You've used Mix as an <strong>attenuator</strong>, a control that reduces a signal. Because it can also turn the wave upside down, it's called an <strong>attenuverter</strong>. The same mixer can shape a control voltage here and blend two sounds in the next patch.</p>
 <h3>4. Build a lead like Orbit-1</h3>
-<p>Load <strong>Pluck</strong>. Send Sequence Pitch to VCO B Pitch as well. Connect VCO A Saw to Mix A, VCO B Saw to Mix B and Mix Out to Filter In. Leave both Mix controls at +50%. Set both oscillators to 0, then move B slightly sharp. That slow swelling is the two waves falling out of step and meeting again. <strong>Twin saw</strong> loads this wiring.</p>
+<p>Load <strong>Pluck</strong>. Send Sequence Pitch to VCO B Pitch as well. Connect VCO A Saw to Mix A, VCO B Saw to Mix B and Mix Out to Filter In. Set both Mix controls back to <strong>+50%</strong>. Set both oscillators to 0, then move B slightly sharp. That slow swelling is the two waves falling out of step and meeting again. <strong>Twin saw</strong> loads this wiring.</p>
 <p>For a square wave one octave below, replace Mix B with VCO B Square and set its Tune to −12. Compare this with the sub oscillator in Tutorial 14. You can now tune the lower voice to other intervals too.</p>
 <p>To use an existing Orbit-1 line, enter the melody in Tutorial 13, mute Orbit-1 in the Mixer and load the <strong>Orbit-1</strong> wiring. Studio In supplies its pitch and gate. If Orbit-1 has no notes, this patch is silent.</p>
 <h3>5. Let rhythm choose the melody</h3>

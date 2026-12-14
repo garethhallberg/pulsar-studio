@@ -826,11 +826,26 @@ Start from **Notes**. Connect **VCO A Saw → Filter In** and **Filter Low → V
 
 Connect **Sequence Gate → Envelope B Gate** and **Envelope B Out → Filter CV**. Each note starts bright and quickly darkens. Increase B's Decay. Compare that with increasing A's Release. One changes the way the note darkens, the other changes how long you hear it. **Pluck** restores these cables.
 
-Now replace **Filter CV** with **LFO Sine**. The low-frequency oscillator sweeps the tone even as the notes change. Try a slow Rate. Listen for a note that sounds dull on one pass and bright on the next.
+#### Where did the notes go?
+
+Connect **LFO Sine → Filter CV** in place of Envelope B. Leave **Cutoff** at 32% and set the LFO **Rate** near 0.2 Hz. Listen for at least ten seconds. You may hear the tune brighten, fade into silence and then sweep back in. Watch the step lights during the quiet part. The sequence keeps going.
+
+The low-frequency oscillator (LFO) sends a smooth wave from −5 V to +5 V and back. At zero volts the filter follows the Cutoff knob. Positive voltage opens it further. Negative voltage closes it. At the bottom of this sweep, the filter cuts out so much of the sound that even the lowest notes can disappear.
+
+Leave the cable in place and raise **Cutoff** to about 70%. Can you hear more of the tune through the quiet part? You've moved the whole sweep upwards. Now try making the sweep narrower.
+
+#### Use Mix to tame the sweep
+
+1. Unplug **Filter CV**. Connect **LFO Sine → Mix A**, then **Mix Out → Filter CV**. Leave Mix B unplugged.
+2. Set the **A** knob on Mix to **+10%** and bring **Cutoff** back to about **40%**. Mix now passes a tenth of the LFO signal, so the filter receives just −0.5 V to +0.5 V. Listen for the same note sounding dull on one pass and bright on the next.
+3. Slowly raise **A** towards **+50%**. The sweep gets deeper. Its speed stays the same.
+4. Turn **A** back to **0%**. The sweep stops. Keep turning to **−10%**. The sweep returns, but now the filter closes as the LFO voltage rises.
+
+You've used Mix as an **attenuator**, a control that reduces a signal. Because it can also turn the wave upside down, it's called an **attenuverter**. The same mixer can shape a control voltage here and blend two sounds in the next patch.
 
 ### 4. Build a lead like Orbit-1
 
-Load **Pluck**. Send Sequence Pitch to VCO B Pitch as well. Connect VCO A Saw to Mix A, VCO B Saw to Mix B and Mix Out to Filter In. Leave both Mix controls at +50%. Set both oscillators to 0, then move B slightly sharp. That slow swelling is the two waves falling out of step and meeting again. **Twin saw** loads this wiring.
+Load **Pluck**. Send Sequence Pitch to VCO B Pitch as well. Connect VCO A Saw to Mix A, VCO B Saw to Mix B and Mix Out to Filter In. Set both Mix controls back to **+50%**. Set both oscillators to 0, then move B slightly sharp. That slow swelling is the two waves falling out of step and meeting again. **Twin saw** loads this wiring.
 
 For a square wave one octave below, replace Mix B with VCO B Square and set its Tune to −12. Compare this with the sub oscillator in Tutorial 14. You can now tune the lower voice to other intervals too.
 

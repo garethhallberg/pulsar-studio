@@ -78,6 +78,10 @@ Studio In, Euclidean rhythm, VCO, wavefolder, VCF, VCA, ADSR, function generator
 Candidates from exploring: formant/resonance filter bank (Formant-style); analogue-style drum voices (kick, snare/noise, metallic hats) so the case can make a whole track.
 Later: West Coast / Buchla-style modules (low-pass gate, complex oscillator), and whatever the exploring turns up.
 
+## Panel improvement for later
+
+Add **Solo** beside Mute on the Modular panel, linked to the Modular strip's Solo button in the Mixer. This lets you audition patches in an existing song while the other boxes keep sending pitch and gate. Blank disconnects only the case, so the rest of the studio can still be heard unless you solo it.
+
 ## Open questions
 
 - Name for the case, and for the Euclidean module.
