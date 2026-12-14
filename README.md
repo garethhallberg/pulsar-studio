@@ -10,6 +10,9 @@ Live rack: [Pulsar Studio Rack](https://claude.ai/artifact/T1AA48MdSvFNx8sQFXT4t
 engine spike: [Pulsar Engine Test](https://claude.ai/artifact/Gvnp6Ptjj81LV8wM5UmxfV) ·
 **[Tutorials](docs/tutorials.md)**: fifteen of them, from a first 808 beat to whole tracks
 
+More docs: [design and roadmap](docs/design.md) · [modular case plans](docs/modular.md) ·
+[AGENTS.md](AGENTS.md) (how to build, test and change the code safely)
+
 ## What's in the rack
 
 | Unit | Style | Engine |
@@ -134,7 +137,8 @@ web/
                   units/{drums,bass,nova,orbit}.js, worklet.js, engine.wasm
   engine-test/    the original spike page (frozen, with its own wasm)
 songs/            example songs (.pulsar.json), checked by the songfile tests
-docs/tutorials.md the user tutorials (exported from the shared tutorials doc)
+docs/             design.md (decisions, roadmap), modular.md (planned case), tutorials.md
+AGENTS.md         working rules for changing the code
 ```
 
 ## The Mac app
