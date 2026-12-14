@@ -55,7 +55,7 @@ export function drumUnit(key, engine, save) {
     for (let b = 0; b < BANKS; b++) u.pushBank(b);
     u.onBank();
   };
-  const hit = (vid, acc) => { if (vid !== 'AC') { engine.resume(); engine.call('drum_trigger', id, row(vid), acc ? 1 : 0); } };
+  const hit = (vid, acc) => { if (vid !== 'AC') { engine.call('drum_trigger', id, row(vid), acc ? 1 : 0); } };
 
   // ---- panel ----
   const q = shell(u, def.theme, save);

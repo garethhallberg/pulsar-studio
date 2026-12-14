@@ -1,9 +1,8 @@
 // The open song as a document: its name, its file, and whether it has
 // unsaved changes. Handles New, Open, Save and Save As.
 //
-// In the Mac app these come from the File menu (`pulsar://menu` events) and
-// use native panels and files in ~/Music/Pulsar. In a browser, small buttons
-// in the transport download and import `.pulsar.json` files instead.
+// They come from the Mac app's File menu (`pulsar://menu` events) and use
+// native panels and files in ~/Music/Pulsar.
 
 import { toFile, fromFile } from './songfile.js';
 
@@ -31,7 +30,6 @@ export function createDoc(studio) {
       nameEl.classList.toggle('edited', edited);
     }
     if (TAURI) invoke('set_doc', { name: doc.name, edited }).catch(() => {});
-    else document.title = `${doc.name}${edited ? ' (edited)' : ''} — Pulsar Studio`;
   }
   function keep() {
     try { localStorage.setItem(STORE, JSON.stringify(doc)); } catch (e) { /* fine */ }
@@ -42,7 +40,7 @@ export function createDoc(studio) {
   const fail = (title, e) => {
     const message = (e && e.message) || String(e);
     if (TAURI) invoke('show_error', { title, message });
-    else alert(`${title}\n\n${message}`);
+    else console.error(title, message);
   };
 
   /**
@@ -51,7 +49,6 @@ export function createDoc(studio) {
    */
   async function settle() {
     if (!isDirty()) return 'ok';
-    if (!TAURI) return confirm(`Discard the unsaved changes to “${doc.name}”?`) ? 'discard' : null;
     const a = await invoke('ask_unsaved', { name: doc.name });
     if (a === 'cancel') return null;
     if (a === 'save') return (await save()) ? 'ok' : null;
@@ -76,7 +73,6 @@ export function createDoc(studio) {
 
   async function open() {
     if (!(await settle())) return;
-    if (!TAURI) { pickFile(); return; }
     try {
       const d = await invoke('song_open');
       if (d) load(d.text, d.name, d.path);
@@ -93,7 +89,6 @@ export function createDoc(studio) {
 
   /** Resolves true once saved. */
   async function save() {
-    if (!TAURI) { download(); return true; }
     if (!doc.path) return saveAs();
     try {
       const d = await invoke('song_save', { path: doc.path, text: toFile(doc.name, studio.snapshot()) });
@@ -108,7 +103,6 @@ export function createDoc(studio) {
   }
 
   async function saveAs() {
-    if (!TAURI) { download(); return true; }
     try {
       const d = await invoke('song_save_as', { name: doc.name, text: toFile(doc.name, studio.snapshot()) });
       if (!d) return false;
@@ -134,35 +128,6 @@ export function createDoc(studio) {
     invoke('close_app');
   }
 
-  // ---- browser: download and import ----
-  function download() {
-    let name = doc.name;
-    if (name === 'Untitled') {
-      const n = prompt('Name this song', 'Untitled');
-      if (n === null) return;
-      name = n.trim() || 'Untitled';
-    }
-    const blob = new Blob([toFile(name, studio.snapshot())], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `${name}.pulsar.json`;
-    document.body.append(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    markClean(name, null);
-  }
-  function pickFile() {
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = '.json,application/json';
-    input.addEventListener('change', async () => {
-      const f = input.files && input.files[0];
-      if (f) load(await f.text(), f.name.replace(/\.pulsar\.json$|\.json$/i, ''), null);
-    });
-    input.click();
-  }
-
   // ---- wiring ----
   if (TAURI) {
     document.body.classList.add('app');
@@ -179,16 +144,6 @@ export function createDoc(studio) {
       }[m.id];
       if (run) run();
     });
-  } else {
-    const bar = document.getElementById('filebar');
-    if (bar) {
-      bar.hidden = false;
-      bar.addEventListener('click', (e) => {
-        const b = e.target.closest('button');
-        if (!b) return;
-        ({ new: newSong, open, save })[b.dataset.a]?.();
-      });
-    }
   }
   show();
 

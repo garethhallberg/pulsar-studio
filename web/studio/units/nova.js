@@ -69,7 +69,6 @@ export function novaUnit(engine, save) {
   u.push = () => { u.onLevel(); u.onMute(); sendSeq(); sendAllParams(); for (let b = 0; b < BANKS; b++) u.pushBank(b); u.onBank(); };
   const audChord = (i, len = 0.5) => {
     if (u.playing()) return;
-    engine.resume();
     const notes = chords()[i][1];
     notes.forEach((n) => engine.call('chord_note_on', n, 0.8));
     setTimeout(() => notes.forEach((n) => engine.call('chord_note_off', n)), len * 1000);
@@ -185,7 +184,6 @@ export function novaUnit(engine, save) {
     if (k === 'z' || k === 'x') { oct = clamp(oct + (k === 'x' ? 1 : -1), -2, 2); q('oct').textContent = (oct > 0 ? '+' : '') + oct; return; }
     const i = KEYS.indexOf(k);
     if (i < 0 || held[k] != null) return;
-    engine.resume();
     held[k] = 60 + oct * 12 + i;
     engine.call('chord_note_on', held[k], 0.8);
     e.preventDefault();

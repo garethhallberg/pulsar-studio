@@ -133,8 +133,6 @@ h1{margin:20px 0 4px;font:700 clamp(30px,5vw,46px)/1.05 "Archivo Narrow";text-wr
 /* View tabs */
 .tabs{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:8px;width:100%;border-top:1px solid #fff1;padding-top:10px}
 .tabs [role=tablist]{display:flex;gap:4px}
-.filebar{display:flex;gap:6px}
-.filebar[hidden]{display:none}
 .tabs [role=tab]{min-height:40px;padding:4px 18px;border:1px solid #555;border-radius:6px 6px 0 0;background:#222;cursor:pointer;font-weight:700}
 .tabs [role=tab][aria-selected=true]{background:#efe6cf;color:#1b1a19;border-color:#efe6cf}
 [hidden]{display:none!important}

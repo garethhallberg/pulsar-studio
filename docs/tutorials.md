@@ -6,7 +6,7 @@ Eighteen hands-on tutorials. For modular synthesis, start with [Your first patch
 
 Tutorials 1 to 4 start from a new, empty song and build one instrument's part each, about ten minutes apiece: an 808 beat, a 909 groove on top, an acid bass line and chords. Tutorials 5 to 9 turn that loop into a finished song: variations in banks, a mix, an arrangement, a live performance and a WAV. Tutorials 10 and 11 put it all together, arranging a complete acid house track and a complete electro track from scratch. Tutorial 12 records a performance as a take. Tutorials 13 to 15 bring in Orbit-1, the fifth box: a lead line with its arpeggiator, its sounds built from a blank panel, and a whole track played live through key transpose. Do them in order; each builds on the one before.
 
-**Start from a blank slate.** In the Mac app choose File › New Song (⌘N). In the browser version press **New** next to the tabs. The rack patterns are empty and Modular has a starter sequence with no cables, the tempo is 120 BPM and swing is 0%. If you have unsaved work, Pulsar asks first.
+**Start from a blank slate.** In the Mac app choose File › New Song (⌘N). The rack patterns are empty and Modular has a starter sequence with no cables, the tempo is 120 BPM and swing is 0%. If you have unsaved work, Pulsar asks first.
 
 **The transport** is the bar across the top:
 
@@ -20,7 +20,7 @@ Tutorials 1 to 4 start from a new, empty song and build one instrument's part ea
 
 **Stay on bank A and the Rack tab** for these tutorials. Each box has eight pattern banks (A to H); Where next explains how to use the others.
 
-**Save as you go** with File › Save (⌘S), or **Save file** in the browser version.
+**Save as you go** with File › Save (⌘S).
 
 ## Tutorial 1: Pulsar-16, a first 808 beat
 
@@ -394,8 +394,6 @@ Pulsar also autosaves your current work as you go, so quitting and reopening car
 4. **File › Open…** (⌘O) opens a song; **File › Open Recent** lists the last ten.
 5. **File › New Song** (⌘N), Open, Close and Quit ask first if there are unsaved changes: **Save**, **Don't Save** or **Cancel**.
 6. **File › Show Songs Folder** opens \~/Music/Pulsar in the Finder.
-
-In the browser version, **Save file** downloads the song and **Open file…** loads one. The files are the same as the Mac app's, so songs move freely between the two.
 
 ### Export to WAV (Mac app)
 

@@ -189,7 +189,6 @@ export function createSong(engine, units, save) {
     if (!b) return;
     st.cue = +b.dataset.s;
     if (st.mode !== 'live') { st.mode = 'live'; pushMode(); renderMode(); renderOrder(); }
-    engine.resume();
     engine.call('trigger_section', st.cue);
     save(); showPos();
   });

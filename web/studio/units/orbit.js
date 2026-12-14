@@ -74,7 +74,6 @@ export function orbitUnit(engine, save) {
   // Audition a note when stopped (a short key press).
   const play = (note, ms = 260) => {
     if (u.playing()) return;
-    engine.resume();
     engine.call('orbit_key_on', note, 0.9);
     setTimeout(() => engine.call('orbit_key_off', note), ms);
   };
@@ -219,7 +218,7 @@ export function orbitUnit(engine, save) {
     else if (k === 'trup') setTr(u.arp.tr + 1);
     else if (k === 'tr0') setTr(0);
     else if (k === 'keytr') { u.keyTr = !u.keyTr; u.releaseKeys(); save(); u.renderArp(); }
-    else { engine.resume(); setArp(k, +b.dataset.v); }
+    else { setArp(k, +b.dataset.v); }
   });
   q('secs').addEventListener('click', (e) => {
     const b = e.target.closest('[data-sw]');
@@ -239,7 +238,6 @@ export function orbitUnit(engine, save) {
     if (i < 0 || held[k] != null) return;
     e.preventDefault();
     if (u.keyTr) { setTr(oct * 12 + i); return; } // C (the A key, octave 0) = no transpose
-    engine.resume();
     held[k] = 60 + oct * 12 + i;
     engine.call('orbit_key_on', held[k], 0.85);
   });

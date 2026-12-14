@@ -120,7 +120,6 @@ function frame() {
 requestAnimationFrame(frame);
 
 async function start() {
-  await engine.resume();
   take.beforeStart();
   engine.call('start');
   take.afterStart();
@@ -187,7 +186,7 @@ if (saved) {
   loadSong('Acid house');
 }
 
-// ---- song document (File menu in the app, buttons in a browser) ----
+// ---- song document (File menu) ----
 const exporter = createExport({
   calls: () => { const t = take.forExport(); const c = engine.capture(pushAll); return t ? [...c, ...t.initial] : c; },
   take: () => { const t = take.forExport(); return t ? t.events : []; },
@@ -215,5 +214,5 @@ let startView = 'rack';
 try { startView = sessionStorage.getItem('pulsarView') || 'rack'; } catch (e) { /* fine */ }
 showView(startView);
 
-// For debugging and tests in the browser console.
+// For debugging and tests in the web inspector.
 window.pulsar = { engine, snapshot };

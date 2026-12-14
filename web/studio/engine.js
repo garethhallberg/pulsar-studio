@@ -1,10 +1,7 @@
 // The UI's handle on the Rust engine.
 //
-// Two backends with one interface:
-// - in a browser, the engine is WebAssembly in an AudioWorklet;
-// - in the Mac app (Tauri), it runs natively on Core Audio, reached through
-//   the `engine_calls` command and `pulsar://status` events.
-// Both take the same call names and report the same step and meter messages.
+// The engine runs natively on Core Audio in the Mac app (Tauri), reached
+// through the `engine_calls` command and `pulsar://status` events.
 //
 // Mirrors the engine's ids (crates/pulsar-engine/src/lib.rs). Calls made
 // before the engine is ready are queued and sent once it is, so units can
@@ -55,8 +52,6 @@ export class Engine {
     this.raw = null;
     this.lat = 0;
     this.sending = Promise.resolve();
-    this.ctx = null;
-    this.node = null;
     this.ready = false;
     this.queue = [];
     this.out = [];
@@ -65,12 +60,12 @@ export class Engine {
     this.onStatus = () => {};
   }
 
-  /** Start the engine: native in the Mac app, otherwise the wasm worklet. */
+  /** Start the native engine. Outside the Mac app there is none. */
   async boot() {
-    return this.native ? this.bootNative() : this.bootWorklet();
-  }
-
-  async bootNative() {
+    if (!this.native) {
+      this.onStatus(false, 'Pulsar Studio runs in its Mac app');
+      return;
+    }
     let info;
     try {
       info = await TAURI.core.invoke('engine_info');
@@ -86,11 +81,11 @@ export class Engine {
     this.onStatus(true, `Native engine on ${info.device} · ${info.sampleRate} Hz${buf}`);
   }
 
-  /** A status message from either backend. `now` is when it arrived (native). */
+  /** A status message from the engine. `now` is when it arrived. */
   status(m, now) {
     if (m.t === 'step') {
-      this.raw = m.n < 0 ? null : { pos: m.pos, t: this.native ? now : m.at, bpm: m.bpm };
-      this.onStep(this.native ? { ...m, at: now } : m);
+      this.raw = m.n < 0 ? null : { pos: m.pos, t: now, bpm: m.bpm };
+      this.onStep({ ...m, at: now });
     }
     else if (m.t === 'meters') this.onMeters(m.m);
   }
@@ -101,56 +96,11 @@ export class Engine {
     // whole batch, so calls with a bad number are dropped here, one by one.
     const ok = batch.filter((m) => m.a.every((x) => Number.isFinite(+x)));
     if (ok.length < batch.length) console.warn(`Dropped ${batch.length - ok.length} call(s) with a bad number`);
-    if (!this.native) { this.node.port.postMessage(ok); return; }
     const b = ok.map((m) => [m.f, m.a.map(Number)]);
     // Chain the invokes so batches can't overtake each other.
     this.sending = this.sending.then(() => TAURI.core.invoke('engine_calls', { batch: b }))
       .then((bad) => { if (bad) console.warn(`Engine rejected ${bad} call(s)`); })
       .catch((e) => console.error('Engine call failed:', e));
-  }
-
-  /** Load the wasm and worklet. Needs no user gesture; audio starts on resume(). */
-  async bootWorklet() {
-    let bytes;
-    try {
-      const r = await fetch('engine.wasm');
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      bytes = await r.arrayBuffer();
-      await WebAssembly.compile(bytes);
-    } catch (e) {
-      this.onStatus(false, 'Engine failed to load: ' + e.message);
-      return;
-    }
-    try {
-      this.ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
-      await this.ctx.audioWorklet.addModule('worklet.js');
-    } catch (e) {
-      this.onStatus(false, 'Audio worklet failed: ' + e.message);
-      return;
-    }
-    this.node = new AudioWorkletNode(this.ctx, 'pulsar-engine', {
-      numberOfInputs: 0,
-      outputChannelCount: [2],
-      processorOptions: { wasm: bytes },
-    });
-    this.node.connect(this.ctx.destination);
-    this.node.onprocessorerror = () => this.onStatus(false, 'Engine stopped with an error');
-    await new Promise((resolve) => {
-      this.node.port.onmessage = (ev) => {
-        const m = ev.data;
-        if (m.t === 'ready') {
-          this.ready = true;
-          if (this.queue.length) this.send(this.queue.splice(0));
-          this.onStatus(true, 'Rust engine running on the audio thread');
-          resolve();
-        } else if (m.t === 'error') {
-          this.onStatus(false, 'Engine error: ' + m.msg);
-          resolve();
-        } else {
-          this.status(m);
-        }
-      };
-    });
   }
 
   /** Calls are batched and sent once per task, so pushing a whole song is one message. */
@@ -196,19 +146,13 @@ export class Engine {
     this.call('set_param', unit, id, +v);
   }
 
-  async resume() {
-    if (this.ctx && this.ctx.state !== 'running') await this.ctx.resume();
-  }
-
   /** The clock step times are measured on, in seconds. */
   now() {
-    if (this.native) return performance.now() / 1000;
-    return this.ctx ? this.ctx.currentTime : 0;
+    return performance.now() / 1000;
   }
 
   /** Seconds from a step being reported to it being heard. */
   latency() {
-    if (this.native) return this.lat;
-    return this.ctx ? (this.ctx.outputLatency || 0) + (this.ctx.baseLatency || 0) : 0;
+    return this.lat;
   }
 }

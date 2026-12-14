@@ -9,12 +9,12 @@ roadmap and what's left to do. `docs/tutorials.md` is the user guide.
 - `crates/` — the engine, all Rust, `no_std` except the native host:
   `pulsar-dsp` (voices, filters, effects), `pulsar-seq` (clock, patterns,
   arp), `pulsar-engine` (units, banks, mixer, sections, song, timed queue,
-  call parsing), `pulsar-wasm` (exports for the browser's AudioWorklet),
-  `pulsar-native` (Core Audio via cpal, offline `mixdown`).
+  call parsing), `pulsar-native` (Core Audio via cpal, offline `mixdown`).
 - `app/src-tauri/` — the Mac app (Tauri 2). Its **own Cargo workspace**.
-- `web/studio/` — the UI, plain ES modules, no build step. Shared by the Mac
-  app and the browser. `engine.js` talks to the native engine when
-  `window.__TAURI__` exists, otherwise to the wasm engine in `worklet.js`.
+- `web/studio/` — the Mac app's UI, plain ES modules, no build step.
+  `engine.js` talks to the native engine through `window.__TAURI__`. There is
+  no browser version any more (retired 14 December 2026): don't add one back
+  without asking.
 - `tools/render/` — offline renderer and the engine integration tests.
 - `songs/` — example songs, also test fixtures.
 
@@ -24,15 +24,11 @@ roadmap and what's left to do. `docs/tutorials.md` is the user guide.
 cargo test --release                       # engine, DSP, native host (81 tests)
 cargo clippy --release --workspace --all-targets   # must be clean
 node tools/test_songfile.mjs               # song files + untrusted-file helpers (18)
-./build-wasm.sh                            # rebuild web/studio/engine.wasm (needs: rustup target add wasm32-unknown-unknown)
-python3 tools/serve.py                     # browser version at http://localhost:8000/studio/
 cd app && cargo tauri dev                  # the Mac app (cargo tauri build for the .app)
 cd app/src-tauri && cargo test && cargo clippy --all-targets
 ```
 
-Run all of them before committing. **Any change to the engine crates means
-rebuilding `engine.wasm` and committing it**, or the browser version runs
-old code.
+Run all of them before committing.
 
 ## Rules that matter
 
@@ -59,15 +55,14 @@ loosen either without a good reason.
 **Engine calls are an API.** Call names are numbered by their position in
 `pulsar_engine::calls::NAMES`, mirrored in `CALL_NAMES` in
 `web/studio/engine.js`: **append only, never reorder or remove**, or old
-takes and songs replay the wrong calls. A call the worklet may run directly
-must also be in `CALLABLE` in `worklet.js`. Parameter ids live in
+takes and songs replay the wrong calls. Parameter ids live in
 `pulsar_engine::param` and the per-unit maps in `engine.js`; append, don't
 renumber (songs and takes store them).
 
 **Adding a box** touches: a voice in `pulsar-dsp`, a unit in
 `pulsar-engine/src/units.rs`, `unit::` id and params in `lib.rs`,
 `song::UNITS`, `mixer::STRIPS` and its level defaults, `set_section` arity in
-`calls.rs`, `pulsar-wasm` and native parsing tests, the playing-banks
+`calls.rs`, native parsing tests, the playing-banks
 packing (4 bits per unit, 15 = none), and on the web side `units/<box>.js`,
 `app.js`, `mixer.js` strip defaults, `song.js` sections, `songfile.js`
 `UNIT_KEYS`, `index.html` and `studio.css`. Old songs without the box must

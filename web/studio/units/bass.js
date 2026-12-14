@@ -35,7 +35,6 @@ export function bassUnit(engine, save) {
   const audition = (i) => {
     const s = u.notes[i];
     if (!s.g || u.playing()) return;
-    engine.resume();
     engine.call('bass_audition', s.n, s.o, s.a ? 1 : 0);
   };
 

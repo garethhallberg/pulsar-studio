@@ -1,13 +1,10 @@
 # Pulsar
 
 A studio of Roland-inspired hardware clones for the Mac, synthesised in Rust.
-The main home is a **Mac app** (Tauri): the studio UI in a native window, the
-engine running natively on Core Audio. The same engine also compiles to
-WebAssembly and runs in a browser's AudioWorklet, which is how the shared
-artifact works.
+It is a **Mac app** (Tauri): the studio UI in a native window, the engine
+running natively on Core Audio. (It began as a browser rack with the engine
+in WebAssembly; that version was retired on 14 December 2026.)
 
-Live rack: [Pulsar Studio Rack](https://claude.ai/artifact/T1AA48MdSvFNx8sQFXT4tM) ·
-engine spike: [Pulsar Engine Test](https://claude.ai/artifact/Gvnp6Ptjj81LV8wM5UmxfV) ·
 **[Tutorials](docs/tutorials.md)**: eighteen of them, from a first 808 beat to whole tracks
 
 More docs: [design and roadmap](docs/design.md) · [modular case plans](docs/modular.md) ·
@@ -120,7 +117,6 @@ crates/
   pulsar-engine/  no_std engine: the five units with 8 banks each, the mixer,
                   sections and song/live modes (song.rs), and the flat
                   parameter/step API the UI drives
-  pulsar-wasm/    extern "C" exports over the engine for the AudioWorklet
   pulsar-native/  the engine on the system audio output (cpal → Core Audio):
                   call queue in, step/meter reports out; `Renderer` is the
                   device-free part, used by the tests and examples
@@ -130,17 +126,14 @@ app/
                   `pulsar://status` events; own Cargo workspace
 tools/
   render/         offline renderer to WAV, plus the engine integration tests
-  bundle.py       copies web/ into dist/ for publishing
-  serve.py        local dev server for web/ with caching turned off
   test_songfile.mjs  Node tests for the song file format
 web/
-  studio/         the rack: index.html, studio.css, app.js, engine.js (worklet
-                  client), ui.js (knobs, faders, unit shell, banks), mixer.js,
+  studio/         the app's UI: index.html, studio.css, app.js, engine.js
+                  (native engine client), ui.js (knobs, faders, unit shell, banks), mixer.js,
                   song.js (Song view), songs.js (grooves), songfile.js
                   (file format), doc.js (New/Open/Save, unsaved changes),
                   export.js (Export Audio), take.js (take recording),
-                  units/{drums,bass,nova,orbit}.js, worklet.js, engine.wasm
-  engine-test/    the original spike page (frozen, with its own wasm)
+                  units/{drums,bass,nova,orbit,modular,conductor}.js
 songs/            example songs (.pulsar.json), checked by the songfile tests
 docs/             design.md (decisions, roadmap), modular.md (planned case), tutorials.md
 AGENTS.md         working rules for changing the code
@@ -163,10 +156,9 @@ cargo tauri dev        # opens Pulsar Studio, serving web/studio straight from t
 cargo tauri build      # → target/release/bundle/macos/Pulsar Studio.app and bundle/dmg/
 ```
 
-In the app, `engine.js` finds `window.__TAURI__` and sends its calls to the
-native engine instead of starting an AudioWorklet; the status line shows the
-output device, sample rate and buffer size. No wasm build is needed for the
-app. The app asks Core Audio for 256-frame buffers (about 5 ms at 48 kHz).
+`engine.js` sends the UI's calls to the native engine through
+`window.__TAURI__`; the status line shows the output device, sample rate and
+buffer size. The app asks Core Audio for 256-frame buffers (about 5 ms at 48 kHz).
 
 The app has a proper menu bar:
 
@@ -202,8 +194,8 @@ How it works:
   allocation) topped up 8 steps ahead; the engine applies each call on the
   sample where the song reaches its position. Stop puts the panels' values
   back.
-- Calls cross both backends by number (`pulsar_engine::calls::NAMES`, the
-  wasm `schedule` export, the native `Msg::At`). Mixdown feeds the take to a
+- Calls are scheduled by number (`pulsar_engine::calls::NAMES`, the native
+  `Msg::At`). Mixdown feeds the take to a
   fresh engine the same way.
 - Pattern edits are never part of a take; they change the song itself.
 
@@ -238,8 +230,7 @@ writes it, rejects foreign or newer files with a clear message, and has a
 place for migrations. Lists of plain values (a row of steps) stay on one
 line, so files diff well in git.
 
-`songs/` has the five grooves and the Seven Steps modular example. In the browser version, the
-Save file and Open file… buttons download and import the same files.
+`songs/` has the five grooves and the Seven Steps modular example.
 
 **A song file is untrusted data**, since songs get shared. Every `restore()`
 takes only the fields a part already has, of the same type, through the
@@ -252,27 +243,17 @@ itself.
 ## Build
 
 ```sh
-rustup target add wasm32-unknown-unknown   # once
-cargo test --release                       # 79 tests: clock, patterns, drum voices, bass, chords, Orbit-1 (incl. arp), mixer, pedals, banks, songs, native calls, mixdown, takes, hostile input
-./build-wasm.sh                            # → web/studio/engine.wasm (~117 KB, no imports)
+cargo test --release                       # 81 tests: clock, patterns, drum voices, bass, chords, Orbit-1 (incl. arp), mixer, pedals, banks, songs, modular case, native calls, mixdown, takes, hostile input
+cargo clippy --release --workspace --all-targets
 node tools/test_songfile.mjs               # song file format, every example in songs/ opens, untrusted-file helpers
-python3 tools/serve.py                     # → http://localhost:8000/studio/ (no browser caching)
+(cd app/src-tauri && cargo test && cargo clippy --all-targets)
 ```
-
-An AudioWorklet needs http, not `file://`. `tools/serve.py` serves `web/` with
-caching turned off: the page is several ES modules, and a cached old module
-mixed with a new one stops the whole page loading. With a plain static server,
-use Cmd+Shift+R after changes. `python3 tools/bundle.py` copies `web/` into
-`dist/` for publishing.
 
 Listen offline (renders the "Acid house" groove, stereo):
 
 ```sh
 cargo run -p pulsar-render --release -- acid.wav 16
 ```
-
-If `rustup target add` can't download, put the Rust library source in the
-sysroot and run `BUILD_STD=1 ./build-wasm.sh`, which builds `core` from source.
 
 ## How it fits together
 
@@ -281,13 +262,13 @@ sysroot and run `BUILD_STD=1 ./build-wasm.sh`, which builds `core` from source.
   `bass_audition`, `set_chord_step`, `chord_note_on/off`, `start`, `stop`,
   `current_step`. Unit and parameter ids are in `lib.rs` and mirrored in
   `web/studio/engine.js`.
-- **Worklet**: receives the wasm bytes, instantiates them, calls
-  `process(128)` per render quantum and copies left/right out of linear memory.
-  UI messages are `{f: '<export>', a: [args]}`, checked against a whitelist.
-  It posts the global step back; each unit shows `step % its length`.
+- **Native host** (`pulsar-native`): parses each batch of UI calls into
+  small `Copy` values, applies them on the audio thread and reports the
+  step, song position and meters back as `pulsar://status` events; each unit
+  shows `step % its length`.
 - **UI**: one module per box, plus `mixer.js` for the Mixer view (strips,
   master, stompbox pedals, meters). Each unit pushes its full state to the
-  engine on load and sends single changes as they happen. The worklet posts
+  engine on load and sends single changes as they happen. The engine reports
   meter peaks about 30 times a second. State is kept in `localStorage` under
   `pulsarStudio`.
 
@@ -306,9 +287,8 @@ cargo run -p pulsar-render --release --example voices
 - NaN and infinity never get in: `Call::parse` rejects them, `set_param`
   ignores them and `math::clamp` maps NaN to the low end. One NaN in a filter
   or delay line would silence the whole output for good.
-- Large buffers (tape echo, reverb) are initialised in place (`init_at`) so the
-  wasm static is uninitialised memory, not megabytes of zeros in the binary.
-  Natively, use `pulsar_render::new_engine()`, which builds one on the heap
+- Large buffers (tape echo, reverb) are initialised in place (`init_at`).
+  Use `pulsar_render::new_engine()`, which builds one on the heap
   the same way (the engine is about 1.4 MB, too big for a thread's stack).
 
 ## Performance

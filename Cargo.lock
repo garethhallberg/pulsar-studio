@@ -508,14 +508,6 @@ name = "pulsar-seq"
 version = "0.1.0"
 
 [[package]]
-name = "pulsar-wasm"
-version = "0.1.0"
-dependencies = [
- "pulsar-engine",
- "pulsar-seq",
-]
-
-[[package]]
 name = "quote"
 version = "1.0.47"
 source = "registry+https://github.com/rust-lang/crates.io-index"

@@ -1,6 +1,6 @@
 # Pulsar Studio — design and roadmap
 
-A studio of Roland-inspired hardware clones, synthesised live and locked to one master clock. The main home is a **Mac app** (Tauri, engine on Core Audio); the same code still runs in a browser as a claude.ai artifact for sharing and sketching.
+A studio of Roland-inspired hardware clones, synthesised live and locked to one master clock. It is a **Mac app** (Tauri, engine on Core Audio). The browser version was retired on 14 December 2026 (Gareth: he no longer cares about it).
 
 Last updated: 14 December 2026 (code review; docs moved into the repo)
 
@@ -8,7 +8,7 @@ The docs live in the repo's `docs/` folder: this design and roadmap, [modular.md
 
 ## Where it stands
 
-Code: github.com/garethhallberg/pulsar-studio (local `~/pulsar-studio`). Mac app in `app/src-tauri`, built on Gareth's Mac with `cargo tauri dev` / `cargo tauri build`. Browser version: [Pulsar Studio Rack](https://claude.ai/artifact/T1AA48MdSvFNx8sQFXT4tM) — the same UI with the engine as WebAssembly in an AudioWorklet.
+Code: github.com/garethhallberg/pulsar-studio (local `~/pulsar-studio`). Mac app in `app/src-tauri`, built on Gareth's Mac with `cargo tauri dev` / `cargo tauri build`.
 
 | Box | Style | What it does |
 |---|---|---|
@@ -29,7 +29,7 @@ Shared: master clock (tempo, swing, start/stop), per-box level and mute, eight p
 
 - **App shell: Tauri 2** (Gareth's choice over a Swift shell): Rust throughout, the existing HTML/JS UI in the system web view, native menus, file dialogs and a signed `.app`.
 - **Audio: native.** The Rust engine runs on Core Audio via `cpal` (crate `pulsar-native`), asking for 256-frame buffers (~5 ms at 48 kHz) against 20–40 ms in the browser. UI calls go through a lock-free queue; step, bank, song and meter reports come back the same way.
-- **One UI, two backends.** `engine.js` uses the native engine when it finds `window.__TAURI__`, otherwise the AudioWorklet. Same call names and status messages in both.
+- **One backend.** `engine.js` sends calls to the native engine through `window.__TAURI__`. (Until 14 December 2026 it could also run the engine as WebAssembly in an AudioWorklet; that path, `pulsar-wasm` and `engine.wasm` are gone.)
 - **Songs are files.** `.pulsar.json` in `~/Music/Pulsar/`, with New / Open / Save / Save As / Recent in a real File menu.
 - **Mixdown moves earlier:** native makes WAV rendering a simple file write in the same engine.
 - Building: Claude writes and tests the Rust here (device-free `Renderer` tests, call replay); Gareth runs the Tauri builds on his Mac.
@@ -51,8 +51,8 @@ Pulsar is a self-contained studio on the Mac: custom software that replaces the 
 
 - Original names and designs "in the style of" Roland classics; no Roland names, logos or panel livery.
 - Character, not circuit accuracy: musical approximations, not rivals to Roland's ACB modelling.
-- Each stage builds on the last; the browser version keeps working from the same code.
-- Keep the sound engine portable: one set of Rust crates behind both the Mac app and the browser.
+- Each stage builds on the last.
+- Keep the sound engine `no_std` and device-free (`pulsar-engine`), with the host in `pulsar-native`.
 
 ## Decisions (12 December 2026)
 
@@ -98,7 +98,6 @@ As built (13 December 2026): three play modes — **Pattern** (each box loops it
 ### Engine: Rust, native and WebAssembly
 - All DSP (voices, filters, envelopes, pedals, mixer) and the sequencer clock are written in Rust (`pulsar-dsp`, `pulsar-seq`, `pulsar-engine`, all `no_std`, no allocation in the audio path).
 - **Mac app:** `pulsar-native` runs the engine on Core Audio via `cpal`. Calls are parsed on the UI side into small `Copy` values and applied on the audio thread; `Renderer` is the device-free core used by tests and the `replay` example.
-- **Browser:** `pulsar-wasm` exports the engine to an AudioWorklet (no wasm-bindgen glue); the compiled module is handed to the worklet via its port.
 - The JavaScript side is UI and state only: it sends parameter changes and pattern edits; the engine sends back playhead positions, playing banks, song position and meter levels.
 - WAV export: the same engine renders the song offline, faster than real time.
 
@@ -110,10 +109,9 @@ pulsar-studio/
     pulsar-dsp/     # pure DSP: oscillators, filters, envelopes, voices, pedals, mixer pieces
     pulsar-seq/     # clock, patterns, arpeggiator
     pulsar-engine/  # the units, banks, mixer, sections and song/live modes
-    pulsar-wasm/    # extern "C" exports for the AudioWorklet
     pulsar-native/  # the engine on Core Audio (cpal), call queue and status reports
   app/src-tauri/    # the Mac app (own Cargo workspace)
-  web/studio/       # the UI, shared by the app and the browser
+  web/studio/       # the app's UI
   tools/            # render (offline WAV + integration tests), bundle.py, serve.py
   songs/            # .pulsar.json examples, also test fixtures
   docs/             # design (this file), modular plans, tutorials
@@ -123,7 +121,6 @@ Engineering notes:
 - Render in 128-frame blocks; no heap allocation, locks or logging on the audio thread.
 - Parameter smoothing in the engine (no zipper noise); voice pools preallocated.
 - Tests in plain `cargo test --release` (81 as of 14 December 2026, including hostile-input fuzzing), `node tools/test_songfile.mjs` (18), the app's own (3), plus offline renders checked by measurement.
-- Browser: avoid SharedArrayBuffer (needs cross-origin isolation); message passing is enough.
 
 ## Persistence
 
@@ -158,14 +155,14 @@ Draft format:
    - **Take recording — done 13 December 2026** (moved ahead of the SH-101: the genre tutorials showed exports missing filter rides and live leads). ● Rec / Play take / Clear in the transport; records performance calls (knob, fader and pedal moves, patch switches, mutes/solos, bank and section changes, live Nova-6 notes, drum taps) at exact song positions; playback restores the start settings and feeds the engine's timed queue (`pulsar_engine::timed`, 1024 entries, sample-exact; positions in 16th steps on the unswung grid); saved in song files; included in exports. Checked with the real wasm engine: recorded mute/unmute replay at the same song position within test sampling. Commit 8cd8ad2. Panels don't animate during playback (they snap back on Stop) — possible follow-up. Tutorials 10–12 updated.
 5. **SH-101-style box — done 13 December 2026: Orbit-1.** Gareth chose the name Orbit-1, patterns up to 64 steps in pages of 16, the computer keyboard playing whichever synth was clicked last (a ⌨ Keys badge), and leads and melodies as the focus. Voice `pulsar_dsp::orbit` (one phase for saw, pulse and divided sub; noise; ladder VCF with env/LFO/kybd; ADSR or gate VCA; LFO tri/square/random/noise; PWM from manual/LFO/env; range 16'–2'; portamento off/on/auto). Engine: fifth unit (id 4), sections with five banks (old four-bank form still parses), playing banks packed 4 bits per unit, five mixer strips. Six patches: Classic lead, Square lead, PWM lead, Acid lead, Sub bass, Noise sweep. Commit 9122748. Arpeggiator (up/down/U&D/random, 1/4–1/32, 1–3 octaves; replaces the pattern while keys are down, free-runs when stopped), Hold, and key transpose (±24, keys set it when Key transpose is on) added the same evening as params 35–39, commit e259bd6. Not yet built: per-box restart at section.
 5a. **Code review — done 13 December 2026** (commit 5107c80). Fixed: song files could inject script into the page (now every restore takes only known fields of the right type, names are escaped, the Mac app has a CSP, and its file commands only touch files chosen in a panel or Open Recent); one NaN parameter silenced all output until reload (rejected at every entry point); takes didn't record Orbit-1's live keys; Don't Save on quit kept the edits looking saved; Dock Quit/logout skipped the unsaved-changes question. Hostile-input tests added. Gareth still to confirm on the Mac: the CSP (fonts, panels, file menu) and Dock › Quit. Left open: audio output device changes (headphones unplugged) probably leave the app silent until restart; minimising the window stops playback and take recording (takes are fed from requestAnimationFrame); exports over an hour stop at one hour without saying so.
-5b. **Pulsar Modular** — first playable case, Conductor-8 and the oscilloscope 14 December 2026 (see [modular.md](modular.md)). **Studio In and Output 2 — done 14 December 2026:** sockets 25–44 carry Squelch-03 pitch/gate/accent/slide, Nova-6 pitch/gate, Pulsar-16 and Vector-9 BD/SD/CP/CH/OH/accent triggers, and bar and section pulses; Output 2 has its own mixer strip (engine strip 6, unit id 6, seven strips). New wirings Bass double and Kick pulse. Next: Tutorial 19, a whole song from a drum box, Squelch-03, Nova-6 and the case.
+5b. **Pulsar Modular** — first playable case, Conductor-8 and the oscilloscope 14 December 2026 (see [modular.md](modular.md)). **Studio In and Output 2 — done 14 December 2026:** sockets 25–44 carry Squelch-03 pitch/gate/accent/slide, Nova-6 pitch/gate, Pulsar-16 and Vector-9 BD/SD/CP/CH/OH/accent triggers, and bar and section pulses; Output 2 has its own mixer strip (engine strip 6, unit id 6, seven strips). New wirings Bass double and Kick pulse. The browser version (wasm engine, worklet, serve/bundle tools) was retired the same day. Next: Tutorial 19, a whole song from a drum box, Squelch-03, Nova-6 and the case.
 6. **Full pedal set** and per-channel insert pedalboards with drag to reorder.
 7. **Undo/redo and version history.** MIDI export (type 1) only if wanted later.
 8. **Stems** per channel and a loudness target for mixdown; output device choice; bundled fonts; menu bar transport; knobs that follow take playback.
 
 ## Platform
 
-Mac-first native app (Tauri) with the engine on Core Audio. The browser build stays as a secondary, shareable version.
+Native Mac app (Tauri) with the engine on Core Audio. No browser version (retired 14 December 2026).
 
 What native fixes compared with the browser: output latency (~5 ms instead of 20–40 ms, which matters for live play on Nova and take recording), real files and menus, and no AudioWorklet or wasm build in the app. Still not goals: DAW plugin (AU/VST), MIDI clock sync with hardware.
 
