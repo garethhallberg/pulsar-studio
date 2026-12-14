@@ -1085,3 +1085,23 @@ Start a new song, load **Glide** and press **Start**. Set the scope to **2 s**. 
 4. Turn both controls up to **1,000 ms/V**. A one-octave jump needs a whole second. When a new note arrives sooner, the glide changes direction from wherever it has got to. The pitch can spend most of its time between the scale notes.
 
 **One last experiment.** Load **Tuned**. Connect **Sample & Hold Out → Slew Limiter In**, then **Slew Limiter Out → Quantiser Pitch**. The scope still watches the Quantiser. Now a slow glide crosses a series of allowed notes, like running a finger along a keyboard. Load **Glide** to hear the smooth version again.
+
+### The Machine Composes
+
+Open [The Machine Composes](../songs/The%20Machine%20Composes.pulsar.json) with **File › Open** and press **Start**. The low voice on the left opens with D, G, A. Listen for a higher A on the right just before the next bar. That's the first reply.
+
+In **Modular** (⌘4), follow Conductor-8 output 1 to the two clocks. Count eight pulses per bar. The Euclidean gate fires on **1, 4 and 7**. Each hit catches a fresh noise voltage and opens Envelope A. The Quantiser picks the nearest note in D minor pentatonic. VCO A plays it through a filter that brightens and darkens over two bars.
+
+VCO B follows the same pitch through the Slew Limiter, one octave higher. Only **Gate** is connected on the Sequence. Every C3 in its banks tells the high voice *when* to answer. Change one to another note and the pitch stays the same. Change it to a dash and that reply disappears.
+
+| Bars | Listen for |
+| --- | --- |
+| 1–2 | One late reply, then two |
+| 3–6 | Echo joins the replies. In bar 6 every call gets an answer |
+| 7–8 | The echo drops out and the voices leave more space |
+| 9–14 | The replies fill the gaps, sometimes in pairs |
+| 15–16 | The texture thins to a final D and its octave |
+
+**Try another melody.** Stop, change the Conductor-8 seed and start again. The answers keep their rhythm. Restore **5135** and restart for the original opening. The song order loops after 16 bars while the noise keeps changing. Stop and Start takes you back to the first draw.
+
+For a 40-second performance plus the reverb tail, choose **File › Export Audio…** and **The song, once through**. Both 44.1 and 48 kHz give the same notes.

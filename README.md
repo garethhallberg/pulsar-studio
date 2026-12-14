@@ -25,6 +25,8 @@ Open [the offline guide](docs/tutorials.html) in a browser alongside the Mac app
 
 Start with [Your first patch](docs/tutorials.md#tutorial-16-your-first-patch) or open [Seven Steps](songs/Seven%20Steps.pulsar.json) and choose Modular (⌘4). [Tutorial 17](docs/tutorials.md#tutorial-17-conducting-a-sequence) covers Conductor-8 and [Tutorial 18](docs/tutorials.md#tutorial-18-read-the-oscilloscope) covers the scope. [Tutorial 19](docs/tutorials.md#tutorial-19-a-whole-track-boxes-and-case-together) builds a whole track with the boxes and the case together. [Tutorials 20–23](docs/tutorials.md#tutorial-20-catch-a-voltage) turn noise into a melody with **Steps**, **Tuned** and **Glide**.
 
+Open [The Machine Composes](songs/The%20Machine%20Composes.pulsar.json) and press **Start** to hear two modular voices trade phrases over 16 bars. [Follow the patch](docs/tutorials.md#the-machine-composes) and try a different seed.
+
 All six run on one sample-accurate clock inside the engine. Each loops its own
 pattern length (1–16 steps in the UI, 1–64 for Orbit-1), so lines of different
 lengths phase against each other.
@@ -230,7 +232,7 @@ writes it, rejects foreign or newer files with a clear message, and has a
 place for migrations. Lists of plain values (a row of steps) stay on one
 line, so files diff well in git.
 
-`songs/` has the five grooves and the Seven Steps modular example.
+`songs/` has the five grooves and two modular examples, *Seven Steps* and *The Machine Composes*.
 
 **A song file is untrusted data**, since songs get shared. Every `restore()`
 takes only the fields a part already has, of the same type, through the

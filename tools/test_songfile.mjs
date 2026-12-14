@@ -104,6 +104,29 @@ for (const f of readdirSync(dir).filter((f) => f.endsWith('.pulsar.json'))) {
   });
 }
 
+test('The Machine Composes answers between Euclidean hits, including fill bars', () => {
+  const file = new URL('The Machine Composes.pulsar.json', dir);
+  const { state: { units: { mod }, song } } = fromFile(readFileSync(file, 'utf8'));
+  assert.equal(song.mode, 'song');
+  const length = 1 + Math.round(mod.knobs[13] * 31);
+  const hits = Math.round(mod.knobs[14] * 32);
+  const rotation = Math.round(mod.knobs[15] * 31);
+  const bars = song.order.flatMap(i => {
+    const { bars, banks, fills } = song.sections[i];
+    return Array.from({ length: bars }, (_, j) =>
+      j === bars - 1 && fills[5] >= 0 ? fills[5] : banks[5]);
+  });
+  const counts = bars.map(bank => {
+    const notes = mod.notes.slice(bank * 8, bank * 8 + 8);
+    notes.forEach((note, step) => {
+      const call = ((step + length - rotation % length) * hits) % length < hits;
+      if (call) assert.equal(note, 0, `bank ${bank}, step ${step + 1}`);
+    });
+    return notes.filter(Boolean).length;
+  });
+  assert.deepEqual(counts, [1,2, 2,2,2,3, 1,1, 3,3,3,5, 5,3, 2,1]);
+});
+
 // ---- untrusted files: the helpers every restore() goes through ----
 const { merge, num, noteStep, esc } = await import('../web/studio/ui.js');
 

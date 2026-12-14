@@ -1842,7 +1842,43 @@ h2,h3,tr{break-inside:avoid}
 <li>Swap the settings. Now the pitch dives slowly and springs back up. If you lose the end of a slide as the envelope closes, slow Conductor-8 output 1 to <strong>×1</strong>.</li>
 <li>Turn both controls up to <strong>1,000 ms/V</strong>. A one-octave jump needs a whole second. When a new note arrives sooner, the glide changes direction from wherever it has got to. The pitch can spend most of its time between the scale notes.</li>
 </ol>
-<p><strong>One last experiment.</strong> Load <strong>Tuned</strong>. Connect <strong>Sample &amp; Hold Out → Slew Limiter In</strong>, then <strong>Slew Limiter Out → Quantiser Pitch</strong>. The scope still watches the Quantiser. Now a slow glide crosses a series of allowed notes, like running a finger along a keyboard. Load <strong>Glide</strong> to hear the smooth version again.</p></section>
+<p><strong>One last experiment.</strong> Load <strong>Tuned</strong>. Connect <strong>Sample &amp; Hold Out → Slew Limiter In</strong>, then <strong>Slew Limiter Out → Quantiser Pitch</strong>. The scope still watches the Quantiser. Now a slow glide crosses a series of allowed notes, like running a finger along a keyboard. Load <strong>Glide</strong> to hear the smooth version again.</p>
+<h3>The Machine Composes</h3>
+<p>Open <a href="../songs/The%20Machine%20Composes.pulsar.json">The Machine Composes</a> with <strong>File › Open</strong> and press <strong>Start</strong>. The low voice on the left opens with D, G, A. Listen for a higher A on the right just before the next bar. That's the first reply.</p>
+<p>In <strong>Modular</strong> (⌘4), follow Conductor-8 output 1 to the two clocks. Count eight pulses per bar. The Euclidean gate fires on <strong>1, 4 and 7</strong>. Each hit catches a fresh noise voltage and opens Envelope A. The Quantiser picks the nearest note in D minor pentatonic. VCO A plays it through a filter that brightens and darkens over two bars.</p>
+<p>VCO B follows the same pitch through the Slew Limiter, one octave higher. Only <strong>Gate</strong> is connected on the Sequence. Every C3 in its banks tells the high voice <em>when</em> to answer. Change one to another note and the pitch stays the same. Change it to a dash and that reply disappears.</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Bars</th>
+<th>Listen for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1–2</td>
+<td>One late reply, then two</td>
+</tr>
+<tr>
+<td>3–6</td>
+<td>Echo joins the replies. In bar 6 every call gets an answer</td>
+</tr>
+<tr>
+<td>7–8</td>
+<td>The echo drops out and the voices leave more space</td>
+</tr>
+<tr>
+<td>9–14</td>
+<td>The replies fill the gaps, sometimes in pairs</td>
+</tr>
+<tr>
+<td>15–16</td>
+<td>The texture thins to a final D and its octave</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Try another melody.</strong> Stop, change the Conductor-8 seed and start again. The answers keep their rhythm. Restore <strong>5135</strong> and restart for the original opening. The song order loops after 16 bars while the noise keeps changing. Stop and Start takes you back to the first draw.</p>
+<p>For a 40-second performance plus the reverb tail, choose <strong>File › Export Audio…</strong> and <strong>The song, once through</strong>. Both 44.1 and 48 kHz give the same notes.</p></section>
 </main>
 </div>
 <a class="top" href="#contents">↑ Contents</a>

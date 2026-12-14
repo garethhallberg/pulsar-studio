@@ -105,7 +105,7 @@ Inspired by [Pamela’s NEW Workout](https://busycircuits.com/pages/alm017/). Se
 
 ### Phase 3 — let the patch choose the notes
 
-Items 1–3 are playable. Load **Steps**, **Tuned** or **Glide** and follow [Tutorial 20](tutorials.md#tutorial-20-catch-a-voltage). The next project is *The Machine Composes*.
+Items 1–4 are playable. Load **Steps**, **Tuned** or **Glide** and follow [Tutorial 20](tutorials.md#tutorial-20-catch-a-voltage). Open [The Machine Composes](../songs/The%20Machine%20Composes.pulsar.json) for the complete song.
 
 Outputs 45–48 carry white noise, held voltage, quantised pitch and slew. Input parameters 252–255 select the signal, clock, quantiser pitch and slew input. Parameters 256 and 257 choose the root and scale. Knobs 68–70 control noise range (±0–5 V), rise and fall (0–1 second per volt). Older patches open with these inputs disconnected, ±1 V noise and C natural minor.
 
@@ -114,7 +114,7 @@ Noise uses the saved Conductor seed and starts a fresh stream every 1/96 beat. T
 1. **Noise and Sample & Hold.** Patch noise to the signal input and a Conductor-8 gate to the clock input. Capture one voltage per rising edge and hold it until the next. Check the steps on the scope. Save the random seed so a take and its export agree.
 2. **Quantiser.** Map incoming pitch to notes in a chosen key and scale at 1 V per octave. Start with C minor. Compare the raw staircase with the tuned melody and try other scales and modes.
 3. **Slew Limiter.** Put it after the quantiser to glide between notes. Compare a slow rise with a fast fall. Check the time to reach a target at both export sample rates.
-4. **First example song, *The Machine Composes*.** Use Conductor-8 for timing, a quantised random source for pitch and a separate Euclidean gate for articulation. Let the second voice answer the first. Save a patch that plays from a fresh start and reproduces its choices in a WAV.
+4. **First example song, *The Machine Composes*.** Conductor-8 output 1 clocks both playheads at ×2. The bar pulse resets them together. The Euclidean gate triggers Sample & Hold and Envelope A on steps 1, 4 and 7. The Sequence gates Envelope B in the gaps. Both pitches come from the same D minor pentatonic quantiser, with slew on B. [Follow the patch](tutorials.md#the-machine-composes).
 5. **Logic, sequential switching and voltage controls.** Combine gates with AND, OR and XOR. Switch between phrases using a clock and reset. Add dedicated attenuverters and offsets so shaping a voltage leaves the audio mixer free.
 
 ### Lessons (20–23 available, 24–27 planned)
