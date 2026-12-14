@@ -17,6 +17,7 @@ const lessons = [
   ['Orbit-1', [5,5,4,4,9,12,13,8,14,7,0,0,15], 'Enter notes on Orbit-1 in Rack first. An empty pattern is silent. Mute its mixer strip to hear just the case. Its pitch and gate still reach Studio In.'],
   ['Bass double', [26,26,25,25,9,12,13,8,14,7,0,0,15], 'Program a line on Squelch-03 in Rack first. The case plays the same notes on its own voice. Move Tune on VCO B by an octave or a fifth to harmonise.'],
   ['Kick pulse', [31,0,0,0,0,0,0,0,0,0,9,7,0,0,0,0,0,7,16], 'Program a kick on Pulsar-16 in Rack first. Each kick fires Envelope A, which opens VCA B on a VCO A drone. It plays through Output 2, on the Modular 2 strip. Raise Attack to swell after each hit.'],
+  ['Track', [2,37,1,25,0,0,9,18,14,7,11,8,15,17,44,0,0,8,16], 'Tutorial 19. Output 1: the sequencer plucks on Conductor-8 output 1, filter swept by output 2. Output 2: a drone on the Squelch-03 note, swelling after each Vector-9 kick. Each new section resets the tune.'],
 ];
 for (const [,wires] of lessons) while (wires.length<blank.length) wires.push(0);
 const colours = ['#ffbd54','#79e3cd','#ff829a','#8cbcff','#deb0fc'];

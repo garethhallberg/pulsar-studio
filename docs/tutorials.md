@@ -1,6 +1,6 @@
 # Pulsar Studio tutorials
 
-Eighteen hands-on tutorials. For modular synthesis, start with [Your first patch](#tutorial-16-your-first-patch). Exported from the shared tutorials doc on 13 December 2026; update both together.
+Nineteen hands-on tutorials. For modular synthesis, start with [Your first patch](#tutorial-16-your-first-patch); [Tutorial 19](#tutorial-19-a-whole-track-boxes-and-case-together) puts the boxes and the case together in one track. Exported from the shared tutorials doc on 13 December 2026; update both together.
 
 ## Before you start
 
@@ -935,3 +935,100 @@ Load **Notes** and set the scope to **2 s**. Move its input cable along the foll
 | VCA A Out | Bursts of audio that follow the envelope |
 
 Unplug **Envelope A Gate**. After the release fades, VCA A Out goes flat. Check VCO A Saw at 10 ms. The oscillator is still running. Reconnect **Sequence Gate → Envelope A Gate** to bring the notes back. You've just used the scope to find a missing cable by following the signal.
+
+## Tutorial 19: A whole track, boxes and case together
+
+You build a two-and-a-half-minute track in C minor from Vector-9 drums, a Squelch-03 bass line, a Nova-6 pad and two modular voices. The boxes repeat. The case is the part that keeps changing, and Studio In ties it to the boxes so it never drifts out of the song.
+
+Each instrument gets one job:
+
+| Instrument | Job |
+| --- | --- |
+| Vector-9 | The steady beat |
+| Squelch-03 | The riff that drives the track |
+| Nova-6 | One long pad, for the breakdown |
+| Modular, Output 1 | A pluck melody that varies itself, clocked by Conductor-8 |
+| Modular, Output 2 | A drone that swells after every kick and follows the bass |
+
+### 1. Set up
+
+Save your work and choose **File › New Song** (⌘N). Set **Tempo** to **122** and **Swing** to **10%**.
+
+### 2. Program the boxes
+
+| Box | Bank | What to enter |
+| --- | --- | --- |
+| Vector-9 | A | BD 1, 5, 9, 13 · CP 5, 13 · OH 3, 7, 11, 15 · CH on every even step (Level 35%) |
+| Vector-9 | B | BD 1, 5, 9, 13 only |
+| Vector-9 | C | Copy of A, plus SD 13, 14, 15 and 16 |
+| Squelch-03 | A | 1 C (Accent) · 2 C · 3 rest · 4 C (Oct up) · 5 rest · 6 D# · 7 C · 8 rest · 9 G · 10 rest · 11 C (Accent, Slide) · 12 A# · 13 rest · 14 C · 15 G · 16 rest |
+| Nova-6 | A | **Soft pad** patch, **Deep house** set: pad 1 (Cm9) on step 1, then **Hold previous** to step 16 |
+
+Set Squelch-03's **Cutoff** to about 30%, **Reso** 65% and **Env mod** 45%. Use **Copy** and **Paste** for Vector-9 C (Tutorial 5).
+
+### 3. Patch the case
+
+Open **Modular** (⌘4). Leave the sequencer's eight steps as they are. They're already in C minor. You'll wire two voices. Press **Track** under Load wiring if you get lost: it loads every cable below and keeps your knobs.
+
+**Voice 1, the pluck (Output 1):**
+
+1. **Sequence Pitch → VCO A Pitch.** Turn VCO A **Tune** to **+12** so the tune sits an octave up, out of the bass's way.
+2. **VCO A Saw → Filter In**, **Filter Low → VCA A In**, **VCA A Out → Output In 1.**
+3. **Sequence Gate → Envelope A Gate** and **Envelope A Out → VCA A CV.** Set Envelope A to Attack 2%, Decay 25%, Sustain 0%, Release 15%.
+4. **Conductor-8 1 → Sequence Clock.** Output 1 is ×2 by default, so the tune plays in eighth notes. On screen **1**, set **Chance** to **75%** and **Repeat** to **16**. A quarter of the notes now drop out, and the same gaps come back every two bars.
+5. **Conductor-8 2 → Filter CV.** Output 2 is a slow sine, one cycle per bar. Set **Cutoff** to about 30%: the pluck brightens and darkens across each bar.
+
+**Voice 2, the drone (Output 2):**
+
+1. **VCO B Saw → VCA B In** and **VCA B Out → Output In 2.**
+2. **Studio In Squelch-03 Pitch → VCO B Pitch.** The drone now plays whatever note the bass plays. Turn VCO B **Tune** to **+7** so it sits a fifth above.
+3. **Studio In Vector-9 BD → Envelope B Gate** and **Envelope B Out → VCA B CV.** Every kick fires the envelope, so the drone sounds only after each kick.
+4. Set Envelope B to Attack **20%**, Decay **30%**, Sustain **0%**, Release **20%**. With the slow attack, the drone swells in after each kick instead of hitting with it. That's the pumping sound of side-chained house, done with a cable.
+
+**One last cable: Studio In Song Section → Sequence Reset.** Each time a new section starts, the pluck tune goes back to its first note, so every section starts the melody the same way.
+
+Press **Start** in **Pattern** mode to check the parts together. The drone stays silent until Vector-9 plays a kick, and it follows the 303 note by note.
+
+### 4. Make the sections
+
+On the **Song** tab, rename the four starter sections and add three with **+ New section**. Leave **Fill** at none except where shown. The **Modular** row's bank chooses the sequencer bank, and **—** silences both case outputs.
+
+| Section | Bars | Vector-9 | Squelch-03 | Nova-6 | Modular | Fill (Vector-9) | Echo | Hall |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Intro | 8 | — | — | — | A | none | on | on |
+| Groove | 16 | A | A | — | A | C | on | off |
+| Build | 8 | B | A | — | A | C | on | off |
+| Drop | 16 | A | A | A | A | C | on | on |
+| Breakdown | 8 | — | — | A | A | none | on | on |
+| Drop 2 | 16 | A | A | A | A | C | on | on |
+| Outro | 8 | B | — | — | A | none | on | off |
+
+Set Pulsar-16 and Orbit-1 to **—** in every section. Press **+ Song** on each card in the order above: 80 bars, about 2 minutes 37 seconds at 122 BPM.
+
+Listen to what Studio In does as the song moves on. In the Intro and the Breakdown there are no kicks, so the drone falls silent by itself and the pluck plays alone. When the drums return, the drone comes back, already following the bass. You haven't programmed any of that into the sections.
+
+### 5. Mix
+
+| Strip | Settings |
+| --- | --- |
+| Vector-9 | Level 80%, Low +2 dB |
+| Squelch-03 | Level 70%, Echo 15% |
+| Nova-6 | Level 45%, Hall 40% |
+| Modular (the pluck) | Level 55%, Pan L20, Echo 35%, Hall 20% |
+| Modular 2 (the drone) | Level 40%, Pan R20, Low −4 dB, Hall 25% |
+
+Set **Tape Echo** Time to **3/16** so the pluck's echoes land off the beat. Pan the two case voices apart so they don't sit on top of the bass in the middle.
+
+### 6. Perform it as a take
+
+The case is most alive when you play it. Choose **Song** mode, press **● Rec**, then **Start**, and work the case as the song runs:
+
+1. **Intro:** turn the pluck's **Cutoff** up from 20% to 35%.
+2. **Build:** on Conductor-8 screen **1**, lower **Chance** to about 50%. The melody thins out and the tension rises. Put it back to 75% for the Drop.
+3. **Drop:** change screen **1**'s **Rate** to **×4**. The pluck doubles its speed and still lands on the beat.
+4. **Breakdown:** change **Seed** for a new pattern of gaps, and raise Envelope A's **Decay** so the notes ring into the pad.
+5. **Outro:** bring **Cutoff** back down until the pluck fades into the kick.
+
+Press **Stop**, then **Play take** to hear it back. **File › Export Audio…** with **The song, once through** includes the take (Tutorial 12).
+
+**Try next:** move the drone's pitch cable from Squelch-03 Pitch to **Nova-6 Pitch**, so the drone follows the pad's lowest note in the breakdown. Or patch **Vector-9 OH** to Envelope B Gate in place of BD, so the drone swells on the off-beats.
