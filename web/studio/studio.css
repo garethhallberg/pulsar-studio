@@ -303,3 +303,44 @@ dialog.export .takenote{margin:0;padding:8px 10px;border-radius:5px;background:#
 .obtr{display:inline-block;min-width:2.4em;text-align:center;font-variant-numeric:tabular-nums}
 .keysbadge{display:none;margin-left:8px;padding:1px 7px;border-radius:9px;background:var(--led);color:#111;font:700 11px/1.6 "Archivo Narrow";letter-spacing:.03em;vertical-align:middle}
 .unit.keys .keysbadge{display:inline-block}
+
+/* Modular: two rails with controls above the patch bays. */
+#modular{--led:#79e3cd;--btn:#35424d;--tx:#efe6cf;--kp:#ffbd54}
+.patchbar,.case>div,.case .controls,.case .ports{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px}
+.patchbar{justify-content:flex-start}
+.patchbar strong{font-size:23px;margin-right:auto}
+.patchbar span,.patchhelp{color:#c2bcad}
+.patchbar .sm{min-height:36px}
+.patchbar .cut[aria-pressed=true]{background:#ff829a}
+.lesson{margin:9px 0;color:#ffcf82}
+.case{position:relative;padding:8px 8px 38px;border-radius:8px;background:linear-gradient(#484643,#1d1c1c);box-shadow:inset 0 2px #ffffff36,0 10px 20px #0009}
+.case>div{align-items:stretch;gap:3px;background:#101114;padding:3px}
+.case>div+div{margin-top:9px}
+.case section{display:flex;flex:1 1 90px;flex-direction:column;justify-content:space-between;text-align:center;padding:7px 4px 10px;background:linear-gradient(110deg,#374651,#26323c 75%);box-shadow:inset 1px 1px #ffffff40,inset -1px -1px #0008}
+.case>div:last-child section{background:linear-gradient(110deg,#45454a,#302f33 75%)}
+.case section:has(.steps){flex-basis:320px}
+.case section:has(.pulsewheel){flex-basis:204px}
+.case section:has(.kn:nth-child(4)){flex-basis:140px}
+.case section:has(.ports button:nth-child(3)){flex-basis:148px}
+.case h3{font:700 17px/1.25 "Archivo Narrow",sans-serif;margin:0 0 8px;letter-spacing:.04em;border-bottom:1px solid #ffffff38;padding-bottom:5px}
+.case h3:before,.case h3:after{content:"";float:left;width:7px;height:7px;border-radius:50%;margin:5px;background:linear-gradient(135deg,#999 40%,#111 41% 60%,#999 61%);box-shadow:0 1px 3px #000}
+.case h3:after{float:right}
+.case .knob{width:37px;height:37px}
+.case .ports{margin-top:10px;gap:1px;background:#0003;padding:5px 0}
+.case .ports button{font-size:13px;cursor:pointer;min-width:42px;border:0;background:none;padding:3px;touch-action:none}
+.ports i{display:block;margin:0 auto 5px;width:24px;height:24px;border-radius:50%;background:radial-gradient(circle,#08080a 37%,#555 40%,#17181b 51%,#ccc 54%,#888 70%);border:3px solid var(--lead);box-shadow:0 2px 4px #000}
+.ports .sink i{box-shadow:0 0 0 2px #efe6cf}
+.ports .source{color:var(--lead)}
+.ports button:hover i,.ports button[aria-pressed=true] i{outline:2px solid white;outline-offset:3px}
+.case svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;fill:none;stroke-width:4;opacity:.85;filter:drop-shadow(1px 3px 2px #000a);z-index:1}
+.case svg.faint{opacity:.13}
+.case .banks,.case .steps{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;width:100%;padding:0;border:0}
+.case .banks button,.case select{background:#171e24;border:1px solid #070a0c;font:15px "Archivo Narrow",sans-serif;height:34px;cursor:pointer;color:var(--tx);border-radius:3px;text-align:center;padding:0}
+.case .banks [aria-pressed=true],.case select.now{background:var(--led);color:#111}
+.case .running{height:20px;font-size:14px;color:var(--led)}
+.pulsewheel{position:relative;width:84px;height:84px;flex:none}
+.pulsewheel i{position:absolute;left:39px;top:39px;width:6px;height:6px;background:#101114;border-radius:50%}
+.pulsewheel .hit{background:#ffbd54}
+.pulsewheel .now{box-shadow:0 0 0 2px white,0 0 9px white}
+.case .amp{font:46px/1 system-ui;color:#ffbd54}
+@media(max-width:600px){.case section:has(.steps){flex-basis:100%}.case .steps{grid-template-columns:repeat(4,1fr)}}

@@ -8,10 +8,12 @@ artifact works.
 
 Live rack: [Pulsar Studio Rack](https://claude.ai/artifact/T1AA48MdSvFNx8sQFXT4tM) ·
 engine spike: [Pulsar Engine Test](https://claude.ai/artifact/Gvnp6Ptjj81LV8wM5UmxfV) ·
-**[Tutorials](docs/tutorials.md)**: fifteen of them, from a first 808 beat to whole tracks
+**[Tutorials](docs/tutorials.md)**: sixteen of them, from a first 808 beat to whole tracks
 
 More docs: [design and roadmap](docs/design.md) · [modular case plans](docs/modular.md) ·
 [AGENTS.md](AGENTS.md) (how to build, test and change the code safely)
+
+Open [the offline guide](docs/tutorials.html) in a browser alongside the Mac app. After editing `docs/tutorials.md`, run `python3 tools/tutorials.py` with Python-Markdown installed to refresh it.
 
 ## What's in the rack
 
@@ -22,8 +24,11 @@ More docs: [design and roadmap](docs/design.md) · [modular case plans](docs/mod
 | Squelch-03 | 303-style bass | `voice303::Voice303` |
 | Nova-6 | Juno-style chords | `juno::Juno` (6 voices) + `chorus::Chorus` |
 | Orbit-1 | SH-101-style monosynth | `orbit::Orbit` |
+| Modular | Patchable teaching case | `pulsar_engine::modular` |
 
-All five run on one sample-accurate clock inside the engine. Each loops its own
+Start with [Your first patch](docs/tutorials.md#tutorial-16-your-first-patch) or open [Seven Steps](songs/Seven%20Steps.pulsar.json) and choose Modular (⌘4).
+
+All six run on one sample-accurate clock inside the engine. Each loops its own
 pattern length (1–16 steps in the UI, 1–64 for Orbit-1), so lines of different
 lengths phase against each other.
 
@@ -170,7 +175,7 @@ The app has a proper menu bar:
 | File | New Song ⌘N, Open… ⌘O, Open Recent, Close ⌘W, Save ⌘S, Save As… ⇧⌘S, Export Audio… ⌘E, Show Songs Folder |
 | Edit | Undo, Redo, Cut, Copy, Paste, Select All (for text fields) |
 | Transport | Start / Stop (also Space) |
-| View | Rack ⌘1, Mixer ⌘2, Song ⌘3, Enter Full Screen |
+| View | Rack ⌘1, Mixer ⌘2, Song ⌘3, Modular ⌘4, Enter Full Screen |
 
 Songs are saved in `~/Music/Pulsar`. New, Open, Close and Quit ask before
 throwing away unsaved changes; the window title shows the song name and
@@ -233,7 +238,7 @@ writes it, rejects foreign or newer files with a clear message, and has a
 place for migrations. Lists of plain values (a row of steps) stay on one
 line, so files diff well in git.
 
-`songs/` has the five grooves as example songs. In the browser version, the
+`songs/` has the five grooves and the Seven Steps modular example. In the browser version, the
 Save file and Open file… buttons download and import the same files.
 
 **A song file is untrusted data**, since songs get shared. Every `restore()`
@@ -248,7 +253,7 @@ itself.
 
 ```sh
 rustup target add wasm32-unknown-unknown   # once
-cargo test --release                       # 70 tests: clock, patterns, drum voices, bass, chords, Orbit-1 (incl. arp), mixer, pedals, banks, songs, native calls, mixdown, takes, hostile input
+cargo test --release                       # 73 tests: clock, patterns, drum voices, bass, chords, Orbit-1 (incl. arp), mixer, pedals, banks, songs, native calls, mixdown, takes, hostile input
 ./build-wasm.sh                            # → web/studio/engine.wasm (~107 KB, no imports)
 node tools/test_songfile.mjs               # song file format, every example in songs/ opens, untrusted-file helpers
 python3 tools/serve.py                     # → http://localhost:8000/studio/ (no browser caching)

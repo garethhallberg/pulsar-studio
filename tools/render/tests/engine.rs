@@ -396,8 +396,8 @@ fn song_plays_sections_with_banks_mutes_and_fills() {
     load_acid_house(&mut e);
     pulsar_render::load_bass_bank(&mut e, 1, "C^a - - - - - - - - - - - - - - -");
     // section 0: everything, 1 bar; section 1: bass only on bank B, 1 bar
-    e.set_section(0, 1, 0.0, [0, 0, 0, 0, 255], [255; 5], 0, 3);
-    e.set_section(1, 1, 0.0, [255, 255, 1, 255, 255], [255; 5], 0b1000, 3);
+    e.set_section(0, 1, 0.0, [0, 0, 0, 0, 255, 255], [255; 6], 0, 3);
+    e.set_section(1, 1, 0.0, [255, 255, 1, 255, 255, 255], [255; 6], 0b1000, 3);
     e.set_song_entry(0, 0);
     e.set_song_entry(1, 1);
     e.set_song_length(2);
@@ -408,14 +408,14 @@ fn song_plays_sections_with_banks_mutes_and_fills() {
     assert_eq!(e.song_position() >> 8 & 0xff, 0);
     render(&mut e, (bar_samples() as f32) / SR as f32, SR);
     assert_eq!(e.song_position() >> 8 & 0xff, 1, "second section should be playing");
-    assert_eq!(e.playing_banks(), 15 | 15 << 4 | 1 << 8 | 15 << 12 | 15 << 16);
+    assert_eq!(e.playing_banks(), 15 | 15 << 4 | 1 << 8 | 15 << 12 | 15 << 16 | 15 << 20);
 }
 
 #[test]
 fn live_mode_switches_on_the_next_bar() {
     let mut e = engine();
-    e.set_section(0, 4, 0.0, [0; 5], [255; 5], 0, 3);
-    e.set_section(1, 4, 0.0, [2; 5], [255; 5], 0, 3);
+    e.set_section(0, 4, 0.0, [0; 6], [255; 6], 0, 3);
+    e.set_section(1, 4, 0.0, [2; 6], [255; 6], 0, 3);
     e.set_mode(2);
     e.trigger_section(0);
     e.start();
@@ -431,7 +431,7 @@ fn live_mode_switches_on_the_next_bar() {
 #[test]
 fn section_tempo_changes_the_clock() {
     let mut e = engine();
-    e.set_section(0, 1, 100.0, [0; 5], [255; 5], 0, 3);
+    e.set_section(0, 1, 100.0, [0; 6], [255; 6], 0, 3);
     e.set_song_entry(0, 0);
     e.set_song_length(1);
     e.set_mode(1);
@@ -540,7 +540,7 @@ fn orbit_plays_its_sequence_and_sits_out_when_told() {
     assert!(l.iter().all(|x| x.is_finite() && x.abs() <= 1.0));
     // A section with Orbit-1 out: silent.
     e.stop();
-    e.set_section(0, 4, 0.0, [0, 0, 0, 0, 255], [255; 5], 0, 3);
+    e.set_section(0, 4, 0.0, [0, 0, 0, 0, 255, 255], [255; 6], 0, 3);
     e.set_song_entry(0, 0);
     e.set_song_length(1);
     e.set_mode(1);
@@ -850,4 +850,41 @@ fn random_hostile_calls_never_panic_or_poison() {
             assert!(l.iter().chain(r.iter()).all(|x| x.is_finite()), "non-finite output after {name} {a:?}");
         }
     }
+}
+
+#[test]
+fn modular_pitch_gates_and_unplug() {
+    let mut e = engine();
+    // Sequence drives VCO A and VCA A directly.
+    for (id, v) in [(59, 0.5), (82, 1.), (88, 9.), (89, 2.), (92, 15.), (100, 13.), (101, 25.)] {
+        e.set_param(unit::MOD, id, v);
+    }
+    e.start();
+    let (l, _) = render(&mut e, 0.4, SR);
+    let p = step_pitches(&l, 2);
+    assert!(near(p[0], 48) && near(p[1], 60), "{p:?}");
+    assert!(rms(&l[step_samples()*2..]) < 0.001);
+    e.set_param(unit::MOD, 92, 0.);
+    let (l, _) = render(&mut e, 1., SR);
+    assert!(rms(&l) < 0.001);
+}
+
+#[test]
+fn modular_follows_muted_orbit_and_respects_section_mute() {
+    let mut e = engine();
+    for (id, v) in [(59, 0.5), (82, 4.), (88, 9.), (89, 5.), (92, 15.)] {
+        e.set_param(unit::MOD, id, v);
+    }
+    e.set_param(unit::OB, param::MUTE, 1.);
+    e.set_section(0, 1, 0., [0; 6], [255; 6], 0, 3);
+    e.set_section(1, 1, 0., [0; 6], [255; 6], 32, 3);
+    e.set_song_length(2);
+    e.set_song_entry(0, 0);
+    e.set_song_entry(1, 1);
+    e.set_mode(1);
+    e.start();
+    e.orbit_key_on(69, 1.);
+    let (l, _) = render(&mut e, 2.5, SR);
+    assert!(near(pitch(&l[5000..20000]), 69));
+    assert!(rms(&l[100000..]) < 0.001);
 }

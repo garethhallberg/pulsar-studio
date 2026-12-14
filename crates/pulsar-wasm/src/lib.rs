@@ -94,12 +94,12 @@ mod exports {
     #[no_mangle]
     pub extern "C" fn set_section(
         i: u32, bars: u32, tempo: f32,
-        b0: u32, b1: u32, b2: u32, b3: u32, b4: u32,
-        f0: u32, f1: u32, f2: u32, f3: u32, f4: u32,
+        b0: u32, b1: u32, b2: u32, b3: u32, b4: u32, b5: u32,
+        f0: u32, f1: u32, f2: u32, f3: u32, f4: u32, f5: u32,
         mutes: u32, fx: u32,
     ) {
-        let b = [b0, b1, b2, b3, b4].map(|x| x.min(255) as u8);
-        let f = [f0, f1, f2, f3, f4].map(|x| x.min(255) as u8);
+        let b = [b0, b1, b2, b3, b4, b5].map(|x| x.min(255) as u8);
+        let f = [f0, f1, f2, f3, f4, f5].map(|x| x.min(255) as u8);
         engine().set_section(i as usize, bars, tempo, b, f, mutes, fx);
     }
 

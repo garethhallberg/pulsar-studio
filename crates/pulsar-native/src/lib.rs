@@ -393,10 +393,15 @@ mod tests {
         }
         match Call::parse("set_section", &[0.0, 4.0, 0.0, 0.0, 1.0, 255.0, 2.0, 3.0, 255.0, 255.0, 7.0, 255.0, 4.0, 17.0, 3.0]).unwrap() {
             Call::SetSection { banks, fills, mutes, .. } => {
-                assert_eq!(banks, [0, 1, 255, 2, 3]);
-                assert_eq!(fills, [255, 255, 7, 255, 4]);
+                assert_eq!(banks, [0, 1, 255, 2, 3, 255]);
+                assert_eq!(fills, [255, 255, 7, 255, 4, 255]);
                 assert_eq!(mutes, 17);
             }
+            _ => unreachable!(),
+        }
+        let six = [0., 4., 0., 0., 1., 255., 2., 3., 6., 255., 255., 7., 255., 4., 5., 32., 3.];
+        match Call::parse("set_section", &six).unwrap() {
+            Call::SetSection { banks, fills, mutes, .. } => assert_eq!((banks[5], fills[5], mutes), (6, 5, 32)),
             _ => unreachable!(),
         }
         assert_eq!(Call::parse("nope", &[]), None);
@@ -404,8 +409,8 @@ mod tests {
         match Call::parse("set_section", cases[6].1).unwrap() {
             Call::SetSection { banks, fills, .. } => {
                 // The four-unit form from before Orbit-1: Orbit-1 sits out.
-                assert_eq!(banks, [0, 1, 255, 2, 255]);
-                assert_eq!(fills, [255, 255, 7, 255, 255]);
+                assert_eq!(banks, [0, 1, 255, 2, 255, 255]);
+                assert_eq!(fills, [255, 255, 7, 255, 255, 255]);
             }
             _ => unreachable!(),
         }

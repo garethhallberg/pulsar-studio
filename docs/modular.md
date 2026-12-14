@@ -1,6 +1,16 @@
 # Pulsar Modular — design notes
 
-Status: decided 13 December 2026; not started. Builds on [design.md](design.md). Starts after Gareth's first Mac build of Pulsar Studio.
+First playable case, 14 December 2026. See [Tutorial 16](tutorials.md#tutorial-16-your-first-patch) and [Seven Steps](../songs/Seven%20Steps.pulsar.json).
+
+## What you can play today
+
+Open Modular with ⌘4. Two fixed rails hold two oscillators, two envelopes, two VCAs, a low-pass filter, an LFO, a bipolar two-input mixer, an eight-step sequencer with banks A–H, a Euclidean gate generator, Orbit-1 pitch and gate and one output. Start runs the case. Stop silences it, including drones. The Modular strip has the usual pedals, EQ, mute and solo.
+
+The sample loop in `pulsar-engine/src/modular.rs` reads every cable from the previous sample. Each input selects one of 16 outputs or silence. One output can feed several inputs. Each cable adds one sample, including in feedback loops, independently of the device buffer. Pitch is 1 V per octave with 0 V at C3. Gates are 5 V and audio is nominally ±5 V. Output blocks DC and limits peaks before the mixer.
+
+Unit 5 uses parameter IDs 50–67 for knobs, 80–92 for connections and 100–163 for notes (0 rest, 1–25 C2 to C4). The patch is shared across banks. Takes record wiring and knobs. Notes stay in the song. Older songs open with no cables and no modular bank in their saved sections.
+
+The sections below describe the wider plan. Extra Studio In sources, more outputs, movable modules, a scope and the full set of rhythm controls remain open work.
 
 ## Purpose
 

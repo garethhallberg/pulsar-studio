@@ -279,3 +279,17 @@ mod tests {
         assert!(!p.step(8).gate);
     }
 }
+
+/// Evenly spaced hits with the first pulse on the downbeat before rotation.
+pub fn euclidean(step: u64, length: u32, hits: u32, rotation: u32) -> bool {
+    let n = length.clamp(1, 32);
+    let i = ((step % n as u64) as u32 + n - rotation % n) % n;
+    (i * hits.min(n)) % n < hits
+}
+
+#[test]
+fn rotating_three_over_eight() {
+    for i in 0..16 {
+        assert_eq!(euclidean(i, 8, 3, 1), matches!(i % 8, 1 | 4 | 7));
+    }
+}

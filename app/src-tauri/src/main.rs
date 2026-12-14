@@ -462,6 +462,7 @@ fn build_menu(app: &AppHandle, recent: &[PathBuf]) -> tauri::Result<Menu<Wry>> {
         .item(&item("view:rack", "Rack", Some("CmdOrCtrl+1"))?)
         .item(&item("view:mixer", "Mixer", Some("CmdOrCtrl+2"))?)
         .item(&item("view:song", "Song", Some("CmdOrCtrl+3"))?)
+        .item(&item("view:modular", "Modular", Some("CmdOrCtrl+4"))?)
         .separator()
         .fullscreen()
         .build()?;

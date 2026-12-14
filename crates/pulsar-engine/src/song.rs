@@ -18,7 +18,7 @@
 
 pub const SECTIONS: usize = 16;
 pub const ORDER: usize = 64;
-pub const UNITS: usize = 5;
+pub const UNITS: usize = 6;
 pub const STEPS_PER_BAR: u64 = 16;
 /// "No bank": the unit sits the section out, or (for fills) no fill.
 pub const NONE: u8 = 255;

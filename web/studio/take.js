@@ -8,7 +8,12 @@
 // they land on the exact sample. Pattern edits are not part of a take: they
 // change the song itself.
 
+import { UNIT, MOD } from './engine.js';
+
 const PERF = new Set(['set_param', 'select_bank', 'set_mode', 'trigger_section', 'chord_note_on', 'chord_note_off', 'drum_trigger', 'orbit_key_on', 'orbit_key_off']);
+// Modular sequencer cells share the parameter API with the patch controls.
+const performanceCall = (f, a) => PERF.has(f) &&
+  !(f === 'set_param' && a[0] === UNIT.mod && a[1] >= MOD.step && a[1] < MOD.step + 64);
 /** Live notes: part of the performance, never of the starting settings. */
 const NOTES = new Set(['chord_note_on', 'chord_note_off', 'drum_trigger', 'orbit_key_on', 'orbit_key_off']);
 /** Note-on calls and the call that lets go of each. */
@@ -37,7 +42,7 @@ export function createTake(studio) {
 
   // ---- recording ----
   engine.tap = (f, a) => {
-    if (!recording || !PERF.has(f)) return;
+    if (!recording || !performanceCall(f, a)) return;
     const pos = engine.position();
     rec.events.push([Math.max(0, Math.round(pos * 1e4) / 1e4), f, ...a.map(Number)]);
   };
@@ -46,7 +51,7 @@ export function createTake(studio) {
   function beforeStart() {
     if (armed) {
       rec = {
-        initial: studio.initial().filter(([f]) => PERF.has(f) && !NOTES.has(f)).map(([f, a]) => [f, ...a]),
+        initial: studio.initial().filter(([f, a]) => performanceCall(f, a) && !NOTES.has(f)).map(([f, a]) => [f, ...a]),
         events: [],
       };
       return;

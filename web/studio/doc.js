@@ -174,6 +174,7 @@ export function createDoc(studio) {
         play: () => studio.togglePlay(),
         'view:rack': () => studio.showView('rack'),
         'view:mixer': () => studio.showView('mixer'),
+        'view:modular': () => studio.showView('modular'),
         'view:song': () => studio.showView('song'),
       }[m.id];
       if (run) run();

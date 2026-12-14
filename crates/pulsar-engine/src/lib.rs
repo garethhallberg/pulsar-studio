@@ -11,6 +11,7 @@
 
 pub mod calls;
 pub mod mixer;
+mod modular;
 pub mod song;
 pub mod timed;
 pub mod units;
@@ -29,6 +30,7 @@ pub mod unit {
     pub const SQ: u32 = 2;
     pub const NV: u32 = 3;
     pub const OB: u32 = 4;
+    pub const MOD: u32 = 5;
     pub const GLOBAL: u32 = 255;
 }
 
@@ -45,6 +47,9 @@ pub mod param {
     pub const SEND_ECHO: u32 = 44;
     pub const SEND_HALL: u32 = 45;
     pub const SOLO: u32 = 46;
+    pub const MOD_KNOB: u32 = 50;
+    pub const MOD_INPUT: u32 = 80;
+    pub const MOD_STEP: u32 = 100;
     // drums
     pub const ACCENT_LEVEL: u32 = 3;
     // chord unit sequencing
@@ -149,6 +154,7 @@ pub struct Engine {
     pub sq: BassUnit,
     pub nv: ChordUnit,
     pub ob: OrbitUnit,
+    case: modular::Case,
     pub mix: Mixer,
     pub song: Song,
     current_step: i64,
@@ -168,6 +174,7 @@ impl Engine {
             sq: BassUnit::new(),
             nv: ChordUnit::new(),
             ob: OrbitUnit::new(),
+            case: modular::Case::new(),
             mix: Mixer::new(),
             song: Song::new(),
             current_step: -1,
@@ -190,6 +197,7 @@ impl Engine {
         addr_of_mut!((*p).sq).write(BassUnit::new());
         addr_of_mut!((*p).nv).write(ChordUnit::new());
         addr_of_mut!((*p).ob).write(OrbitUnit::new());
+        addr_of_mut!((*p).case).write(modular::Case::new());
         Mixer::init_at(addr_of_mut!((*p).mix));
         addr_of_mut!((*p).song).write(Song::new());
         addr_of_mut!((*p).current_step).write(-1);
@@ -205,6 +213,7 @@ impl Engine {
         self.sq.prepare(sample_rate);
         self.nv.prepare(sample_rate);
         self.ob.prepare(sample_rate);
+        self.case.prepare(sample_rate);
         self.mix.prepare(sample_rate);
         self.sync_echo(true);
     }
@@ -284,6 +293,7 @@ impl Engine {
             return;
         }
         match u {
+            unit::MOD => self.case.set(id, v),
             unit::P16 | unit::V9 => {
                 if id == param::ACCENT_LEVEL {
                     if let Some(d) = self.drums(u) {
@@ -467,6 +477,7 @@ impl Engine {
         self.sq.set_bank(c.banks[2]);
         self.nv.set_bank(c.banks[3]);
         self.ob.set_bank(c.banks[4]);
+        self.case.bank = c.banks[5];
         for (i, s) in self.mix.strips.iter_mut().enumerate() {
             s.section_muted = c.mutes & (1 << i) != 0;
         }
@@ -495,7 +506,7 @@ impl Engine {
                 tempo: if tempo > 0.0 { clamp(tempo, 20.0, 300.0) } else { 0.0 },
                 banks: banks.map(clean),
                 fills: fills.map(clean),
-                mutes: (mutes & 0x1f) as u8,
+                mutes: (mutes & ((1 << song::UNITS) - 1)) as u8,
                 fx: (fx & 0b11) as u8,
             };
         }
@@ -530,7 +541,7 @@ impl Engine {
     /// order (unit `u` at bits `4u..4u+4`; 15 = none).
     pub fn playing_banks(&self) -> u32 {
         let b = |x: Option<usize>| x.map_or(15, |v| (v as u32).min(14));
-        b(self.p16.bank) | b(self.v9.bank) << 4 | b(self.sq.bank) << 8 | b(self.nv.bank) << 12 | b(self.ob.bank) << 16
+        b(self.p16.bank) | b(self.v9.bank) << 4 | b(self.sq.bank) << 8 | b(self.nv.bank) << 12 | b(self.ob.bank) << 16 | b(self.case.bank) << 20
     }
 
     /// Orbit-1 step `i` of `bank` (64 steps; `slide` = tie).
@@ -597,6 +608,7 @@ impl Engine {
     pub fn start(&mut self) {
         self.timed.clear();
         self.clock.start();
+        self.case.reset();
         self.song.start();
         self.sync_echo(true);
     }
@@ -675,7 +687,7 @@ impl Engine {
                     let b = self.sq.tick();
                     let c = self.nv.tick();
                     let o = self.ob.tick();
-                    (*l, *r) = self.mix.tick([(d1, d1), (d2, d2), (b, b), c, (o, o)]);
+                    (*l, *r) = self.mix.tick([(d1, d1), (d2, d2), (b, b), c, (o, o), (0.0, 0.0)]);
                     continue;
                 }
                 self.current_step = n as i64;
@@ -688,13 +700,15 @@ impl Engine {
                 self.sq.on_step(n, step_samples);
                 self.nv.on_step(n, step_samples);
                 self.ob.on_step(n, step_samples);
+                self.case.step(n, step_samples);
             }
             let d1 = self.p16.tick();
             let d2 = self.v9.tick();
             let b = self.sq.tick();
             let c = self.nv.tick();
             let o = self.ob.tick();
-            (*l, *r) = self.mix.tick([(d1, d1), (d2, d2), (b, b), c, (o, o)]);
+            let m = if self.clock.is_playing() { self.case.tick(&self.ob.voice) } else { 0.0 };
+            (*l, *r) = self.mix.tick([(d1, d1), (d2, d2), (b, b), c, (o, o), (m, m)]);
         }
     }
 }

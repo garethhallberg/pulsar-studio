@@ -6,6 +6,7 @@ import { knob, pct } from './ui.js';
 import { drumUnit } from './units/drums.js';
 import { bassUnit } from './units/bass.js';
 import { novaUnit } from './units/nova.js';
+import { modularUnit } from './units/modular.js';
 import { orbitUnit } from './units/orbit.js';
 import { SONGS } from './songs.js';
 import { createMixer } from './mixer.js';
@@ -35,7 +36,7 @@ const save = () => {
 /** Autosave now, rather than in 250 ms (before quitting). */
 const flush = () => { clearTimeout(saveTimer); saveTimer = 0; store(); };
 
-const units = [drumUnit('p16', engine, save), drumUnit('v9', engine, save), bassUnit(engine, save), novaUnit(engine, save), orbitUnit(engine, save)];
+const units = [drumUnit('p16', engine, save), drumUnit('v9', engine, save), bassUnit(engine, save), novaUnit(engine, save), orbitUnit(engine, save), modularUnit(engine, save)];
 units.forEach((u) => (u.playing = () => playing));
 
 // Master level is shared by the transport knob and the mixer's master fader.
@@ -75,9 +76,10 @@ function applyState(s) {
 
 // ---- views ----
 function showView(v) {
-  if (!['rack', 'mixer', 'song'].includes(v)) v = 'rack';
+  if (!['rack', 'mixer', 'song', 'modular'].includes(v)) v = 'rack';
   $('rack').hidden = v !== 'rack';
   $('mixer').hidden = v !== 'mixer';
+  $('modular').hidden = v !== 'modular';
   $('song').hidden = v !== 'song';
   document.querySelectorAll('.tabs [role=tab]').forEach((b) => b.setAttribute('aria-selected', b.dataset.v === v));
   if (v === 'mixer') mixer.sync();

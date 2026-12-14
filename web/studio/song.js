@@ -25,11 +25,11 @@ function starter() {
   return {
     mode: 'pattern',
     sections: [
-      // Banks per box in rack order: Pulsar-16, Vector-9, Squelch-03, Nova-6, Orbit-1.
-      section('Intro', 4, [-1, 0, -1, 0, -1]),
-      section('Groove', 8, [0, 0, 0, 0, 0]),
-      section('Break', 4, [-1, -1, 0, 0, -1]),
-      section('Drop', 8, [0, 0, 0, 0, 0], { echo: false }),
+      // Banks per box in rack order: Pulsar-16, Vector-9, Squelch-03, Nova-6, Orbit-1, Modular.
+      section('Intro', 4, [-1, 0, -1, 0, -1, -1]),
+      section('Groove', 8, [0, 0, 0, 0, 0, 0]),
+      section('Break', 4, [-1, -1, 0, 0, -1, -1]),
+      section('Drop', 8, [0, 0, 0, 0, 0, 0], { echo: false }),
     ],
     order: [0, 1, 2, 3],
     cue: 0,

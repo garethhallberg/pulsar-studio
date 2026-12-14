@@ -1,0 +1,1455 @@
+<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pulsar Studio · Tutorials</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#141619;color:#e6e5df;font:17px/1.65 system-ui,sans-serif}
+.layout{max-width:1250px;margin:auto;display:grid;grid-template-columns:310px minmax(0,1fr)}
+aside{position:sticky;top:0;height:100vh;overflow:auto;background:#1c2025;border-inline:1px solid #32383c;padding:22px 12px}
+.brand{display:flex;gap:12px;align-items:center;padding:6px 12px 18px;font-weight:750;font-size:20px;color:white;text-decoration:none}
+svg{width:46px;color:#78e3cd}
+nav a{display:flex;gap:11px;align-items:baseline;padding:9px 10px;border-radius:5px;color:#c3cbd2;text-decoration:none;font-size:14px;line-height:1.4}
+nav b,small{color:#79e3cd;font:600 13px ui-monospace,monospace}
+nav b{min-width:19px}
+nav a:hover,nav a[aria-current]{background:#303b40;color:white}
+main{padding:48px clamp(20px,5vw,72px) 35vh;min-width:0}
+h1,h2,h3{line-height:1.18;letter-spacing:-.03em;text-wrap:balance;color:#fff}
+h1{font-size:clamp(36px,5vw,56px);margin:0 0 10px}
+h2{display:flex;gap:16px;align-items:baseline;font-size:clamp(28px,3vw,38px);margin:0 0 24px}
+small{font-size:20px}
+h3{font-size:24px;margin:40px 0 14px}
+strong{color:#ffcf82}
+a{color:#79e3cd;text-underline-offset:4px}
+section{border-top:1px solid #41464d;margin-top:44px;padding-top:32px;scroll-margin-top:16px}
+li{padding-left:5px;margin:9px 0}
+li::marker{color:#79e3cd;font-weight:bold}
+ol,ul{padding-left:1.5em}
+.scroll{overflow:auto;margin:24px 0}
+table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;vertical-align:top;padding:9px 12px;border-bottom:1px solid #41464d}
+th{background:#273336;color:#9ff3dd}
+tr:nth-child(even){background:#1c2025}
+.top{display:none}
+@media(max-width:840px){
+.layout{display:flex;flex-direction:column}
+aside{position:static;height:auto;width:100%}
+main{padding-top:26px}
+nav{columns:2 235px}
+nav a{break-inside:avoid}
+.top{display:block;position:fixed;bottom:10px;right:12px;padding:7px 13px;background:#273336;border-radius:5px;font-size:14px}
+}
+@media print{
+aside,.top{display:none}
+.layout{display:block}
+main{padding:0}
+body{font-size:11pt}
+*{color:black!important;background:white!important}
+section{break-before:page;margin:0}
+h2,h3,tr{break-inside:avoid}
+.scroll{overflow:visible}
+}
+</style>
+<div class="layout">
+<aside id="contents">
+<a class="brand" href="#guide"><svg viewBox="0 0 48 34" aria-hidden="true"><path d="M0 18H10L15 7L22 29L28 3L34 18H48" fill="none" stroke="currentColor" stroke-width="3"/></svg>Pulsar Studio</a>
+<nav aria-label="Tutorials"><a href="#before-you-start"><b>•</b>Before you start</a>
+<a href="#tutorial-1-pulsar-16-a-first-808-beat"><b>01</b>Pulsar-16, a first 808 beat</a>
+<a href="#tutorial-2-vector-9-a-909-house-groove"><b>02</b>Vector-9, a 909 house groove</a>
+<a href="#tutorial-3-squelch-03-an-acid-bass-line"><b>03</b>Squelch-03, an acid bass line</a>
+<a href="#tutorial-4-nova-6-chords-pads-and-arpeggios"><b>04</b>Nova-6, chords, pads and arpeggios</a>
+<a href="#tutorial-5-banks-variations-and-fills"><b>05</b>Banks, variations and fills</a>
+<a href="#tutorial-6-the-mixer-and-pedals"><b>06</b>The Mixer and pedals</a>
+<a href="#tutorial-7-the-song-view-from-loop-to-song"><b>07</b>The Song view, from loop to song</a>
+<a href="#tutorial-8-live-mode-performing-the-song"><b>08</b>Live mode, performing the song</a>
+<a href="#tutorial-9-save-open-and-export"><b>09</b>Save, open and export</a>
+<a href="#tutorial-10-arrange-an-acid-house-track"><b>10</b>Arrange an acid house track</a>
+<a href="#tutorial-11-arrange-an-electro-track"><b>11</b>Arrange an electro track</a>
+<a href="#tutorial-12-record-a-take"><b>12</b>Record a take</a>
+<a href="#tutorial-13-orbit-1-a-lead-line"><b>13</b>Orbit-1, a lead line</a>
+<a href="#tutorial-14-orbit-1-from-a-blank-panel"><b>14</b>Orbit-1 from a blank panel</a>
+<a href="#tutorial-15-play-a-sequence-through-the-changes"><b>15</b>Play a sequence through the changes</a>
+<a href="#tutorial-16-your-first-patch"><b>16</b>Your first patch</a></nav>
+</aside>
+<main id="guide">
+<h1>Studio tutorials</h1>
+<p>Sixteen hands-on lessons. For the modular case, jump to <a href="#tutorial-16-your-first-patch">Your first patch</a>.</p>
+<section id="before-you-start"><h2><small>•</small>Before you start</h2>
+<p>Tutorials 1 to 4 start from a new, empty song and build one instrument's part each, about ten minutes apiece: an 808 beat, a 909 groove on top, an acid bass line and chords. Tutorials 5 to 9 turn that loop into a finished song: variations in banks, a mix, an arrangement, a live performance and a WAV. Tutorials 10 and 11 put it all together, arranging a complete acid house track and a complete electro track from scratch. Tutorial 12 records a performance as a take. Tutorials 13 to 15 bring in Orbit-1, the fifth box: a lead line with its arpeggiator, its sounds built from a blank panel, and a whole track played live through key transpose. Do them in order; each builds on the one before.</p>
+<p><strong>Start from a blank slate.</strong> In the Mac app choose File › New Song (⌘N). In the browser version press <strong>New</strong> next to the tabs. The rack patterns are empty and Modular has a starter sequence with no cables, the tempo is 120 BPM and swing is 0%. If you have unsaved work, Pulsar asks first.</p>
+<p><strong>The transport</strong> is the bar across the top:</p>
+<ul>
+<li><strong>Start / Stop</strong>, or the Space bar, runs every box from step 1. All the boxes share one clock, so they always line up.</li>
+<li><strong>Tempo</strong> sets the speed, 60 to 180 BPM. <strong>Swing</strong> delays every second 16th step, from 0% (straight) to 60% (heavy shuffle). <strong>Master</strong> is the overall volume.</li>
+<li>The four dots beside the tempo display light on each beat.</li>
+</ul>
+<p><strong>Knobs:</strong> drag up to turn a knob up and down to turn it down. Click a knob, then use the arrow keys for small steps. The value shows under each knob.</p>
+<p><strong>Steps:</strong> each box has 16 steps, one bar of 16th notes; steps 1, 5, 9 and 13 are the four beats. While the song plays, a light runs along the steps to show where it is. You can change anything while it plays.</p>
+<p><strong>Stay on bank A and the Rack tab</strong> for these tutorials. Each box has eight pattern banks (A to H); Where next explains how to use the others.</p>
+<p><strong>Save as you go</strong> with File › Save (⌘S), or <strong>Save file</strong> in the browser version.</p></section>
+<section id="tutorial-1-pulsar-16-a-first-808-beat"><h2><small>01</small>Pulsar-16, a first 808 beat</h2>
+<p>You build an electro beat on the 808-style box: a booming kick, snare, ticking hats and a cowbell, with accents and tuning.</p>
+<p><strong>The panel, top to bottom:</strong></p>
+<ul>
+<li><strong>Level, Length, Mute, Clear</strong> across the top work the same on every box. Clear empties the bank you're on.</li>
+<li><strong>Instrument select:</strong> one button per voice (BD bass drum, SD snare, LT/MT/HT toms, RS rimshot, CP clap, CB cowbell, CY cymbal, OH open hat, CH closed hat, AC accent). Tap one to hear it and select it.</li>
+<li><strong>The grid:</strong> every voice as a row of 16 steps. Click a cell to turn a step on or off; click a row's name to select that voice.</li>
+<li><strong>Voice controls:</strong> Level, Tune (±7 semitones) and Decay for the selected voice. On the snare, Decay is called Snappy and sets how much rattle there is.</li>
+<li><strong>The step row</strong> along the bottom shows the selected voice's 16 steps as big keys, like the original's.</li>
+</ul>
+<h3>Build the beat</h3>
+<ol>
+<li>Press <strong>Start</strong>. Nothing plays yet: the bank is empty, but the light moves along the steps.</li>
+<li>Select <strong>BD</strong> and light steps <strong>1, 7 and 11</strong>. That off-beat kick is the electro bounce.</li>
+<li>Select <strong>SD</strong> and light <strong>5 and 13</strong>: the backbeat.</li>
+<li>Select <strong>CH</strong> and light every odd step, <strong>1, 3, 5 … 15</strong>: steady 8th-note hats.</li>
+<li>Select <strong>OH</strong> and light <strong>15</strong>. The open hat rings until the closed hat on step 1 cuts it off, as on the real machine.</li>
+<li>Select <strong>CB</strong> and light <strong>4 and 12</strong> for the classic 808 cowbell. Turn its Level down to about 40% so it sits back.</li>
+</ol>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Voice</th>
+<th>Steps</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BD</td>
+<td>1, 7, 11</td>
+<td>Off-beat electro kick</td>
+</tr>
+<tr>
+<td>SD</td>
+<td>5, 13</td>
+<td>Backbeat</td>
+</tr>
+<tr>
+<td>CH</td>
+<td>1, 3, 5, 7, 9, 11, 13, 15</td>
+<td>8th-note hats</td>
+</tr>
+<tr>
+<td>OH</td>
+<td>15</td>
+<td>Open hat into the next bar</td>
+</tr>
+<tr>
+<td>CB</td>
+<td>4, 12</td>
+<td>Cowbell colour</td>
+</tr>
+<tr>
+<td>AC</td>
+<td>1, 11</td>
+<td>Accents (next section)</td>
+</tr>
+</tbody>
+</table></div>
+<h3>Shape the sound</h3>
+<ol>
+<li><strong>Accent:</strong> select <strong>AC</strong> and light <strong>1 and 11</strong>. Every voice on those steps hits harder. AC's Level knob sets how much harder; try 80%.</li>
+<li><strong>Long kick:</strong> select BD, turn <strong>Decay</strong> to about 75% and <strong>Tune</strong> to −2 st. The kick becomes the long, low 808 boom.</li>
+<li><strong>Snare snap:</strong> select SD and turn <strong>Snappy</strong> up for a crisper crack, or down for a dull thump. Try <strong>CP</strong> (clap) on 5 and 13 as well, doubling the snare.</li>
+<li><strong>Feel:</strong> turn <strong>Swing</strong> to about 15%. The hats start to shuffle.</li>
+</ol>
+<p>Listen for: the kick's tail filling the gaps, the hats ticking evenly, and the open hat cut short on each downbeat. If the kick sounds muddy, shorten its Decay a little.</p></section>
+<section id="tutorial-2-vector-9-a-909-house-groove"><h2><small>02</small>Vector-9, a 909 house groove</h2>
+<p>You build a four-to-the-floor house groove on the 909-style box, then layer it with the 808 beat from Tutorial 1.</p>
+<p>Vector-9 works exactly like Pulsar-16: the same grid, instrument select, voice controls and step row. Its kit is different: a punchy kick, a brighter snare and clap, and gritty hats, crash and ride. Its voices are BD, SD, LT/MT/HT, RS, CP, CH closed hat, OH open hat, CR crash, RD ride and AC accent.</p>
+<h3>Build the groove</h3>
+<ol>
+<li>Press <strong>Mute</strong> on Pulsar-16 so you hear Vector-9 on its own. Set the tempo to <strong>124</strong>.</li>
+<li>Select <strong>BD</strong> and light <strong>1, 5, 9 and 13</strong>: a kick on every beat.</li>
+<li>Select <strong>CP</strong> and light <strong>5 and 13</strong>.</li>
+<li>Select <strong>OH</strong> and light the off-beats <strong>3, 7, 11 and 15</strong>. This is the house "tss" between the kicks.</li>
+<li>Select <strong>CH</strong> and light the even steps <strong>2, 4, 6 … 16</strong>. Each closed hat cuts off the open hat before it, so the off-beat hats stay short and crisp.</li>
+<li>Select <strong>AC</strong> and light <strong>3, 7, 11 and 15</strong>. The accented off-beats push the groove forward.</li>
+</ol>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Voice</th>
+<th>Steps</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BD</td>
+<td>1, 5, 9, 13</td>
+<td>Four-to-the-floor kick</td>
+</tr>
+<tr>
+<td>CP</td>
+<td>5, 13</td>
+<td>Clap on 2 and 4</td>
+</tr>
+<tr>
+<td>OH</td>
+<td>3, 7, 11, 15</td>
+<td>Off-beat open hat</td>
+</tr>
+<tr>
+<td>CH</td>
+<td>2, 4, 6, 8, 10, 12, 14, 16</td>
+<td>16th hats that cut the open hat</td>
+</tr>
+<tr>
+<td>AC</td>
+<td>3, 7, 11, 15</td>
+<td>Accented off-beats</td>
+</tr>
+</tbody>
+</table></div>
+<h3>Shape the sound</h3>
+<ol>
+<li><strong>Kick:</strong> select BD and try <strong>Decay</strong> at about 60% for a deeper kick, or 30% for a tight one. <strong>Tune</strong> +2 st makes it punchier.</li>
+<li><strong>Hats:</strong> select OH and turn <strong>Decay</strong> down for a shorter "tst", up for a washy hat. Turn CH's Level down to about 35% so the 16ths sit under the off-beats.</li>
+<li><strong>Snare fill:</strong> select <strong>SD</strong> and light <strong>14, 15 and 16</strong> for a roll into the next bar. Turn <strong>Snappy</strong> up for more rattle.</li>
+<li><strong>Ride:</strong> select <strong>RD</strong> and light <strong>1, 5, 9 and 13</strong> for a ride on every beat. Turn its Level to about 30%.</li>
+</ol>
+<h3>Layer it with the 808</h3>
+<ol>
+<li>Unmute <strong>Pulsar-16</strong>. Both boxes now play together on the same clock.</li>
+<li>Two kicks fight each other. On Pulsar-16, select <strong>BD</strong> and turn its <strong>Level</strong> to 0, or click its steps off.</li>
+<li>Keep the 808's cowbell and accents as colour. Turn the 808's <strong>CH</strong> Level down so the two sets of hats don't pile up.</li>
+<li>Balance the two boxes with each box's <strong>Level</strong> knob at the top of its panel.</li>
+</ol>
+<p>Listen for: the 909 driving the groove and the 808 adding swing and colour on top. If it feels busy, take steps out rather than adding more.</p></section>
+<section id="tutorial-3-squelch-03-an-acid-bass-line"><h2><small>03</small>Squelch-03, an acid bass line</h2>
+<p>You write a 16-step acid line on the 303-style bass, then make it squelch by working the filter while it plays.</p>
+<p><strong>The panel:</strong></p>
+<ul>
+<li><strong>The step row</strong> along the bottom: each key shows its note, ▲/▼ for octave up/down, <strong>A</strong> for accent, and a red bar into the next step for a slide. A dot means a rest. Click a step to select it.</li>
+<li><strong>The keyboard</strong> sets the selected step's note, from C to the C above. After a tap, the selection moves on to the next step.</li>
+<li><strong>Rest, Oct down, Oct up, Accent, Slide</strong> change the selected step; <strong>‹ ›</strong> move the selection.</li>
+<li><strong>Synth knobs:</strong> Tune, Cutoff, Reso (resonance), Env mod, Decay, Accent and Drive, plus <strong>Wave</strong> (saw or square) and <strong>Randomise line</strong>.</li>
+</ul>
+<h3>Enter the notes</h3>
+<p>Write the line with the transport stopped: each tap then plays its note so you hear what you enter.</p>
+<ol>
+<li>Mute both drum boxes for now. Click <strong>step 1</strong> on Squelch-03.</li>
+<li>For each step in the table, press its extras first (Oct up, Accent, Slide), then tap its note. The tap moves you to the next step.</li>
+<li>For a rest, press <strong>›</strong> to skip the step. In a new song every step starts as a rest.</li>
+</ol>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Note</th>
+<th>Extras</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>C</td>
+<td>Accent</td>
+</tr>
+<tr>
+<td>2</td>
+<td>C</td>
+<td>Oct up</td>
+</tr>
+<tr>
+<td>3</td>
+<td>rest</td>
+<td></td>
+</tr>
+<tr>
+<td>4</td>
+<td>C</td>
+<td></td>
+</tr>
+<tr>
+<td>5</td>
+<td>D#</td>
+<td>Slide</td>
+</tr>
+<tr>
+<td>6</td>
+<td>F</td>
+<td></td>
+</tr>
+<tr>
+<td>7</td>
+<td>rest</td>
+<td></td>
+</tr>
+<tr>
+<td>8</td>
+<td>C</td>
+<td>Oct up, Accent</td>
+</tr>
+<tr>
+<td>9</td>
+<td>C</td>
+<td></td>
+</tr>
+<tr>
+<td>10</td>
+<td>rest</td>
+<td></td>
+</tr>
+<tr>
+<td>11</td>
+<td>G</td>
+<td>Slide</td>
+</tr>
+<tr>
+<td>12</td>
+<td>A#</td>
+<td></td>
+</tr>
+<tr>
+<td>13</td>
+<td>C</td>
+<td>Oct up, Accent</td>
+</tr>
+<tr>
+<td>14</td>
+<td>rest</td>
+<td></td>
+</tr>
+<tr>
+<td>15</td>
+<td>D#</td>
+<td></td>
+</tr>
+<tr>
+<td>16</td>
+<td>F</td>
+<td>Slide</td>
+</tr>
+</tbody>
+</table></div>
+<p>Made a mistake? Click the step, then tap the right note or toggle the extra off. <strong>Rest</strong> turns a note back into a rest.</p>
+<h3>Make it squelch</h3>
+<ol>
+<li>Unmute the drums and press <strong>Start</strong>.</li>
+<li>Turn <strong>Cutoff</strong> down to about 20% and <strong>Reso</strong> up to about 80%. The line goes dark and whistles.</li>
+<li>Slowly turn <strong>Env mod</strong> up. Each note now opens the filter with a "yow". Turn <strong>Decay</strong> up for longer sweeps, down for short blips.</li>
+<li>Turn <strong>Accent</strong> up. Accented notes jump out with a sharper squelch, and runs of accents climb higher, as on the original.</li>
+<li>Sweep <strong>Cutoff</strong> up and down over a few bars. This one move is most of acid house.</li>
+<li>Turn <strong>Drive</strong> up for grit, and try <strong>Wave: square</strong> for a hollower tone.</li>
+</ol>
+<h3>Try an odd length</h3>
+<p>Set Squelch-03's <strong>Length</strong> to <strong>7 steps</strong>. The line now loops every 7 steps against the 16-step drums, so it lands somewhere new each bar and only lines up again after 7 bars: the Steve Reich trick. Set it back to 16 when you've heard enough.</p>
+<p><strong>Randomise line</strong> writes a new random line from the C minor pentatonic scale (C, D#, F, G, A#). Press it a few times for ideas, then fix the notes you like by hand.</p></section>
+<section id="tutorial-4-nova-6-chords-pads-and-arpeggios"><h2><small>04</small>Nova-6, chords, pads and arpeggios</h2>
+<p>You add deep house chord stabs on the Juno-style synth, try a slow pad in a second bank, turn the chords into an arpeggio, and play it live from the computer keyboard.</p>
+<p><strong>The panel:</strong></p>
+<ul>
+<li><strong>Chord set:</strong> Deep house, Detroit stabs, Garage organ or Pop chords. Each set fills the eight <strong>chord pads</strong> with chords that work together.</li>
+<li><strong>Chord pads:</strong> tap one to hear it and place it on the selected step. The selection then moves on, as on Squelch-03.</li>
+<li><strong>Rest</strong> and <strong>Hold previous</strong> (keep the chord before it sounding) for the selected step; <strong>‹ ›</strong> move the selection.</li>
+<li><strong>Mode</strong> (chords or arpeggio), <strong>Arp</strong> direction and <strong>Gate</strong> (how long each chord or note lasts).</li>
+<li><strong>Patch:</strong> six starting sounds. The sliders beside them are the Juno panel: LFO, DCO (Saw, Pulse, PWM, Sub, Noise), HPF, VCF (Freq, Res, Env, LFO, Kybd), VCA, ENV (A, D, S, R) and Chorus (Off, I, II, I+II). Sliders show 0 to 10.</li>
+</ul>
+<h3>Place chord stabs</h3>
+<ol>
+<li>Keep the <strong>Deep house</strong> chord set and the <strong>House stab</strong> patch. Stop the transport so each pad plays as you place it.</li>
+<li>Click <strong>step 3</strong> in Nova-6's step row and tap pad <strong>1 (Cm9)</strong>.</li>
+<li>Click <strong>step 6</strong> and tap pad <strong>1</strong> again.</li>
+<li>Click <strong>step 11</strong> and tap pad <strong>2 (Fm9)</strong>. Click <strong>step 14</strong> and tap pad <strong>2</strong>.</li>
+<li>Press <strong>Start</strong>. The stabs fall between the kicks and answer them.</li>
+</ol>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Pad</th>
+<th>Chord</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>3</td>
+<td>1</td>
+<td>Cm9</td>
+</tr>
+<tr>
+<td>6</td>
+<td>1</td>
+<td>Cm9</td>
+</tr>
+<tr>
+<td>11</td>
+<td>2</td>
+<td>Fm9</td>
+</tr>
+<tr>
+<td>14</td>
+<td>2</td>
+<td>Fm9</td>
+</tr>
+</tbody>
+</table></div>
+<h3>Shape the stab</h3>
+<ol>
+<li><strong>Gate:</strong> turn it down to about 25% for short, plucky stabs; up for chords that ring to the next one.</li>
+<li><strong>VCF Freq</strong> darkens or opens the sound. <strong>VCF Env</strong> sets how much each stab opens the filter; <strong>Res</strong> adds a ringing edge.</li>
+<li><strong>ENV D</strong> (decay) sets how quickly the stab dies away. Raise it for a longer tail.</li>
+<li><strong>Chorus:</strong> try <strong>I</strong>, <strong>II</strong> and <strong>I+II</strong>. The chorus is half of the Juno sound: wide and shimmering. <strong>Off</strong> shows how much it adds.</li>
+</ol>
+<h3>Try a pad in bank B</h3>
+<ol>
+<li>Click <strong>B</strong> in Nova-6's <strong>Bank</strong> row. Bank B is empty; your stabs are safe in bank A.</li>
+<li>Choose the <strong>Soft pad</strong> patch.</li>
+<li>Click <strong>step 1</strong> and tap pad <strong>1 (Cm9)</strong>. Press <strong>Hold previous</strong> seven times to hold it through step 8.</li>
+<li>On <strong>step 9</strong> tap pad <strong>3 (Abmaj7)</strong>, then press <strong>Hold previous</strong> seven more times.</li>
+<li>Play it. The long attack (ENV A) makes each chord swell in. Turn <strong>LFO Delay</strong> and <strong>VCF LFO</strong> up a little for slow movement.</li>
+<li>Click <strong>A</strong> to go back to the stabs and choose the House stab patch again: the patch belongs to the whole box, not to a bank. A bank change waits for the start of the next bar, so the music never stumbles.</li>
+</ol>
+<h3>Turn chords into an arpeggio</h3>
+<ol>
+<li>Back on bank A, press <strong>Mode</strong> until it says <strong>arpeggio</strong>. Each chord now plays one note per step instead of all at once.</li>
+<li>Press <strong>Arp</strong> to step through <strong>up</strong>, <strong>down</strong>, <strong>up-down</strong> and <strong>random</strong>.</li>
+<li>Use <strong>Hold previous</strong> after a chord so the arpeggio keeps running through it. Lower <strong>Gate</strong> for staccato notes.</li>
+<li>Press <strong>Mode</strong> again to go back to chords.</li>
+</ol>
+<h3>Play it live</h3>
+<p>The computer keyboard plays Nova-6 directly. <strong>A S D F G H J K</strong> are the white notes from C, <strong>W E T Y U</strong> the black notes, and <strong>Z</strong> / <strong>X</strong> shift the octave down and up. Play over the running track, and switch patches to hear the same notes as stab, pad, strings, brass, hoover or organ.</p></section>
+<section id="tutorial-5-banks-variations-and-fills"><h2><small>05</small>Banks, variations and fills</h2>
+<p>You copy your groove into new banks, change them into a variation and a fill, and switch between them while the track plays.</p>
+<p>Every box has eight banks, <strong>A</strong> to <strong>H</strong>, in its <strong>Bank</strong> row. Each bank is a complete pattern with its own length. Synth settings such as Squelch-03's knobs or Nova-6's patch belong to the box, so they're shared by all its banks.</p>
+<p><strong>Reading the Bank row:</strong></p>
+<ul>
+<li>The highlighted letter is the bank you're editing and the one that plays.</li>
+<li>A line under a letter means that bank has notes in it.</li>
+<li>A red dot shows the bank that's playing right now.</li>
+<li><strong>Copy</strong> copies the bank you're on; <strong>Paste</strong> replaces the bank you're on with the copy. The two drum boxes share a clipboard, so you can copy a pattern from one to the other.</li>
+</ul>
+<h3>Make a variation</h3>
+<ol>
+<li>Start the track from Tutorial 4, on bank A everywhere.</li>
+<li>On <strong>Vector-9</strong>, press <strong>Copy</strong>, click <strong>B</strong>, then press <strong>Paste</strong>. Bank B is now an exact copy of A, and it's playing.</li>
+<li>On bank B, select <strong>CR</strong> (crash) and light <strong>step 1</strong>. Select <strong>SD</strong> and light <strong>7 and 15</strong> for extra snare hits.</li>
+<li>Click <strong>A</strong>, then <strong>B</strong>, while it plays. Each change waits for the start of the next bar, so the groove never stumbles.</li>
+</ol>
+<h3>Make a fill</h3>
+<ol>
+<li>On Vector-9, click <strong>B</strong>, <strong>Copy</strong>, click <strong>C</strong>, <strong>Paste</strong>.</li>
+<li>On bank C, select <strong>SD</strong> and light <strong>11 to 16</strong>. Select <strong>AC</strong> and light <strong>13 to 16</strong> so the roll builds.</li>
+<li>Select <strong>BD</strong> and clear <strong>step 13</strong> so the roll has room.</li>
+<li>Click <strong>C</strong> for one bar, then <strong>A</strong> again. A fill usually lasts one bar before the next section; the Song view can play it for you automatically on a section's last bar.</li>
+</ol>
+<h3>Vary the bass</h3>
+<ol>
+<li>On <strong>Squelch-03</strong>, <strong>Copy</strong> bank A, click <strong>B</strong> and <strong>Paste</strong>.</li>
+<li>On bank B, click a few steps and press <strong>Oct up</strong>, or tap new notes. Turn some rests into notes for a busier line.</li>
+<li>Set bank B's <strong>Length</strong> to <strong>12</strong>. Each bank keeps its own length, so A stays at 16.</li>
+<li>Switch Squelch-03 between A and B while the drums stay on A.</li>
+</ol>
+<p><strong>Tips:</strong> Clear only empties the bank you're on. To start a bank from nothing, click an empty letter (one without a line). Keep bank A as your main groove and build variations in B to H.</p></section>
+<section id="tutorial-6-the-mixer-and-pedals"><h2><small>06</small>The Mixer and pedals</h2>
+<p>You balance the four boxes, give each its own space with EQ and pan, add echo and reverb from the send pedals, and glue the mix together on the master.</p>
+<p>Open the <strong>Mixer</strong> tab (⌘2 in the Mac app). Keep the track playing throughout: mixing is done by ear.</p>
+<p><strong>Each box has a strip, top to bottom:</strong></p>
+<ul>
+<li><strong>EQ:</strong> High, Mid and Low, each ±12 dB, around 8 kHz, 1 kHz and 120 Hz. The middle position (0 dB) changes nothing.</li>
+<li><strong>Echo</strong> and <strong>Hall:</strong> how much of the box goes to the Tape Echo and Hall pedals.</li>
+<li><strong>Pan:</strong> left or right; C is centre.</li>
+<li><strong>Level</strong> fader with a meter beside it. It's the same control as the Level knob on the box's panel.</li>
+<li><strong>M</strong> mutes the box; <strong>S</strong> solos it, so you hear only the soloed boxes.</li>
+</ul>
+<p>The <strong>Master</strong> strip on the right sets the overall level.</p>
+<h3>Balance</h3>
+<ol>
+<li>Pull every fader down to about a third, then bring each box up in turn: kick drum box first, then bass, then the other drums, then chords.</li>
+<li>Watch the master meter. Peaks should stay below the top; the Wall pedal catches anything over.</li>
+<li><strong>Solo</strong> a box to hear it on its own, and press <strong>S</strong> again to bring the others back.</li>
+</ol>
+<h3>Give each box its space</h3>
+<ol>
+<li><strong>Bass and kick:</strong> on Squelch-03, turn <strong>Low</strong> down by 2 to 3 dB so the kick has room underneath.</li>
+<li><strong>Chords:</strong> on Nova-6, turn <strong>Low</strong> down by about 6 dB. Chords rarely need deep bass, and cutting it clears the mud.</li>
+<li><strong>Hats:</strong> on Vector-9, turn <strong>High</strong> up 2 dB for more sparkle. On Pulsar-16, turn <strong>High</strong> down a little so the two sets of hats don't clash.</li>
+<li><strong>Pan:</strong> pan Pulsar-16 slightly left and Nova-6 slightly right. Keep the kick's box and the bass centred.</li>
+</ol>
+<h3>Echo and reverb</h3>
+<p>The send pedals are shared: every box's Echo and Hall knobs feed the same two pedals.</p>
+<ol>
+<li>On Squelch-03, turn <strong>Echo</strong> up to about 30%. On the <strong>Tape Echo</strong> pedal, set <strong>Time</strong> to <strong>3/16</strong>: a dotted echo that bounces against the beat. <strong>Repeats</strong> sets how long it keeps going; <strong>Tone</strong> darkens the repeats; <strong>Wow</strong> adds tape wobble.</li>
+<li>On Nova-6, turn <strong>Hall</strong> up to about 40%. On the <strong>Hall</strong> pedal, <strong>Size</strong> sets how big the room is, and <strong>Damp</strong> makes the tail darker.</li>
+<li>Each pedal's <strong>Level</strong> sets how loud its effect comes back.</li>
+<li>Press a pedal's <strong>footswitch</strong> to bypass it, and again to bring it back. Its LED shows when it's on.</li>
+</ol>
+<h3>Glue and limit the master</h3>
+<ol>
+<li>The <strong>Glue</strong> pedal is a bus compressor that pulls the boxes together. Turn <strong>Squash</strong> up until its meter shows 2 to 4 dB of gain reduction on the loudest hits. <strong>Release</strong> sets how quickly it lets go: faster pumps more.</li>
+<li>The <strong>Wall</strong> pedal is a limiter that stops the mix going over its <strong>Ceiling</strong>. Leave the ceiling at about −0.3 dB. If its meter shows more than a few dB of reduction, turn the faders down instead.</li>
+<li>Stomp Glue off and on to hear what it adds.</li>
+</ol>
+<p>The mix is saved with the song, so every song keeps its own balance.</p></section>
+<section id="tutorial-7-the-song-view-from-loop-to-song"><h2><small>07</small>The Song view, from loop to song</h2>
+<p>You turn your banks into sections (intro, groove, break, drop), put them in order, and play the whole song.</p>
+<p>Open the <strong>Song</strong> tab (⌘3). A <strong>section</strong> is a scene: how many bars it lasts, which bank each box plays, an optional fill bank for its last bar, mutes, whether Echo and Hall are on, and an optional tempo. The <strong>song order</strong> is the list of sections in the order they play.</p>
+<p><strong>The three play modes</strong> at the top:</p>
+<ul>
+<li><strong>Pattern:</strong> each box loops the bank on its own panel. This is how you've been working so far.</li>
+<li><strong>Song:</strong> the sections play in the song order, then loop back to the start.</li>
+<li><strong>Live:</strong> you cue sections by hand (Tutorial 8).</li>
+</ul>
+<p>A new song comes with four sections to start from: <strong>Intro</strong>, <strong>Groove</strong>, <strong>Break</strong> and <strong>Drop</strong>, already in the song order.</p>
+<h3>Set up the sections</h3>
+<p>Each section card has a name, <strong>Bars</strong> (− and +), <strong>Tempo</strong>, a row per box with <strong>Bank</strong>, <strong>Fill</strong> and <strong>M</strong> (mute), and <strong>Echo</strong> and <strong>Hall</strong> switches. A bank of <strong>—</strong> sits that box out for the section.</p>
+<ol>
+<li><strong>Intro</strong>, 4 bars: Vector-9 bank <strong>A</strong>, Pulsar-16 <strong>—</strong>, Squelch-03 <strong>—</strong>, Nova-6 bank <strong>B</strong> (the pad). Set Vector-9's <strong>Fill</strong> to <strong>C</strong>: the roll plays on the intro's last bar.</li>
+<li><strong>Groove</strong>, 8 bars: every box on bank <strong>A</strong>. Set Vector-9's Fill to <strong>C</strong>.</li>
+<li><strong>Break</strong>, 4 bars: both drum boxes <strong>—</strong>, Squelch-03 bank <strong>B</strong>, Nova-6 bank <strong>B</strong>. Leave <strong>Hall</strong> on so the pad blooms.</li>
+<li><strong>Drop</strong>, 8 bars: Vector-9 bank <strong>B</strong> (with the crash), the others on <strong>A</strong>. Turn <strong>Echo</strong> on for the drop.</li>
+</ol>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Section</th>
+<th>Bars</th>
+<th>Pulsar-16</th>
+<th>Vector-9</th>
+<th>Squelch-03</th>
+<th>Nova-6</th>
+<th>Fill</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Intro</td>
+<td>4</td>
+<td>—</td>
+<td>A</td>
+<td>—</td>
+<td>B</td>
+<td>Vector-9 C</td>
+</tr>
+<tr>
+<td>Groove</td>
+<td>8</td>
+<td>A</td>
+<td>A</td>
+<td>A</td>
+<td>A</td>
+<td>Vector-9 C</td>
+</tr>
+<tr>
+<td>Break</td>
+<td>4</td>
+<td>—</td>
+<td>—</td>
+<td>B</td>
+<td>B</td>
+<td>none</td>
+</tr>
+<tr>
+<td>Drop</td>
+<td>8</td>
+<td>A</td>
+<td>B</td>
+<td>A</td>
+<td>A</td>
+<td>none</td>
+</tr>
+</tbody>
+</table></div>
+<h3>Arrange the song order</h3>
+<p>The <strong>Song order</strong> timeline shows each part as a coloured block, sized by its bars.</p>
+<ol>
+<li>On the <strong>Groove</strong> card, press <strong>+ Song</strong> to add a second Groove at the end: Intro, Groove, Break, Drop, Groove.</li>
+<li>Along the bottom of each block, use <strong>‹</strong> and <strong>›</strong> to move it, or <strong>×</strong> to take it out of the song.</li>
+<li>The total under the heading shows the number of parts and bars.</li>
+</ol>
+<h3>Play the song</h3>
+<ol>
+<li>Choose <strong>Song</strong> mode and press <strong>Start</strong>. A white bar runs along the block that's playing, and its section card lights up.</li>
+<li>Listen for the fill on the last bar of Intro and Groove, and for the drums dropping out in the Break.</li>
+<li>Switching to Song mode while the track plays starts the song from the top at the next bar.</li>
+<li>Back in <strong>Pattern</strong> mode, each box plays its panel bank again.</li>
+</ol>
+<p><strong>More you can do:</strong></p>
+<ul>
+<li><strong>Tempo:</strong> type a tempo, such as 128, in a section's Tempo box; the song speeds up there. Leave it blank to keep the current tempo.</li>
+<li><strong>M</strong> silences a box for a section without changing its bank.</li>
+<li><strong>Duplicate</strong> copies a section to make a variant; <strong>+ New section</strong> starts one from the banks each box shows now. Up to 16 sections and 64 parts in the song order.</li>
+<li>Odd pattern lengths carry on across sections, so a 7-step bass line keeps phasing through the whole song.</li>
+</ul></section>
+<section id="tutorial-8-live-mode-performing-the-song"><h2><small>08</small>Live mode, performing the song</h2>
+<p>You play your sections live from pads, deciding the arrangement as you go, then record the performance into a song.</p>
+<p>In Live mode, one section loops until you cue another. The change always happens at the start of the next bar, so you can't come in early or late.</p>
+<h3>Play from the pads</h3>
+<ol>
+<li>On the Song tab, the <strong>Live pads</strong> show one pad per section, in its colour.</li>
+<li>With the transport stopped, tap <strong>Intro</strong>. Pulsar switches to <strong>Live</strong> mode, and the Intro pad is outlined: that's where the song starts.</li>
+<li>Press <strong>Start</strong>. Intro plays and loops, its pad lit.</li>
+<li>Tap <strong>Groove</strong>. Its pad blinks while it waits; at the next bar line it takes over and stays lit.</li>
+<li>Keep going: Groove, Break, Drop, Groove. Let a section loop as long as it feels right.</li>
+</ol>
+<p>Fills still play on each section's last bar, every time it loops, so a 4-bar Intro with a fill rolls into whatever comes next.</p>
+<p><strong>Tips:</strong></p>
+<ul>
+<li>Tap a pad near the end of a bar if you want it on the very next one; tap earlier and it still waits for the line.</li>
+<li>You can still change knobs, mutes and the mixer while you perform. To keep those moves too, record a take at the same time (Tutorial 12).</li>
+<li>A section's length matters in Live mode only for its fill and for recording.</li>
+</ul>
+<h3>Record a performance</h3>
+<ol>
+<li>Press <strong>Clear order</strong> under the Song order heading, so the recording starts from an empty song.</li>
+<li>In Live mode, press <strong>● Record</strong> (it turns red), choose the first pad and press <strong>Start</strong>.</li>
+<li>Play the song from the pads. Each time a section starts, including each time it loops, it's added to the end of the song order. Watch the timeline fill as you play.</li>
+<li>Press <strong>Stop</strong> and <strong>● Record</strong> again to finish.</li>
+<li>Choose <strong>Song</strong> mode and press <strong>Start</strong> to hear the performance played back exactly.</li>
+<li>Tidy it with <strong>‹ › ×</strong> on the timeline blocks, or record again.</li>
+</ol>
+<p>Recording captures the order of sections only. Save the song to keep it (Tutorial 9).</p></section>
+<section id="tutorial-9-save-open-and-export"><h2><small>09</small>Save, open and export</h2>
+<p>You save the song as a file, open it again, and export it as a WAV you can play anywhere.</p>
+<h3>What a song file holds</h3>
+<p>A song is one <code>.pulsar.json</code> file with everything in it: tempo, swing and master level; all eight banks of every box with their lengths; each box's sound settings; the mixer and pedals; and the sections and song order. Open it later and the whole studio comes back exactly as it was.</p>
+<p>Pulsar also autosaves your current work as you go, so quitting and reopening carries on where you left off. Saving to a file is how you keep a song for good.</p>
+<h3>Save and open in the Mac app</h3>
+<ol>
+<li>Choose <strong>File › Save</strong> (⌘S). The first time, name the song; it goes in <strong>\~/Music/Pulsar</strong>.</li>
+<li>The window title shows the song's name, with <strong>Edited</strong> after it while there are unsaved changes. The name also replaces "Master clock" in the transport.</li>
+<li><strong>File › Save As…</strong> (⇧⌘S) saves a copy under a new name, which is handy before trying something risky.</li>
+<li><strong>File › Open…</strong> (⌘O) opens a song; <strong>File › Open Recent</strong> lists the last ten.</li>
+<li><strong>File › New Song</strong> (⌘N), Open, Close and Quit ask first if there are unsaved changes: <strong>Save</strong>, <strong>Don't Save</strong> or <strong>Cancel</strong>.</li>
+<li><strong>File › Show Songs Folder</strong> opens \~/Music/Pulsar in the Finder.</li>
+</ol>
+<p>In the browser version, <strong>Save file</strong> downloads the song and <strong>Open file…</strong> loads one. The files are the same as the Mac app's, so songs move freely between the two.</p>
+<h3>Export to WAV (Mac app)</h3>
+<ol>
+<li>Choose <strong>File › Export Audio…</strong> (⌘E).</li>
+<li>Choose <strong>what to render</strong>:
+   - <strong>The song, once through:</strong> available in Song mode with a song order. It shows the bars and roughly how long.
+   - <strong>N bars:</strong> of whatever the current mode plays. Pattern mode loops the panel banks, Song mode plays from the top, and Live mode loops the cued section. Use this for a loop or a short preview.</li>
+<li>Choose the <strong>format</strong>: <strong>24-bit</strong> for keeping and mastering, or <strong>16-bit (dithered)</strong> for CDs and some players; <strong>48 kHz</strong> or <strong>44.1 kHz</strong>.</li>
+<li>Leave <strong>Let echo and reverb ring out</strong> on, so the end isn't chopped off. Pulsar keeps rendering after the last bar until the echoes and reverb die away (up to 10 seconds), then trims the silence.</li>
+<li>Press <strong>Export…</strong>, choose a name and place (it starts in \~/Music/Pulsar/Exports), and watch the progress bar.</li>
+<li>When it's done, the window shows the length and the <strong>peak</strong> level. Press <strong>Show in Finder</strong> to find the file.</li>
+</ol>
+<p>The export renders faster than real time in the background, so you can keep the track playing while it works. It always ends exactly at the end of the last bar, before the tail.</p>
+<p><strong>Tips:</strong></p>
+<ul>
+<li>A peak near 0 dBFS is fine; the Wall limiter keeps it from going over. A much lower peak, such as −12 dBFS, means you can raise the faders or the master before exporting.</li>
+<li>Export a few bars of a single box by soloing it on the Mixer first: what you hear is what gets exported.</li>
+</ul></section>
+<section id="tutorial-10-arrange-an-acid-house-track"><h2><small>10</small>Arrange an acid house track</h2>
+<p>You build a 4½-minute acid house track from a new song: 909 drums, a 303 line that grows from a pulse into full squelch, a breakdown with the bass alone, and a peak. It uses everything from Tutorials 1 to 9.</p>
+<p>Acid house is about one sound changing slowly: the 303's filter. The drums stay steady; the bass line opens up, closes down and opens again over several minutes. So the arrangement is mostly about when the bass changes and when the drums step back.</p>
+<h3>1. Set up</h3>
+<ol>
+<li><strong>File › New Song</strong> (⌘N). Set <strong>Tempo</strong> to <strong>124</strong> and <strong>Swing</strong> to about <strong>8%</strong>.</li>
+<li>Squelch-03: <strong>Wave</strong> saw, <strong>Cutoff</strong> 15%, <strong>Reso</strong> 75%, <strong>Env mod</strong> 40%, <strong>Decay</strong> 30%, <strong>Accent</strong> 70%, <strong>Drive</strong> 40%. Starting closed leaves room to open later.</li>
+<li>Nova-6: chord set <strong>Detroit stabs</strong>, patch <strong>House stab</strong>, <strong>Gate</strong> 20%, <strong>Chorus II</strong>.</li>
+</ol>
+<h3>2. Build the banks</h3>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Box</th>
+<th>Bank</th>
+<th>Steps</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Vector-9</td>
+<td>A</td>
+<td>BD 1, 5, 9, 13 · CP 5, 13 · OH 3, 7, 11, 15 · CH all even steps (Level 35%) · AC 3, 7, 11, 15</td>
+<td>Main groove</td>
+</tr>
+<tr>
+<td>Vector-9</td>
+<td>B</td>
+<td>BD 1, 5, 9, 13 · OH 3, 7, 11, 15</td>
+<td>Kick and hats only</td>
+</tr>
+<tr>
+<td>Vector-9</td>
+<td>C</td>
+<td>Copy of A, plus SD 9 to 16 and AC 13 to 16; BD 13 off</td>
+<td>Fill</td>
+</tr>
+<tr>
+<td>Vector-9</td>
+<td>D</td>
+<td>Copy of A, plus RD 1, 3, 5 … 15 (Level 30%)</td>
+<td>Peak, with a driving ride</td>
+</tr>
+<tr>
+<td>Pulsar-16</td>
+<td>A</td>
+<td>RS 4, 7, 12, 15 · CP 5, 13 · CB 11 (Level 35%)</td>
+<td>808 percussion layer</td>
+</tr>
+<tr>
+<td>Squelch-03</td>
+<td>A</td>
+<td>The line from Tutorial 3</td>
+<td>Main line</td>
+</tr>
+<tr>
+<td>Squelch-03</td>
+<td>B</td>
+<td>Copy of A, plus Accent on 4 and 9, Slide on 1 and 8, Oct up on 9</td>
+<td>Busier, wilder line</td>
+</tr>
+<tr>
+<td>Squelch-03</td>
+<td>C</td>
+<td>C on 1, 4, 9 and 12 only</td>
+<td>A low pulse to start from</td>
+</tr>
+<tr>
+<td>Nova-6</td>
+<td>A</td>
+<td>Pad 1 (Cm11) on 3 and 11</td>
+<td>Off-beat stabs</td>
+</tr>
+</tbody>
+</table></div>
+<p>Use <strong>Copy</strong> and <strong>Paste</strong> for the banks that start as a copy of another (Tutorial 5). Leave Pulsar-16 and Nova-6 bank B empty.</p>
+<h3>3. Make the sections</h3>
+<p>On the Song tab, press <strong>Clear order</strong>. Rename the four starter sections and add three with <strong>+ New section</strong> so you have these seven:</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Section</th>
+<th>Bars</th>
+<th>Vector-9</th>
+<th>Pulsar-16</th>
+<th>Squelch-03</th>
+<th>Nova-6</th>
+<th>Fill (Vector-9)</th>
+<th>Echo</th>
+<th>Hall</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Intro</td>
+<td>16</td>
+<td>B</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>C</td>
+<td>off</td>
+<td>off</td>
+</tr>
+<tr>
+<td>Acid in</td>
+<td>16</td>
+<td>A</td>
+<td>—</td>
+<td>C</td>
+<td>—</td>
+<td>C</td>
+<td>on</td>
+<td>off</td>
+</tr>
+<tr>
+<td>Groove</td>
+<td>32</td>
+<td>A</td>
+<td>A</td>
+<td>A</td>
+<td>A</td>
+<td>C</td>
+<td>on</td>
+<td>on</td>
+</tr>
+<tr>
+<td>Break</td>
+<td>16</td>
+<td>—</td>
+<td>—</td>
+<td>A</td>
+<td>A</td>
+<td>none</td>
+<td>on</td>
+<td>on</td>
+</tr>
+<tr>
+<td>Build</td>
+<td>8</td>
+<td>B</td>
+<td>A</td>
+<td>B</td>
+<td>—</td>
+<td>C</td>
+<td>on</td>
+<td>off</td>
+</tr>
+<tr>
+<td>Peak</td>
+<td>32</td>
+<td>D</td>
+<td>A</td>
+<td>B</td>
+<td>A</td>
+<td>C</td>
+<td>on</td>
+<td>on</td>
+</tr>
+<tr>
+<td>Outro</td>
+<td>16</td>
+<td>B</td>
+<td>—</td>
+<td>C</td>
+<td>—</td>
+<td>none</td>
+<td>on</td>
+<td>off</td>
+</tr>
+</tbody>
+</table></div>
+<p>Press <strong>+ Song</strong> on each card in the order above. The song is 136 bars, about 4 minutes 23 seconds at 124 BPM.</p>
+<h3>4. Ride the filter</h3>
+<p>The sections handle the patterns; your hands handle the 303. Play the song in <strong>Song</strong> mode and work Squelch-03's knobs as it goes:</p>
+<ol>
+<li><strong>Acid in:</strong> open <strong>Cutoff</strong> slowly from 15% to about 30% over the 16 bars.</li>
+<li><strong>Groove:</strong> move <strong>Cutoff</strong> between 25% and 45%, and push <strong>Env mod</strong> up towards 60% for more "yow".</li>
+<li><strong>Break:</strong> with the drums gone, turn <strong>Reso</strong> up to 90% and sweep <strong>Cutoff</strong> down, then back up as the break ends. This is the moment the track is built around.</li>
+<li><strong>Build:</strong> open <strong>Cutoff</strong> to about 60% and raise <strong>Drive</strong> to 60%.</li>
+<li><strong>Peak:</strong> big, slow sweeps from 30% to 70%; raise <strong>Accent</strong> so the accented notes scream.</li>
+<li><strong>Outro:</strong> close <strong>Cutoff</strong> back down to 15%.</li>
+</ol>
+<p>If you want a section to last longer while you play, switch to <strong>Live</strong> mode and cue sections from the pads instead (Tutorial 8).</p>
+<h3>Add Orbit-1</h3>
+<p>Orbit-1 (Tutorial 13) gives the track a lead for the Peak and a live arpeggio for the Break.</p>
+<ol>
+<li><strong>Sound:</strong> click the <strong>Square lead</strong> patch, then set <strong>Range</strong> to <strong>4'</strong>, <strong>Gate</strong> to <strong>35%</strong> and <strong>Porta</strong> to <strong>Off</strong>. Short, high and clean, so it cuts above the 303 rather than fighting it.</li>
+<li><strong>Bank A</strong>, 16 steps, all in C minor like the rest of the track:</li>
+</ol>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Steps</th>
+<th>Notes (extras in brackets)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1–8</td>
+<td>C (Oct up, Accent) · rest · G · rest · A# · rest · C (Oct up) · rest</td>
+</tr>
+<tr>
+<td>9–16</td>
+<td>D# (Oct up, Accent) · rest · C (Oct up) · rest · A# · G (Tie) · G · rest</td>
+</tr>
+</tbody>
+</table></div>
+<ol start="3">
+<li><strong>Sections:</strong> on each Song card, set Orbit-1's bank to <strong>A</strong> in <strong>Peak</strong> and <strong>—</strong> everywhere else.</li>
+<li><strong>The Break, live:</strong> in the <strong>Arp &amp; transpose</strong> box set <strong>Arp</strong> to <strong>Up</strong>, <strong>Rate</strong> to <strong>1/16</strong> and <strong>Oct</strong> to <strong>2</strong>, and turn <strong>Hold</strong> on. Click Orbit-1's panel so it has the keys. When the Break starts, press <strong>A</strong>, <strong>E</strong> and <strong>G</strong> together (C, D# and G) and let go: Orbit-1 arpeggiates the chord against the 303 for the whole Break. As <strong>Build</strong> starts, turn <strong>Hold</strong> off to stop it, and set <strong>Arp</strong> back to <strong>Off</strong> before the Peak so the sequenced lead plays.</li>
+</ol>
+<p>Orbit-1 is set to — in the Break, which only stops its pattern; the live arp still plays. Pressing <strong>Stop</strong> also clears a held arp.</p>
+<h3>5. Mix and export</h3>
+<ol>
+<li>Mixer: Squelch-03 <strong>Echo</strong> about 25% with <strong>Tape Echo</strong> Time <strong>3/16</strong>; Nova-6 <strong>Hall</strong> about 35%; Vector-9 <strong>Low</strong> +2 dB.</li>
+<li><strong>Glue:</strong> Squash until it shows 3 dB of reduction on the kicks, <strong>Release</strong> fast, so the track pumps a little.</li>
+<li><strong>File › Export Audio…</strong>, <strong>The song, once through</strong>, 24-bit.</li>
+</ol>
+<p>To get your filter rides into the WAV, record them as a take (Tutorial 12): press ● Rec, then Start, and ride the knobs through the whole song; Export then includes them. Without a take, the export uses the knobs where they are when you press Export, so set <strong>Cutoff</strong> to about 35% before exporting for a balanced version, or export the sections you like as separate loops.</p></section>
+<section id="tutorial-11-arrange-an-electro-track"><h2><small>11</small>Arrange an electro track</h2>
+<p>You build a 3¾-minute electro track from a new song: an 808 beat with tom fills, an octave-jumping square-wave bass, brass stabs and a breakdown you play a lead over.</p>
+<p>Electro is the 808's genre. Where acid house rides one slowly changing sound, electro is tight, straight and robotic: a syncopated kick, ticking 16th hats, hand claps, toms and a bass that bounces between octaves. Vector-9 sits this one out.</p>
+<h3>1. Set up</h3>
+<ol>
+<li><strong>File › New Song</strong> (⌘N). Set <strong>Tempo</strong> to <strong>128</strong> and leave <strong>Swing</strong> at <strong>0%</strong>: electro is played dead straight.</li>
+<li>Pulsar-16 voices: <strong>BD</strong> Decay 80%, Tune −3 st (a long, low boom); <strong>SD</strong> Snappy 70%; <strong>LT</strong>, <strong>MT</strong> and <strong>HT</strong> Tune +3 st for brighter toms.</li>
+<li>Squelch-03: <strong>Wave</strong> square, <strong>Cutoff</strong> 40%, <strong>Reso</strong> 25%, <strong>Env mod</strong> 35%, <strong>Decay</strong> 20%, <strong>Accent</strong> 50%, <strong>Drive</strong> 25%. Low resonance and short decay give a rubbery bass rather than a squelch.</li>
+<li>Nova-6: chord set <strong>Detroit stabs</strong>, patch <strong>Brass</strong>, <strong>Gate</strong> 15%, <strong>Chorus I</strong>.</li>
+</ol>
+<h3>2. Build the banks</h3>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Box</th>
+<th>Bank</th>
+<th>Steps</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pulsar-16</td>
+<td>A</td>
+<td>BD 1, 7, 11 · SD 5, 13 · CP 5, 13 · CH every step 1 to 16 (Level 40%) · AC 3, 7, 11, 15 · CB 4, 12, 15 (Level 35%)</td>
+<td>Main beat</td>
+</tr>
+<tr>
+<td>Pulsar-16</td>
+<td>B</td>
+<td>Copy of A, plus BD 4 and 16, RS 6 and 10</td>
+<td>Busier beat</td>
+</tr>
+<tr>
+<td>Pulsar-16</td>
+<td>C</td>
+<td>Copy of A with CH 9 to 16 off, plus LT 9, 10 · MT 11, 12 · HT 13, 14, 15</td>
+<td>Tom fill</td>
+</tr>
+<tr>
+<td>Pulsar-16</td>
+<td>D</td>
+<td>CH every step (Level 40%) · CP 5, 13</td>
+<td>Hats and claps only</td>
+</tr>
+<tr>
+<td>Squelch-03</td>
+<td>A</td>
+<td>1 C (Accent) · 3 C (Oct up) · 6 C · 7 D# · 9 F · 11 C · 12 C (Oct up) · 14 A# (Oct down) · 15 C (Slide); all other steps rest</td>
+<td>Main bass</td>
+</tr>
+<tr>
+<td>Squelch-03</td>
+<td>B</td>
+<td>The same rhythm a fourth up: 1 F (Accent) · 3 F (Oct up) · 6 F · 7 G# · 9 A# · 11 F · 12 F (Oct up) · 14 D# · 15 F (Slide)</td>
+<td>Lift for the second verse</td>
+</tr>
+<tr>
+<td>Nova-6</td>
+<td>A</td>
+<td>Pad 1 (Cm11) on 4 and 7 · pad 3 (Fm11) on 12</td>
+<td>Robot stabs</td>
+</tr>
+<tr>
+<td>Nova-6</td>
+<td>B</td>
+<td>Pad 1 (Cm11) on 1, Hold previous 2 to 8 · pad 6 (A#m11) on 9, Hold previous 10 to 16</td>
+<td>Held chords for the break</td>
+</tr>
+</tbody>
+</table></div>
+<p>The kick on 1, 7 and 11 is the electro bounce from Tutorial 1; the bass hits around it rather than on top of it. The accented hats on the off-beats give the machine tick.</p>
+<h3>3. Make the sections</h3>
+<p>On the Song tab, press <strong>Clear order</strong>, then set up eight sections. Vector-9 is <strong>—</strong> in all of them.</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Section</th>
+<th>Bars</th>
+<th>Pulsar-16</th>
+<th>Squelch-03</th>
+<th>Nova-6</th>
+<th>Fill (Pulsar-16)</th>
+<th>Echo</th>
+<th>Hall</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Intro</td>
+<td>8</td>
+<td>D</td>
+<td>—</td>
+<td>—</td>
+<td>C</td>
+<td>off</td>
+<td>off</td>
+</tr>
+<tr>
+<td>Beat</td>
+<td>8</td>
+<td>A</td>
+<td>—</td>
+<td>—</td>
+<td>C</td>
+<td>off</td>
+<td>off</td>
+</tr>
+<tr>
+<td>Verse</td>
+<td>16</td>
+<td>A</td>
+<td>A</td>
+<td>—</td>
+<td>C</td>
+<td>on</td>
+<td>off</td>
+</tr>
+<tr>
+<td>Verse up</td>
+<td>8</td>
+<td>B</td>
+<td>B</td>
+<td>A</td>
+<td>none</td>
+<td>on</td>
+<td>off</td>
+</tr>
+<tr>
+<td>Main</td>
+<td>32</td>
+<td>A</td>
+<td>A</td>
+<td>A</td>
+<td>C</td>
+<td>on</td>
+<td>on</td>
+</tr>
+<tr>
+<td>Break</td>
+<td>8</td>
+<td>D</td>
+<td>—</td>
+<td>B</td>
+<td>none</td>
+<td>on</td>
+<td>on</td>
+</tr>
+<tr>
+<td>Main 2</td>
+<td>32</td>
+<td>B</td>
+<td>A</td>
+<td>A</td>
+<td>C</td>
+<td>on</td>
+<td>on</td>
+</tr>
+<tr>
+<td>Outro</td>
+<td>8</td>
+<td>D</td>
+<td>—</td>
+<td>—</td>
+<td>none</td>
+<td>on</td>
+<td>off</td>
+</tr>
+</tbody>
+</table></div>
+<p>Press <strong>+ Song</strong> on each card in that order. The song is 120 bars, about 3 minutes 45 seconds at 128 BPM. The tom fill on the last bar of Intro, Beat, Verse, Main and Main 2 announces each change, as on classic electro records.</p>
+<h3>4. Play it</h3>
+<ol>
+<li>Play in <strong>Song</strong> mode. Electro doesn't need big filter rides; small moves of Squelch-03's <strong>Cutoff</strong> (35% to 50%) keep the bass alive.</li>
+<li>In the <strong>Break</strong>, play a lead on Nova-6 from the computer keyboard (<strong>A</strong> to <strong>K</strong>, <strong>Z</strong> / <strong>X</strong> for octave) over the held chords. Try notes from C minor: C, D#, F, G and A# (keys <strong>A</strong>, <strong>E</strong>, <strong>F</strong>, <strong>G</strong> and <strong>U</strong>).</li>
+<li>For a robot-voice colour, switch Nova-6 to the <strong>Hoover-ish</strong> patch for the Break, and back to <strong>Brass</strong> after.</li>
+</ol>
+<h3>Add Orbit-1</h3>
+<p>Orbit-1 (Tutorial 13) adds the blippy, computer-game counter-melody that electro records hang over the beat.</p>
+<ol>
+<li><strong>Sound:</strong> click the <strong>Square lead</strong> patch, then set <strong>Range</strong> to <strong>4'</strong>, <strong>Gate</strong> to <strong>20%</strong>, <strong>Porta</strong> to <strong>Off</strong>, <strong>VCO Vib</strong> to <strong>0</strong> and <strong>Env R</strong> to <strong>1</strong>. Every note becomes a short, dry blip.</li>
+<li><strong>Bank A</strong>, 16 steps:</li>
+</ol>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Steps</th>
+<th>Notes (extras in brackets)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1–8</td>
+<td>rest · rest · C (Oct up, Accent) · rest · G · rest · rest · C (Oct up)</td>
+</tr>
+<tr>
+<td>9–16</td>
+<td>rest · D# (Oct up) · rest · rest · A# (Accent) · rest · G · F</td>
+</tr>
+</tbody>
+</table></div>
+<p>The blips stay off the kicks on 1, 7 and 11, so they tick against the beat instead of stacking on it.</p>
+<ol start="3">
+<li><strong>Sections:</strong> set Orbit-1's bank to <strong>A</strong> in <strong>Main</strong> and <strong>Main 2</strong>, and <strong>—</strong> everywhere else.</li>
+<li><strong>Mixer:</strong> pan Orbit-1 a little left, opposite Nova-6, with <strong>Echo</strong> about <strong>20%</strong> so the 1/8 repeats bounce off the hats.</li>
+</ol>
+<p>For more movement in <strong>Main 2</strong>, turn <strong>Key transpose</strong> on and press <strong>F</strong> (+5) for two bars, then <strong>A</strong> (C, no shift) for two, all the way through; record it as a take and it plays back in the export.</p>
+<h3>5. Mix and export</h3>
+<ol>
+<li>Mixer: keep Squelch-03 dry (<strong>Echo</strong> 0) and add <strong>Low</strong> +2 dB so the bass is round. Give Nova-6 <strong>Echo</strong> about 30% with <strong>Tape Echo</strong> Time <strong>1/8</strong> for clipped, robotic repeats, and pan it a little right. Pulsar-16 <strong>Hall</strong> about 10%.</li>
+<li><strong>Glue:</strong> a light 2 dB of reduction, <strong>Release</strong> medium. Electro should punch, not pump.</li>
+<li><strong>File › Export Audio…</strong>, <strong>The song, once through</strong>, 24-bit. Record your performance as a take first (Tutorial 12) and the export includes the live lead and any knob moves. Patch switches are recorded too, so switching to Hoover-ish for the Break and back to Brass plays back in the export.</li>
+</ol></section>
+<section id="tutorial-12-record-a-take"><h2><small>12</small>Record a take</h2>
+<p>You record a performance (filter rides, mutes, live notes) over your song, play it back exactly, and export it.</p>
+<p>A <strong>take</strong> records what you do while the song plays: knob, fader and pedal moves, patch switches, mutes and solos, bank and section changes, and notes played live on Nova-6 or by tapping drum voices. Each move is stored at the exact point in the song where you made it, so it replays on the same 16th, even with swing. Pattern edits are not part of a take: they change the song itself.</p>
+<p>The <strong>Take</strong> controls sit next to Start: <strong>● Rec</strong>, <strong>Play take</strong>, <strong>Clear</strong>, and a display that shows the take's length and number of moves.</p>
+<h3>Record</h3>
+<ol>
+<li>Open the acid track from Tutorial 10 (or any song), in <strong>Song</strong> mode.</li>
+<li>Set Squelch-03's <strong>Cutoff</strong> to where you want it at the start, about 15%.</li>
+<li>Press <strong>● Rec</strong>. It turns red and the display says <em>Armed: press Start to record</em>.</li>
+<li>Press <strong>Start</strong> and perform: ride Cutoff, Reso and Env mod through the sections, stomp the Tape Echo on and off, mute Pulsar-16 for a few bars. The display counts the time and the moves.</li>
+<li>Press <strong>Stop</strong> to end the take. The display shows its length and moves, and <strong>Play take</strong> lights up.</li>
+</ol>
+<h3>Play it back</h3>
+<ol>
+<li>Press <strong>Start</strong>. Pulsar first puts every knob back where it was when you started recording, then replays your moves exactly.</li>
+<li>The panels don't move on their own during playback; you hear the moves, but the knobs stay where you left them.</li>
+<li>Press <strong>Stop</strong>. The engine goes back to the values the panels show.</li>
+<li>Press <strong>Play take</strong> to turn playback off and play the song without the take; press it again to turn it back on.</li>
+</ol>
+<h3>Redo, clear, keep</h3>
+<ul>
+<li>To try again, press <strong>● Rec</strong> and <strong>Start</strong>: the new take replaces the old one. A take with no moves leaves the old one in place.</li>
+<li><strong>Clear</strong> throws the take away.</li>
+<li>You can still change knobs while a take plays; those changes aren't recorded unless you're recording.</li>
+<li>The take is saved in the song file with <strong>File › Save</strong>, so it's there next time you open the song.</li>
+</ul>
+<h3>Export with the take</h3>
+<p>With <strong>Play take</strong> on, <strong>File › Export Audio…</strong> includes the take: the export window says so and how many moves it has. Your filter rides and live notes are in the WAV, on the exact samples where you played them. Turn <strong>Play take</strong> off to export without it.</p>
+<p><strong>Tips:</strong></p>
+<ul>
+<li>Record the whole song in one pass for the most natural result; a take starts at the beginning of the song.</li>
+<li>In Live mode, a take records your pad choices along with everything else, so you can perform an arrangement and your knob rides at the same time.</li>
+</ul></section>
+<section id="tutorial-13-orbit-1-a-lead-line"><h2><small>13</small>Orbit-1, a lead line</h2>
+<p>You write a two-bar lead melody on Orbit-1, the SH-101-style monosynth, shape its sound, play it live, and bring it into a song.</p>
+<p><strong>The panel:</strong></p>
+<ul>
+<li><strong>Step editor</strong> on the left, as on Squelch-03: a one-octave keyboard, <strong>Rest</strong>, <strong>Oct down</strong>, <strong>Oct up</strong>, <strong>Accent</strong>, <strong>Tie</strong> and <strong>‹ ›</strong>. A tie runs the note into the next step without restarting it (a red bar under the step).</li>
+<li><strong>Page</strong> buttons show 16 steps at a time. Patterns run up to 64 steps; set the length at the top. <strong>Follow</strong> makes the page track the playhead while the song plays.</li>
+<li><strong>Gate</strong> sets how long each untied note lasts, as a share of a step; <strong>Tune</strong> shifts everything by semitones.</li>
+<li><strong>Patch:</strong> Classic lead, Square lead, PWM lead, Acid lead, Sub bass and Noise sweep.</li>
+<li><strong>The sliders</strong>, as on the original: <strong>Mod</strong> (LFO rate and wave: triangle, square, random, noise), <strong>VCO</strong> (vibrato, pulse width, and what moves the width: by hand, the LFO or the envelope), <strong>Range</strong> (16' to 2', octaves), <strong>Source</strong> (pulse, saw, sub, noise, and the sub's mode), <strong>VCF</strong>, <strong>Env</strong> (with Env or Gate for the amp) and <strong>Porta</strong> (portamento time, and Off, On or Auto).</li>
+</ul>
+<h3>Write the melody</h3>
+<ol>
+<li>Open the track from Tutorial 4, or start a new song. Set Orbit-1's <strong>Length</strong> to <strong>32</strong>: pages 1–16 and 17–32 light up.</li>
+<li>Stop the transport so each note plays as you enter it. Click <strong>step 1</strong> and enter the line below: press any extras first, then tap the note; the selection moves on by itself. Press <strong>›</strong> for a rest. Step 17 is on page 17–32, which opens as you get there.</li>
+</ol>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Steps</th>
+<th>Notes (extras in brackets)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1–8</td>
+<td>G (Accent) · rest · G · A# · C high (Tie) · C high · rest · A#</td>
+</tr>
+<tr>
+<td>9–16</td>
+<td>G (Tie) · F · rest · D# · F (Tie) · G · rest · rest</td>
+</tr>
+<tr>
+<td>17–24</td>
+<td>G · rest · G · A# · C high · D (Oct up, Tie) · D# (Oct up) · rest</td>
+</tr>
+<tr>
+<td>25–32</td>
+<td>D (Oct up) · C high (Tie) · A# · rest · G (Accent, Tie) · G · rest · rest</td>
+</tr>
+</tbody>
+</table></div>
+<p>"C high" is the top key of the keyboard. All the notes come from C minor, so the line sits over the Nova-6 chords.</p>
+<h3>Shape the sound</h3>
+<ol>
+<li>Press <strong>Start</strong>. With <strong>Classic lead</strong> and <strong>Porta</strong> on <strong>Auto</strong>, the tied notes glide into the next one while the others jump: the SH-101 way of phrasing a lead.</li>
+<li>Raise <strong>Porta Time</strong> for longer slides; set <strong>On</strong> to glide between every note, or <strong>Off</strong> for none.</li>
+<li><strong>Vibrato:</strong> raise <strong>VCO Vib</strong> a little, with <strong>Mod Rate</strong> around 5 for a gentle wobble.</li>
+<li>Try <strong>PWM lead</strong>: the pulse width sweeps with the LFO for a thick, moving tone. Switch the PWM source to <strong>Env</strong> and each note's width follows its envelope instead.</li>
+<li>Move <strong>Range</strong> to <strong>4'</strong> to lift the line an octave, or <strong>16'</strong> to drop it.</li>
+<li><strong>Gate</strong> at about 30% makes untied notes short and plucky; tied notes still hold.</li>
+</ol>
+<h3>Play it live</h3>
+<p>Click anywhere on Orbit-1's panel: the <strong>⌨ Keys</strong> badge moves to it, and <strong>A</strong> to <strong>K</strong> on the computer keyboard play Orbit-1 instead of Nova-6. <strong>Z</strong> and <strong>X</strong> shift the octave. Hold one key and press another: with Porta on Auto the pitch glides, and letting go of the second key drops back to the first, as on a real monosynth. Click Nova-6 to give it the keys back.</p>
+<h3>Bring it into the song</h3>
+<ol>
+<li>On the <strong>Song</strong> tab, every section card now has an <strong>Orbit-1</strong> row. Set its <strong>Bank</strong> to <strong>A</strong> in Groove and Drop, and <strong>—</strong> in Intro and Break, so the lead comes in with the full groove.</li>
+<li>On the <strong>Mixer</strong> tab, Orbit-1 has its own strip. A little <strong>Echo</strong> (about 25%) and <strong>Hall</strong> (about 30%) suit a lead; pan it slightly opposite Nova-6.</li>
+<li>Record a <strong>take</strong> (Tutorial 12) while you ride <strong>VCF Freq</strong> or play the lead live, and Export Audio includes it.</li>
+</ol>
+<p>Songs saved before Orbit-1 existed open with it empty and sitting out every section, so nothing changes until you add it.</p>
+<h3>Arpeggiate and transpose</h3>
+<p>The <strong>Arp &amp; transpose</strong> box sits under Gate and Tune.</p>
+<ol>
+<li>Click Orbit-1's panel so it has the keys. Set <strong>Arp</strong> to <strong>Up</strong>, <strong>Rate</strong> to <strong>1/16</strong> and <strong>Oct</strong> to <strong>2</strong>.</li>
+<li>With the transport stopped, hold <strong>A</strong>, <strong>G</strong> and <strong>U</strong> (C, G and A#). Orbit-1 climbs through the three notes over two octaves at the song tempo. Try <strong>U&amp;D</strong>, <strong>Down</strong> and <strong>Rnd</strong>.</li>
+<li>Turn on <strong>Hold</strong> and let go: the arp keeps running. Press a new chord with nothing held and it replaces the old one. Turn Hold off to stop it.</li>
+<li>Press <strong>Start</strong>. The lead from earlier plays as normal; hold some keys and the arp takes over on the beat, then hands back to the pattern when you let go.</li>
+<li>Turn on <strong>Key transpose</strong>. Now the keys move the pattern instead of playing: <strong>A</strong> (C) is no shift, <strong>F</strong> (F) is +5, <strong>G</strong> (G) is +7. Try C for two bars, F for two, G for two, back to C. The <strong>−</strong> and <strong>+</strong> buttons nudge the shift, and <strong>0</strong> resets it.</li>
+</ol>
+<p>All of these are recorded in a take (Tutorial 12), so a transpose change played live comes back on playback and in Export Audio.</p></section>
+<section id="tutorial-14-orbit-1-from-a-blank-panel"><h2><small>14</small>Orbit-1 from a blank panel</h2>
+<p>You clear Orbit-1 down to a single raw oscillator, then build three classic SH-101 sounds from it by hand: a bass, a lead and a noise sweep. Every slider shows a number from 0 to 10, as on the original.</p>
+<p>Click Orbit-1's panel so it has the <strong>⌨ Keys</strong>, and play <strong>A</strong> to <strong>K</strong> after each step to hear what changed. Your settings are saved with the song. Clicking a patch button replaces them, so stay off the patch buttons once you start.</p>
+<h3>1. The blank panel</h3>
+<p>Set everything to this, section by section:</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Section</th>
+<th>Settings</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Source</td>
+<td>Pulse 0 · Saw 10 · Sub 0 · Noise 0</td>
+</tr>
+<tr>
+<td>Range</td>
+<td>8'</td>
+</tr>
+<tr>
+<td>VCO</td>
+<td>Vib 0 · PW 5 · Man</td>
+</tr>
+<tr>
+<td>Mod</td>
+<td>Rate 5 · Tri</td>
+</tr>
+<tr>
+<td>VCF</td>
+<td>Freq 10 · Res 0 · Env 0 · Mod 0 · Kybd 0</td>
+</tr>
+<tr>
+<td>Env</td>
+<td>A 0 · D 0 · S 10 · R 0 · Env</td>
+</tr>
+<tr>
+<td>Porta</td>
+<td>Time 0 · Off</td>
+</tr>
+<tr>
+<td>Knobs</td>
+<td>Gate 50% · Tune 0</td>
+</tr>
+</tbody>
+</table></div>
+<p>Play a few keys. This is the raw sawtooth: buzzy, flat, switching on and off like an organ. Every SH-101 sound starts from here and is made by taking things away and adding movement.</p>
+<h3>2. A bass</h3>
+<ol>
+<li><strong>Range 16'</strong> drops everything an octave.</li>
+<li><strong>Sub 8</strong>, mode <strong>−1 oct</strong>: a square wave an octave below adds weight. Pull <strong>Saw</strong> to <strong>6</strong> so the two balance.</li>
+<li><strong>VCF Freq 2</strong>: the filter closes and the sound goes dark and muffled.</li>
+<li><strong>VCF Env 6</strong>: now each note opens the filter and it closes again. Set <strong>Env D 3</strong> and <strong>S 2</strong> so the opening is short: that is the "pluck". Set <strong>R 1</strong>.</li>
+<li><strong>Res 3</strong> gives the pluck a little bite. <strong>Kybd 5</strong> opens the filter more on higher notes so they don't sound dull.</li>
+</ol>
+<p>Play low notes with <strong>Z</strong> pressed once or twice. Compare it with the <strong>Sub bass</strong> patch later; you've just built a close relative.</p>
+<h3>3. A lead</h3>
+<p>Start again from the blank panel in step 1, then:</p>
+<ol>
+<li><strong>Source:</strong> <strong>Saw 0</strong>, <strong>Pulse 8</strong>, <strong>Sub 3</strong>. With <strong>VCO PW 6</strong> and the switch on <strong>LFO</strong>, the pulse width sweeps and the tone moves and thickens. <strong>Mod Rate 4</strong> sets how fast.</li>
+<li><strong>VCF Freq 5</strong>, <strong>Res 3</strong>, <strong>Env 3</strong>, <strong>Kybd 6</strong>.</li>
+<li><strong>Env A 1</strong>, <strong>D 5</strong>, <strong>S 7</strong>, <strong>R 3</strong>: a soft start and a tail that rings on after the key.</li>
+<li><strong>VCO Vib 1</strong> adds a slight wobble to the pitch.</li>
+<li><strong>Porta Auto</strong>, <strong>Time 3</strong>: hold one key and press another and the pitch glides; play them separately and it jumps.</li>
+</ol>
+<p>This is the sound of Tutorial 13's melody, built by hand.</p>
+<h3>4. A noise sweep</h3>
+<p>Start from the blank panel again, then:</p>
+<ol>
+<li><strong>Source:</strong> <strong>Saw 0</strong>, <strong>Noise 10</strong>.</li>
+<li><strong>VCF Freq 1</strong>, <strong>Res 9</strong>, <strong>Env 10</strong>, <strong>Kybd 10</strong>. <strong>Env D 6</strong>, <strong>S 0</strong>, <strong>R 4</strong>. Each key fires a whistling sweep that falls away, pitched by the key because of <strong>Kybd</strong>.</li>
+<li><strong>Mod</strong> switch to <strong>Rand</strong>, <strong>Rate 7</strong>, and <strong>VCF Mod 3</strong>: the filter jumps about at random, the bubbling computer sound from old sci-fi.</li>
+<li>For a laser <strong>zap</strong>, set <strong>Env D 2</strong>: the sweep gets very short.</li>
+</ol>
+<p>One more trick: turn <strong>Noise</strong> down to <strong>1</strong> and <strong>Res</strong> up to <strong>10</strong>. The filter starts ringing on its own as a pure whistle, and the trace of noise is just enough to start it. With <strong>Kybd 10</strong> it follows the keyboard in tune, and <strong>VCF Freq</strong> sets how high it sits.</p>
+<h3>5. The Gate switch</h3>
+<p>On any of these, flip <strong>Env</strong> to <strong>Gate</strong> at the end of the Env section. The volume now just switches on and off with the key, while the filter still follows the envelope. That gives the snappy, organ-like articulation of many 101 basslines.</p></section>
+<section id="tutorial-15-play-a-sequence-through-the-changes"><h2><small>15</small>Play a sequence through the changes</h2>
+<p>You make a 3-minute Hi-NRG track in the style of the late-70s Munich sound: an octave-bouncing synth bass and a four-to-the-floor beat. The bass plays one 16-step pattern all the way through; you change its key live with <strong>Key transpose</strong>, the SH-101 trick that makes one bar of sequence carry a whole song.</p>
+<p>Only two boxes play: Pulsar-16 and Orbit-1. Everything else is — in every section.</p>
+<h3>1. Set up</h3>
+<ul>
+<li>File › New Song (⌘N). Set <strong>Tempo</strong> to <strong>124</strong> and <strong>Swing</strong> to <strong>0%</strong>.</li>
+<li><strong>Orbit-1</strong> sound (or start from the bass in Tutorial 14): <strong>Range 16'</strong>, Source <strong>Saw 8</strong>, <strong>Sub 4</strong> (−1 oct); VCF <strong>Freq 3</strong>, <strong>Res 4</strong>, <strong>Env 5</strong>, <strong>Kybd 5</strong>; Env <strong>A 0</strong>, <strong>D 3</strong>, <strong>S 3</strong>, <strong>R 1</strong>; <strong>Porta Off</strong>; <strong>Gate 40%</strong>.</li>
+</ul>
+<h3>2. Build the banks</h3>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Box</th>
+<th>Bank</th>
+<th>Steps</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pulsar-16</td>
+<td>A</td>
+<td>BD 1, 5, 9, 13 · CP 5, 13 · OH 3, 7, 11, 15 · CH all even steps (Level 35%)</td>
+<td>Main beat</td>
+</tr>
+<tr>
+<td>Pulsar-16</td>
+<td>B</td>
+<td>BD 1, 5, 9, 13 · CH all even steps (Level 35%)</td>
+<td>Kick and hats</td>
+</tr>
+<tr>
+<td>Pulsar-16</td>
+<td>C</td>
+<td>CH all even steps (Level 35%) · CP 5, 13</td>
+<td>Break, no kick</td>
+</tr>
+<tr>
+<td>Orbit-1</td>
+<td>A</td>
+<td>All 16 steps C: odd steps with <strong>Oct down</strong>, even steps plain; <strong>Accent</strong> on 1, 5, 9 and 13</td>
+<td>The octave bass</td>
+</tr>
+<tr>
+<td>Orbit-1</td>
+<td>B</td>
+<td>C (Oct down) on 1, 4, 7, 11 and 14 only</td>
+<td>Sparse bass for the break</td>
+</tr>
+</tbody>
+</table></div>
+<p>For Orbit-1 bank A, click step 1, then for each odd step press <strong>Oct down</strong> (and <strong>Accent</strong> on 1, 5, 9, 13) before tapping <strong>C</strong>; for each even step just tap <strong>C</strong>. The low and high Cs bouncing in 16ths are the whole groove.</p>
+<h3>3. Make the sections</h3>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Section</th>
+<th>Bars</th>
+<th>Pulsar-16</th>
+<th>Orbit-1</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Intro</td>
+<td>8</td>
+<td>B</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Bass in</td>
+<td>8</td>
+<td>B</td>
+<td>A</td>
+</tr>
+<tr>
+<td>Main</td>
+<td>32</td>
+<td>A</td>
+<td>A</td>
+</tr>
+<tr>
+<td>Break</td>
+<td>8</td>
+<td>C</td>
+<td>B</td>
+</tr>
+<tr>
+<td>Main 2</td>
+<td>32</td>
+<td>A</td>
+<td>A</td>
+</tr>
+<tr>
+<td>Outro</td>
+<td>8</td>
+<td>B</td>
+<td>A</td>
+</tr>
+</tbody>
+</table></div>
+<p>Press <strong>+ Song</strong> on each card in that order. The song is 96 bars, about 3 minutes 6 seconds at 124 BPM.</p>
+<h3>4. Learn the changes</h3>
+<p>Click Orbit-1's panel to give it the keys, turn on <strong>Key transpose</strong>, and press <strong>Z</strong> once so the octave shows <strong>−1</strong>. Now four keys give the four chords of the track:</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Transpose</th>
+<th>Chord root</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>K</strong></td>
+<td>0</td>
+<td>C</td>
+</tr>
+<tr>
+<td><strong>Y</strong></td>
+<td>−4</td>
+<td>G#</td>
+</tr>
+<tr>
+<td><strong>U</strong></td>
+<td>−2</td>
+<td>A#</td>
+</tr>
+<tr>
+<td><strong>G</strong></td>
+<td>−5</td>
+<td>G</td>
+</tr>
+</tbody>
+</table></div>
+<p>Press <strong>Start</strong> in Pattern mode and practise: two bars of <strong>K</strong>, two of <strong>Y</strong>, two of <strong>U</strong>, two of <strong>G</strong>, round again. Press a key just before the bar line; the change takes effect on the next step, so a little early is right on time. The <strong>Transpose</strong> readout shows where you are, and <strong>0</strong> resets it.</p>
+<h3>5. Record the take</h3>
+<ol>
+<li>Switch to Song mode, press <strong>● Rec</strong>, then <strong>Start</strong> (Tutorial 12).</li>
+<li><strong>Intro</strong> and <strong>Bass in</strong>: stay on <strong>K</strong>.</li>
+<li><strong>Main</strong>: play the changes, two bars each, four times round.</li>
+<li><strong>Break</strong>: hold on <strong>Y</strong> for the whole 8 bars; the sparse bass on G# hangs there until Main 2.</li>
+<li><strong>Main 2</strong>: back to <strong>K</strong> on its first bar, then the changes again. For a lift in the last 16 bars, press <strong>X</strong> (octave 0) and play the same four keys, <strong>K</strong>, <strong>Y</strong>, <strong>U</strong>, <strong>G</strong>: the bass jumps up an octave.</li>
+<li><strong>Outro</strong>: press <strong>Z</strong> (back to octave −1), then <strong>K</strong>, and let it run out.</li>
+</ol>
+<p>Play the take back to check it. Every transpose you pressed is in it, at the moment you pressed it.</p>
+<h3>6. Mix and export</h3>
+<ul>
+<li><strong>Mixer:</strong> Orbit-1 <strong>Echo</strong> about <strong>20%</strong> with Tape Echo Time <strong>3/16</strong>, <strong>Hall</strong> about <strong>15%</strong>, Low <strong>+2 dB</strong>. Pulsar-16 Hall about <strong>10%</strong>.</li>
+<li><strong>Glue:</strong> about <strong>3 dB</strong> of reduction, Release fast, so the bass pumps against the kick.</li>
+<li>File › Export Audio…, The song, once through, 24-bit. The take is included, so the export follows your changes.</li>
+</ul></section>
+<section id="tutorial-16-your-first-patch"><h2><small>16</small>Your first patch</h2>
+<p>For a quick listen, open <a href="../songs/Seven%20Steps.pulsar.json">Seven Steps</a>, choose <strong>Modular</strong> (⌘4) and press <strong>Start</strong>. Four hits spread across seven steps pick out different notes from an eight-step tune. Listen for the low note moving around the beat.</p>
+<p>For the lesson, save your work and choose <strong>File › New Song</strong>. Open <strong>Modular</strong>. Leave the sequencer on A and bring the Output level down to about 20%. Keep Start running during these experiments. Stop silences the whole case.</p>
+<p>Each coloured socket sends a signal. Each white socket receives one. Click the sender and then the receiver, or drag between them. Click a connected input to unplug it. You can send one output to several places. A new cable replaces the old one at an input. The <strong>Load wiring</strong> buttons change cables only, so you can check your work without losing your knob settings or tune.</p>
+<h3>1. Why won't it shut up?</h3>
+<p>Connect <strong>VCO A Saw → Output In</strong>. Bring the level up slowly. Hear that buzz? Turn Tune, then replace Saw with Square. The pitch stays put but the sound becomes hollow. Try to hum the note while you change the cable.</p>
+<p>A VCO is a voltage-controlled oscillator. It keeps making a wave. It knows nothing about keys or rests. Turn Tune back to 0 and reconnect Saw. <strong>Drone</strong> loads this one cable.</p>
+<h3>2. Make a note</h3>
+<ol>
+<li>Click <strong>Output In</strong> to unplug it. Connect <strong>VCO A Saw → VCA A In</strong>, then <strong>VCA A Out → Output In</strong>. Expect silence. The voltage-controlled amplifier (VCA) is shut.</li>
+<li>Connect <strong>Sequence Gate → VCA A CV</strong>. CV means control voltage. The gate jumps up to 5 volts and back down on each occupied step. You hear the same note pulsing.</li>
+<li>Connect <strong>Sequence Pitch → VCO A Pitch</strong>. Now you hear the tune. Change a step to the dash for a rest. Try C2 and C3 on adjacent steps. The extra volt doubles the frequency, so the second note sounds an octave higher.</li>
+<li>Connect <strong>Sequence Gate → Envelope A Gate</strong>, then <strong>Envelope A Out → VCA A CV</strong>. This replaces the abrupt gate with a shape. <strong>Notes</strong> loads the finished wiring.</li>
+</ol>
+<p>Turn Attack up slowly. At some point the note barely gets going before the gate ends. Bring it back to 4%. Raise Release until the gaps disappear, then return it to 4%. Attack is the rise, Decay the fall from the peak, Sustain the level held while the gate stays high and Release the fade after it falls.</p>
+<h3>3. Give the note a bright edge</h3>
+<p>Start from <strong>Notes</strong>. Connect <strong>VCO A Saw → Filter In</strong> and <strong>Filter Low → VCA A In</strong>. Low is the low-pass output. Turn Cutoff down from 80% to 32%. The buzz recedes as the filter removes higher frequencies.</p>
+<p>Connect <strong>Sequence Gate → Envelope B Gate</strong> and <strong>Envelope B Out → Filter CV</strong>. Each note starts bright and quickly darkens. Increase B's Decay. Compare that with increasing A's Release. One changes the way the note darkens, the other changes how long you hear it. <strong>Pluck</strong> restores these cables.</p>
+<p>Now replace <strong>Filter CV</strong> with <strong>LFO Sine</strong>. The low-frequency oscillator sweeps the tone even as the notes change. Try a slow Rate. Listen for a note that sounds dull on one pass and bright on the next.</p>
+<h3>4. Build a lead like Orbit-1</h3>
+<p>Load <strong>Pluck</strong>. Send Sequence Pitch to VCO B Pitch as well. Connect VCO A Saw to Mix A, VCO B Saw to Mix B and Mix Out to Filter In. Leave both Mix controls at +50%. Set both oscillators to 0, then move B slightly sharp. That slow swelling is the two waves falling out of step and meeting again. <strong>Twin saw</strong> loads this wiring.</p>
+<p>For a square wave one octave below, replace Mix B with VCO B Square and set its Tune to −12. Compare this with the sub oscillator in Tutorial 14. You can now tune the lower voice to other intervals too.</p>
+<p>To use an existing Orbit-1 line, enter the melody in Tutorial 13, mute Orbit-1 in the Mixer and load the <strong>Orbit-1</strong> wiring. Studio In supplies its pitch and gate. If Orbit-1 has no notes, this patch is silent.</p>
+<h3>5. Let rhythm choose the melody</h3>
+<p>Load <strong>Three in eight</strong>. Set Length to 8, Hits to 3 and Rotate to 0. The lit dots mark steps 1, 4 and 7. Both envelopes now listen to that rhythm. The sequence still supplies the pitches.</p>
+<p>Change Length to 7. The rhythm comes round one step earlier than the tune. It takes 56 steps for both to return to the start together. Try four hits, add a little Echo and Hall on the Modular mixer strip and you're close to <strong>Seven Steps</strong>. A dash in the pitch sequence holds the last pitch here, because the Euclidean gate decides when to play.</p>
+<p>Save the song. For a performance, record a take while turning Cutoff and swapping the cable at Filter CV. The take remembers those moves. Editing a note changes the song itself.</p></section>
+</main>
+</div>
+<a class="top" href="#contents">↑ Contents</a>
+<script>
+const sections = [...document.querySelectorAll('section')];
+const links = document.querySelectorAll('nav a');
+let active = -1;
+function markChapter() {
+  const i = sections.findLastIndex(section => section.getBoundingClientRect().top <= 100);
+  if (i === active) return;
+  links[active]?.removeAttribute('aria-current');
+  active = i;
+  if (i < 0) return;
+  links[i].setAttribute('aria-current','location');
+  const side = document.querySelector('aside');
+  if (getComputedStyle(side).position === 'sticky') {
+    const rect = links[i].getBoundingClientRect();
+    if (rect.bottom > innerHeight || rect.top < 0) side.scrollTop += rect.top - innerHeight / 2;
+  }
+}
+addEventListener('scroll',markChapter,{passive:true});
+markChapter();
+</script>
+</html>

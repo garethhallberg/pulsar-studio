@@ -16,7 +16,7 @@ pub enum Call {
     SetLength { unit: u32, bank: usize, len: usize },
     SelectBank { unit: u32, bank: usize },
     SetMode(u32),
-    SetSection { i: usize, bars: u32, tempo: f32, banks: [u8; 5], fills: [u8; 5], mutes: u32, fx: u32 },
+    SetSection { i: usize, bars: u32, tempo: f32, banks: [u8; 6], fills: [u8; 6], mutes: u32, fx: u32 },
     SetSongLength(usize),
     SetSongEntry { i: usize, section: usize },
     TriggerSection(usize),
@@ -89,12 +89,13 @@ impl Call {
                 // Four units (13 arguments) is the format from before Orbit-1:
                 // Orbit-1 then sits the section out.
                 let units = match a.len() {
+                    n if n >= 17 => 6,
                     n if n >= 15 => 5,
                     13 | 14 => 4,
                     _ => return None,
                 };
-                let mut banks = [255u8; 5];
-                let mut fills = [255u8; 5];
+                let mut banks = [255u8; 6];
+                let mut fills = [255u8; 6];
                 for k in 0..units {
                     banks[k] = bank_byte(a[3 + k]);
                     fills[k] = bank_byte(a[3 + units + k]);

@@ -4,7 +4,7 @@ A studio of Roland-inspired hardware clones, synthesised live and locked to one 
 
 Last updated: 14 December 2026 (code review; docs moved into the repo)
 
-The docs live in the repo's `docs/` folder: this design and roadmap, [modular.md](modular.md) for the planned modular case, and [tutorials.md](tutorials.md). `AGENTS.md` at the top of the repo has the working rules for anyone (person or AI) changing the code.
+The docs live in the repo's `docs/` folder: this design and roadmap, [modular.md](modular.md) for the modular case, and [tutorials.md](tutorials.md). `AGENTS.md` at the top of the repo has the working rules for anyone (person or AI) changing the code.
 
 ## Where it stands
 
@@ -17,8 +17,11 @@ Code: github.com/garethhallberg/pulsar-studio (local `~/pulsar-studio`). Mac app
 | Squelch-03 | TB-303 | Mono bass: saw/square, resonant filter, env mod, accent, slide, drive; keyboard step editor; randomise |
 | Nova-6 | Juno-60/106 | 6-voice poly: saw, PWM pulse, sub, noise, HPF, VCF, ADSR, chorus I/II/I+II; chord sets, hold, arpeggiator, live play on A–K |
 | Orbit-1 | SH-101 | Mono: saw/pulse/sub/noise mixer, PWM, LFO (incl. random), VCF, ADSR/gate, portamento; up to 64 steps with ties; live play |
+| Modular | Patchable case | Two oscillators, filter, envelopes, VCAs, LFO, mixer, eight-step banks, Euclidean rhythm and Orbit-1 input |
 
-Shared: master clock (tempo, swing, start/stop), per-box level and mute, eight pattern banks per box with copy/paste, Rack | Mixer | Song views, five grooves (load into the banks on show), autosave in the web view's storage. Laid out for the 16" MacBook Pro.
+The first case uses fixed module slots and one sample of delay per cable. It runs on the native audio thread with the rest of the rack. See [the case notes](modular.md) for the signal conventions and remaining work.
+
+Shared: master clock (tempo, swing, start/stop), per-box level and mute, eight pattern banks per box, Rack | Mixer | Song | Modular views, five grooves (load into the banks on show), autosave in the web view's storage. Laid out for the 16" MacBook Pro.
 
 ## Direction (13 December 2026)
 

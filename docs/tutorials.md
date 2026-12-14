@@ -1,12 +1,12 @@
 # Pulsar Studio tutorials
 
-Fifteen hands-on tutorials, from a first 808 beat to whole tracks. Exported from the shared tutorials doc on 13 December 2026; update both together.
+Sixteen hands-on tutorials. For modular synthesis, start with [Your first patch](#tutorial-16-your-first-patch). Exported from the shared tutorials doc on 13 December 2026; update both together.
 
 ## Before you start
 
 Tutorials 1 to 4 start from a new, empty song and build one instrument's part each, about ten minutes apiece: an 808 beat, a 909 groove on top, an acid bass line and chords. Tutorials 5 to 9 turn that loop into a finished song: variations in banks, a mix, an arrangement, a live performance and a WAV. Tutorials 10 and 11 put it all together, arranging a complete acid house track and a complete electro track from scratch. Tutorial 12 records a performance as a take. Tutorials 13 to 15 bring in Orbit-1, the fifth box: a lead line with its arpeggiator, its sounds built from a blank panel, and a whole track played live through key transpose. Do them in order; each builds on the one before.
 
-**Start from a blank slate.** In the Mac app choose File › New Song (⌘N). In the browser version press **New** next to the tabs. Every box is empty, the tempo is 120 BPM and swing is 0%. If you have unsaved work, Pulsar asks first.
+**Start from a blank slate.** In the Mac app choose File › New Song (⌘N). In the browser version press **New** next to the tabs. The rack patterns are empty and Modular has a starter sequence with no cables, the tempo is 120 BPM and swing is 0%. If you have unsaved work, Pulsar asks first.
 
 **The transport** is the bar across the top:
 
@@ -796,3 +796,50 @@ Play the take back to check it. Every transpose you pressed is in it, at the mom
 - **Mixer:** Orbit-1 **Echo** about **20%** with Tape Echo Time **3/16**, **Hall** about **15%**, Low **+2 dB**. Pulsar-16 Hall about **10%**.
 - **Glue:** about **3 dB** of reduction, Release fast, so the bass pumps against the kick.
 - File › Export Audio…, The song, once through, 24-bit. The take is included, so the export follows your changes.
+
+## Tutorial 16: Your first patch
+
+For a quick listen, open [Seven Steps](../songs/Seven%20Steps.pulsar.json), choose **Modular** (⌘4) and press **Start**. Four hits spread across seven steps pick out different notes from an eight-step tune. Listen for the low note moving around the beat.
+
+For the lesson, save your work and choose **File › New Song**. Open **Modular**. Leave the sequencer on A and bring the Output level down to about 20%. Keep Start running during these experiments. Stop silences the whole case.
+
+Each coloured socket sends a signal. Each white socket receives one. Click the sender and then the receiver, or drag between them. Click a connected input to unplug it. You can send one output to several places. A new cable replaces the old one at an input. The **Load wiring** buttons change cables only, so you can check your work without losing your knob settings or tune.
+
+### 1. Why won't it shut up?
+
+Connect **VCO A Saw → Output In**. Bring the level up slowly. Hear that buzz? Turn Tune, then replace Saw with Square. The pitch stays put but the sound becomes hollow. Try to hum the note while you change the cable.
+
+A VCO is a voltage-controlled oscillator. It keeps making a wave. It knows nothing about keys or rests. Turn Tune back to 0 and reconnect Saw. **Drone** loads this one cable.
+
+### 2. Make a note
+
+1. Click **Output In** to unplug it. Connect **VCO A Saw → VCA A In**, then **VCA A Out → Output In**. Expect silence. The voltage-controlled amplifier (VCA) is shut.
+2. Connect **Sequence Gate → VCA A CV**. CV means control voltage. The gate jumps up to 5 volts and back down on each occupied step. You hear the same note pulsing.
+3. Connect **Sequence Pitch → VCO A Pitch**. Now you hear the tune. Change a step to the dash for a rest. Try C2 and C3 on adjacent steps. The extra volt doubles the frequency, so the second note sounds an octave higher.
+4. Connect **Sequence Gate → Envelope A Gate**, then **Envelope A Out → VCA A CV**. This replaces the abrupt gate with a shape. **Notes** loads the finished wiring.
+
+Turn Attack up slowly. At some point the note barely gets going before the gate ends. Bring it back to 4%. Raise Release until the gaps disappear, then return it to 4%. Attack is the rise, Decay the fall from the peak, Sustain the level held while the gate stays high and Release the fade after it falls.
+
+### 3. Give the note a bright edge
+
+Start from **Notes**. Connect **VCO A Saw → Filter In** and **Filter Low → VCA A In**. Low is the low-pass output. Turn Cutoff down from 80% to 32%. The buzz recedes as the filter removes higher frequencies.
+
+Connect **Sequence Gate → Envelope B Gate** and **Envelope B Out → Filter CV**. Each note starts bright and quickly darkens. Increase B's Decay. Compare that with increasing A's Release. One changes the way the note darkens, the other changes how long you hear it. **Pluck** restores these cables.
+
+Now replace **Filter CV** with **LFO Sine**. The low-frequency oscillator sweeps the tone even as the notes change. Try a slow Rate. Listen for a note that sounds dull on one pass and bright on the next.
+
+### 4. Build a lead like Orbit-1
+
+Load **Pluck**. Send Sequence Pitch to VCO B Pitch as well. Connect VCO A Saw to Mix A, VCO B Saw to Mix B and Mix Out to Filter In. Leave both Mix controls at +50%. Set both oscillators to 0, then move B slightly sharp. That slow swelling is the two waves falling out of step and meeting again. **Twin saw** loads this wiring.
+
+For a square wave one octave below, replace Mix B with VCO B Square and set its Tune to −12. Compare this with the sub oscillator in Tutorial 14. You can now tune the lower voice to other intervals too.
+
+To use an existing Orbit-1 line, enter the melody in Tutorial 13, mute Orbit-1 in the Mixer and load the **Orbit-1** wiring. Studio In supplies its pitch and gate. If Orbit-1 has no notes, this patch is silent.
+
+### 5. Let rhythm choose the melody
+
+Load **Three in eight**. Set Length to 8, Hits to 3 and Rotate to 0. The lit dots mark steps 1, 4 and 7. Both envelopes now listen to that rhythm. The sequence still supplies the pitches.
+
+Change Length to 7. The rhythm comes round one step earlier than the tune. It takes 56 steps for both to return to the start together. Try four hits, add a little Echo and Hall on the Modular mixer strip and you're close to **Seven Steps**. A dash in the pitch sequence holds the last pitch here, because the Euclidean gate decides when to play.
+
+Save the song. For a performance, record a take while turning Cutoff and swapping the cable at Filter CV. The take remembers those moves. Editing a note changes the song itself.

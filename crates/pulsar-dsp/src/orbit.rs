@@ -238,6 +238,9 @@ impl Orbit {
         self.note_off();
     }
 
+    /// Pitch after portamento, before oscillator tuning.
+    pub fn pitch(&self) -> f32 { self.pitch }
+
     pub fn is_gated(&self) -> bool {
         self.gated
     }

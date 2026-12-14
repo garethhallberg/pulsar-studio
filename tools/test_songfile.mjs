@@ -7,7 +7,7 @@ const test = (name, f) => { f(); n++; console.log('ok', name); };
 
 const state = {
   tempo: 124, swing: 0.12, master: 0.8,
-  units: { p16: { banks: [{ pat: { BD: [true] }, len: 16 }], bank: 0 }, v9: { banks: [], bank: 2 }, sq: { banks: [], p: { cut: 0.3 } }, nv: { set: 'Deep house' }, ob: { patch: 'Classic lead', gate: 0.5 } },
+  units: { p16: { banks: [{ pat: { BD: [true] }, len: 16 }], bank: 0 }, v9: { banks: [], bank: 2 }, sq: { banks: [], p: { cut: 0.3 } }, nv: { set: 'Deep house' }, ob: { patch: 'Classic lead', gate: 0.5 }, mod: { inputs: [2, 3], notes: [13, 0], knobs: [0.4] } },
   mixer: { strips: { p16: { level: 0.8 } } },
   song: { mode: 'song', sections: [{ name: 'Intro', bars: 4 }], order: [0] },
   take: { on: true, initial: [['set_param', 2, 10, 0.2]], events: [[4.5, 'set_param', 2, 10, 0.4], [8, 'chord_note_on', 60, 0.8]], end: 8 },
