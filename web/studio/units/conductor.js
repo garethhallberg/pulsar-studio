@@ -139,8 +139,8 @@ export function instruments(state,send,save,module,colour) {
     });
     if (frozen) return;
     let line='';
-    for (let i=26;i<m.length;i+=2) {
-      const x=i-26;
+    for (let i=MOD.outs+2;i<m.length;i+=2) {
+      const x=i-MOD.outs-2;
       line+=(x?'L':'M')+x+' '+(55-10*m[i]).toFixed(1)+'V'+(55-10*m[i+1]).toFixed(1);
     }
     path.setAttribute('d',line);

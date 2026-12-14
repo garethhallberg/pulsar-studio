@@ -1,6 +1,7 @@
 //! Engine behaviour tests, run natively with `cargo test`.
 
 use pulsar_engine::{param, unit, Engine};
+use pulsar_engine::modular::OUTS;
 use pulsar_render::{load_acid_house, load_bass, load_chords, load_drums, new_engine, render};
 
 const SR: u32 = 48_000;
@@ -908,20 +909,20 @@ fn conductor_follows_swing_and_resets_both_playheads_on_the_same_edge() {
     }
     e.start();
     advance_samples(&mut e, 1);
-    assert_eq!(&modular_report(&mut e)[24..26], &[-1., -1.]);
+    assert_eq!(&modular_report(&mut e)[OUTS..OUTS + 2], &[-1., -1.]);
     advance_samples(&mut e, 7979);
-    assert_eq!(&modular_report(&mut e)[24..26], &[0., 0.]);
+    assert_eq!(&modular_report(&mut e)[OUTS..OUTS + 2], &[0., 0.]);
     advance_samples(&mut e, 1);
     assert_eq!(modular_report(&mut e)[16], 5.);
     advance_samples(&mut e, 1);
-    assert_eq!(&modular_report(&mut e)[24..26], &[1., 1.]);
+    assert_eq!(&modular_report(&mut e)[OUTS..OUTS + 2], &[1., 1.]);
     advance_samples(&mut e, 4020);
-    assert_eq!(&modular_report(&mut e)[24..26], &[0., 0.]);
+    assert_eq!(&modular_report(&mut e)[OUTS..OUTS + 2], &[0., 0.]);
     e.stop();
     assert_eq!(modular_report(&mut e)[16], 0.);
     e.start();
     advance_samples(&mut e, 2);
-    assert_eq!(&modular_report(&mut e)[24..26], &[0., 0.]);
+    assert_eq!(&modular_report(&mut e)[OUTS..OUTS + 2], &[0., 0.]);
 }
 
 #[test]
@@ -946,4 +947,60 @@ fn conductor_scope_and_audio_are_block_independent() {
         (audio, scope.to_vec())
     };
     assert_eq!(play(128), play(317));
+}
+
+#[test]
+fn studio_in_follows_squelch_nova_drums_and_the_bar() {
+    let mut e = engine();
+    load_bass(&mut e, "Ca D^s E -");
+    load_chords(&mut e, &[&[64, 60, 67]], "1 - - -");
+    load_drums(&mut e, unit::P16, &[("BD", "x..."), ("CH", ".x.."), ("AC", "x...")]);
+    load_drums(&mut e, unit::V9, &[("SD", "..x.")]);
+    e.start();
+    let at = |e: &mut Engine, n: usize| {
+        advance_samples(e, n);
+        modular_report(e)[..OUTS].to_vec()
+    };
+    // Report index = socket number - 1.
+    let r = at(&mut e, 10);
+    assert_eq!(r[24], -1., "Squelch-03 C2 is -1 V");
+    assert_eq!((r[25], r[26], r[27]), (5., 5., 0.), "gate, accent, no slide");
+    assert_eq!((r[28], r[29]), (1., 5.), "Nova-6 lowest note C4, gate");
+    assert_eq!((r[30], r[33], r[35]), (5., 0., 5.), "Pulsar-16 BD and accent");
+    assert_eq!((r[36], r[37], r[42], r[43]), (0., 0., 5., 0.), "bar pulse, no section in Pattern mode");
+    let r = at(&mut e, step_samples());
+    assert_eq!(r[24], 2. / 12.);
+    assert_eq!((r[25], r[26], r[27]), (5., 0., 5.), "D slides into E");
+    assert_eq!((r[30], r[33], r[35], r[42]), (0., 5., 0., 0.));
+    let r = at(&mut e, step_samples());
+    assert_eq!(r[24], -8. / 12., "E2");
+    assert_eq!((r[37], r[30]), (5., 0.), "Vector-9 snare");
+    let r = at(&mut e, step_samples());
+    assert_eq!((r[25], r[27], r[37]), (0., 0., 0.), "rest: gates closed");
+}
+
+#[test]
+fn modular_second_output_has_its_own_strip() {
+    let mut e = engine();
+    e.set_param(unit::MOD, 98, 9.); // VCO A saw → Output 2
+    e.start();
+    let (l, _) = render(&mut e, 0.5, SR);
+    assert!(rms(&l[4000..]) > 0.01, "Output 2 plays on its own");
+    e.set_param(unit::MOD2, param::MUTE, 1.);
+    let (l, _) = render(&mut e, 0.5, SR);
+    assert!(rms(&l[12000..]) < 0.001, "Modular 2 strip mutes it");
+    e.set_param(unit::MOD2, param::MUTE, 0.);
+    e.set_param(unit::MOD, 98, 45.); // no such socket: unplugged
+    let (l, _) = render(&mut e, 0.5, SR);
+    assert!(rms(&l[12000..]) < 0.001);
+    // A section mute on the case mutes both of its strips.
+    e.set_param(unit::MOD, 98, 9.);
+    e.set_section(0, 1, 0., [0; 6], [255; 6], 32, 3);
+    e.set_song_length(1);
+    e.set_song_entry(0, 0);
+    e.set_mode(1);
+    e.stop();
+    e.start();
+    let (l, _) = render(&mut e, 0.5, SR);
+    assert!(rms(&l[12000..]) < 0.001);
 }

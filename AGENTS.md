@@ -21,9 +21,9 @@ roadmap and what's left to do. `docs/tutorials.md` is the user guide.
 ## Build and test
 
 ```sh
-cargo test --release                       # engine, DSP, native host (70 tests)
+cargo test --release                       # engine, DSP, native host (81 tests)
 cargo clippy --release --workspace --all-targets   # must be clean
-node tools/test_songfile.mjs               # song files + untrusted-file helpers (16)
+node tools/test_songfile.mjs               # song files + untrusted-file helpers (18)
 ./build-wasm.sh                            # rebuild web/studio/engine.wasm (needs: rustup target add wasm32-unknown-unknown)
 python3 tools/serve.py                     # browser version at http://localhost:8000/studio/
 cd app && cargo tauri dev                  # the Mac app (cargo tauri build for the .app)

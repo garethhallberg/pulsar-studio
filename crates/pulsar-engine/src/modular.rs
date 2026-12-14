@@ -11,6 +11,33 @@ use pulsar_dsp::{
     Orbit,
 };
 
+/// Number of outputs (sockets 1..=OUTS). Socket numbers are part of the
+/// song and take formats: append, never renumber.
+///  1 Seq pitch, 2 Seq gate, 3 Euclid gate, 4–5 Orbit-1 pitch/gate, 6 LFO,
+///  7–8 Env A/B, 9–12 VCO A/B saw/square, 13 Mix, 14 Filter, 15–16 VCA A/B,
+///  17–24 Conductor-8, 25–28 Squelch-03 pitch/gate/accent/slide,
+///  29–30 Nova-6 pitch/gate, 31–36 Pulsar-16 BD/SD/CP/CH/OH/accent,
+///  37–42 Vector-9 BD/SD/CP/CH/OH/accent, 43 bar, 44 section.
+pub const OUTS: usize = 44;
+/// Inputs: 0–17 as before, 18 Output 2.
+pub const INS: usize = 19;
+const TRIGS: usize = 14;
+/// Kit voices sent to Studio In: bass drum, snare, clap, closed hat, open hat.
+pub const P16_VOICES: [usize; 5] = [0, 1, 6, 10, 9];
+pub const V9_VOICES: [usize; 5] = [0, 1, 6, 7, 8];
+
+/// What the other boxes are playing, sampled every tick for Studio In.
+#[derive(Default, Clone, Copy)]
+pub struct Studio {
+    /// MIDI notes; 0 V is C3 (MIDI 48).
+    pub sq_note: f32,
+    pub sq_gate: bool,
+    pub sq_accent: bool,
+    pub sq_slide: bool,
+    pub nv_note: f32,
+    pub nv_gate: bool,
+}
+
 #[derive(Default, Clone, Copy)]
 struct Playhead {
     next: u64,
@@ -74,8 +101,9 @@ pub struct Case {
     notes: [u8; 64],
     knobs: [Smoothed; 18],
     targets: [f32; 18],
-    inputs: [usize; 18],
-    volts: [f32; 25],
+    inputs: [usize; INS],
+    volts: [f32; OUTS + 1],
+    trigs: [u32; TRIGS],
     sr: f32,
     heads: [Playhead; 2],
     channels: [Channel; 8],
@@ -85,7 +113,7 @@ pub struct Case {
     env: [Adsr; 2],
     phase: f32,
     filter: Ladder4,
-    dc: DcBlock,
+    dc: [DcBlock; 2],
 }
 
 impl Case {
@@ -95,8 +123,9 @@ impl Case {
             notes: [0; 64],
             knobs: [Smoothed::new(0.0); 18],
             targets: [0.; 18],
-            inputs: [0; 18],
-            volts: [0.; 25],
+            inputs: [0; INS],
+            volts: [0.; OUTS + 1],
+            trigs: [0; TRIGS],
             sr: 48000.,
             heads: [Playhead {
                 next: 0,
@@ -113,7 +142,7 @@ impl Case {
             env: [Adsr::new(); 2],
             phase: 0.,
             filter: Ladder4::new(),
-            dc: DcBlock::new(),
+            dc: [DcBlock::new(), DcBlock::new()],
         }
     }
     pub fn prepare(&mut self, sr: f32) {
@@ -128,6 +157,7 @@ impl Case {
     }
     pub fn reset(&mut self) {
         self.volts.fill(0.);
+        self.trigs = [0; TRIGS];
         self.heads = [Playhead::default(); 2];
         self.scope.reset(self.sr);
         for c in &mut self.channels {
@@ -146,7 +176,9 @@ impl Case {
             e.prepare(self.sr);
         }
         self.filter.prepare(self.sr);
-        self.dc.prepare(self.sr);
+        for d in &mut self.dc {
+            d.prepare(self.sr);
+        }
     }
     pub fn set(&mut self, id: u32, v: f32) {
         match id {
@@ -161,11 +193,11 @@ impl Case {
             }
             MOD_TIME => self.scope.time(v, self.sr),
             MOD_SEED => self.seed = (v as u32).min(65535),
-            MOD_INPUT..=97 => {
+            MOD_INPUT..=98 => {
                 if id == 97 {
                     self.scope.reset(self.sr);
                 }
-                self.inputs[(id - MOD_INPUT) as usize] = if (0.0..25.0).contains(&v) {
+                self.inputs[(id - MOD_INPUT) as usize] = if (0.0..(OUTS + 1) as f32).contains(&v) {
                     v as usize
                 } else {
                     0
@@ -178,22 +210,47 @@ impl Case {
     pub fn report(&self, out: &mut [f32], playing: bool) {
         if !playing || self.bank.is_none() {
             out.fill(0.);
-            out[24..26].fill(-1.);
+            out[OUTS..OUTS + 2].fill(-1.);
             return;
         }
-        out[..24].copy_from_slice(&self.volts[1..]);
+        out[..OUTS].copy_from_slice(&self.volts[1..]);
         let length = 1 + (self.targets[13] * 31. + 0.5) as u64;
-        out[24] = self.heads[0].current.map_or(-1., |n| (n % 8) as f32);
-        out[25] = self.heads[1].current.map_or(-1., |n| (n % length) as f32);
-        self.scope.report(&mut out[26..]);
+        out[OUTS] = self.heads[0].current.map_or(-1., |n| (n % 8) as f32);
+        out[OUTS + 1] = self.heads[1].current.map_or(-1., |n| (n % length) as f32);
+        self.scope.report(&mut out[OUTS + 2..]);
     }
 
-    pub fn tick(&mut self, orbit: &Orbit, beat: f64, pulse: Option<u64>, samples: f64) -> f32 {
+    /// Studio In triggers for one step: the voices each drum box struck
+    /// (bits as in `DrumUnit::struck`), their accents, and the bar and
+    /// section pulses. Each trigger is a gate 45% of a step long.
+    pub fn studio_step(&mut self, drums: [(u16, bool); 2], bar: bool, section: bool, samples: f64) {
+        let len = ((samples * 0.45) as u32).max(1);
+        for (k, (struck, accent)) in drums.into_iter().enumerate() {
+            let voices = if k == 0 { P16_VOICES } else { V9_VOICES };
+            for (j, v) in voices.into_iter().enumerate() {
+                if struck & (1 << v) != 0 {
+                    self.trigs[k * 6 + j] = len;
+                }
+            }
+            if accent {
+                self.trigs[k * 6 + 5] = len;
+            }
+        }
+        if bar {
+            self.trigs[12] = len;
+        }
+        if section {
+            self.trigs[13] = len;
+        }
+    }
+
+    /// One sample: the two case outputs, left at 0 when unpatched.
+    pub fn tick(&mut self, orbit: &Orbit, studio: &Studio, beat: f64, pulse: Option<u64>, samples: f64) -> (f32, f32) {
         let Some(bank) = self.bank else {
             if pulse.is_some() && self.heads.iter().any(|h| h.current.is_some()) {
                 self.reset();
             }
-            return 0.;
+            return (0., 0.);
         };
         let x = self.inputs.map(|i| self.volts[i]);
         let v = &mut self.volts;
@@ -223,9 +280,20 @@ impl Case {
             }
             v[2 + i] = h.gate(clock.is_some());
         }
+        let volts = |on: bool| if on { 5. } else { 0. };
+        v[25] = (studio.sq_note - 48.) / 12.;
+        v[26] = volts(studio.sq_gate);
+        v[27] = volts(studio.sq_gate && studio.sq_accent);
+        v[28] = volts(studio.sq_slide);
+        v[29] = (studio.nv_note - 48.) / 12.;
+        v[30] = volts(studio.nv_gate);
+        for (i, t) in self.trigs.iter_mut().enumerate() {
+            v[31 + i] = volts(*t > 0);
+            *t = t.saturating_sub(1);
+        }
         self.scope.tick(x[17]);
-        if self.inputs == [0; 18] {
-            return 0.;
+        if self.inputs == [0; INS] {
+            return (0., 0.);
         }
         let k = self.knobs.each_mut().map(|v| v.tick());
         v[4] = (orbit.pitch() - 48.) / 12.;
@@ -268,11 +336,19 @@ impl Case {
         for i in [0, 1] {
             v[15 + i] = x[8 + i * 2] * clamp(x[9 + i * 2] * 0.2, 0., 1.);
         }
-        let out = self.dc.tick(x[12] * 0.08);
-        if self.inputs[12] == 0 {
-            0.0
-        } else {
-            clamp(out, -0.6, 0.6)
+        let mut out = [0.; 2];
+        for (i, (o, input)) in out.iter_mut().zip([12, 18]).enumerate() {
+            let y = self.dc[i].tick(x[input] * 0.08);
+            if self.inputs[input] != 0 {
+                *o = clamp(y, -0.6, 0.6);
+            }
         }
+        (out[0], out[1])
+    }
+}
+
+impl Default for Case {
+    fn default() -> Self {
+        Self::new()
     }
 }

@@ -96,6 +96,16 @@ impl Song {
         }
     }
 
+    /// True straight after a bar line that started a section (Song mode with
+    /// an order, or Live mode). For Studio In's section pulse.
+    pub fn section_started(&self) -> bool {
+        self.bar == 0 && match self.mode {
+            Mode::Pattern => false,
+            Mode::Song => self.order_len > 0,
+            _ => true,
+        }
+    }
+
     pub fn start(&mut self) {
         self.playing = true;
         self.restart = false;

@@ -4,7 +4,7 @@ import { UNIT, MOD, P } from '../engine.js';
 import { knob, num, pct, BANK_NAMES, NN } from '../ui.js';
 
 const defaults = [.22, .04,.14,.55,.04, .02,.1,.08,.06, .5,.502,.32,.35, 7/31,3/32,0, 1,1];
-const blank = Array(18).fill(0);
+const blank = Array(19).fill(0);
 const lessons = [
   ['Blank', blank, 'Press Start. Connect VCO A Saw to Output In. Try Square in its place.'],
   ['Drone', [...blank.slice(0,12),9], 'Turn Tune on VCO A. The oscillator runs continuously. A gate tells the amplifier when to let it through.'],
@@ -15,6 +15,8 @@ const lessons = [
   ['Clockwork', [2,19,1,0,0,0,9,8,14,7,0,0,15,17,0,0,0,19], 'Output 1 steps the tune. Output 3 opens the filter and feeds the scope. Change its rate to hear the bright notes move.'],
   ['Slow sweep', [2,0,1,0,0,0,9,18,14,7,0,0,15,17,0,0,0,18], 'Output 2 sweeps the filter and feeds the scope. Try changing its level, then switch between positive and bipolar voltage.'],
   ['Orbit-1', [5,5,4,4,9,12,13,8,14,7,0,0,15], 'Enter notes on Orbit-1 in Rack first. An empty pattern is silent. Mute its mixer strip to hear just the case. Its pitch and gate still reach Studio In.'],
+  ['Bass double', [26,26,25,25,9,12,13,8,14,7,0,0,15], 'Program a line on Squelch-03 in Rack first. The case plays the same notes on its own voice. Move Tune on VCO B by an octave or a fifth to harmonise.'],
+  ['Kick pulse', [31,0,0,0,0,0,0,0,0,0,9,7,0,0,0,0,0,7,16], 'Program a kick on Pulsar-16 in Rack first. Each kick fires Envelope A, which opens VCA B on a VCO A drone. It plays through Output 2, on the Modular 2 strip. Raise Attack to swell after each hit.'],
 ];
 for (const [,wires] of lessons) while (wires.length<blank.length) wires.push(0);
 const colours = ['#ffbd54','#79e3cd','#ff829a','#8cbcff','#deb0fc'];
@@ -36,7 +38,14 @@ export function modularUnit(engine, save) {
     setPlayBank:b=>{ playBank=b; },
     drawSolo:on=>{solo=on;el.querySelector('.solo')?.setAttribute('aria-pressed',on);},
     push, render, show, restore, monitor,
-    state:()=>({vol:u.vol,mute:u.mute,bank:u.bank,inputs,knobs,notes,conductor}),
+    state:()=>({vol:u.vol,mute:u.mute,vol2:second.vol,mute2:second.mute,bank:u.bank,inputs,knobs,notes,conductor}),
+  };
+  // Output 2 has its own mixer strip, Modular 2. Section mutes cover both.
+  const second = u.second = {
+    key:'mod2', name:'Modular 2', el, vol:.6, mute:false,
+    onLevel:()=>engine.param(UNIT.mod2,P.level,second.vol),
+    onMute:()=>engine.param(UNIT.mod2,P.mute,+second.mute),
+    drawMute:()=>{}, setPlayBank:()=>{}, show:()=>{},
   };
   let conductor=readConductor(), trace, solo=false, lastSeq=-1, lastRhythm=-1;
   let inputs=blank.slice(), knobs=defaults.slice(), notes=Array(64).fill(0);
@@ -45,15 +54,17 @@ export function modularUnit(engine, save) {
   function restore(s) {
     u.vol=num(s.vol,.6,0,1);
     u.mute=s.mute===true;
+    second.vol=num(s.vol2,.6,0,1);
+    second.mute=s.mute2===true;
     u.bank=Math.floor(num(s.bank,0,0,7));
     conductor=readConductor(s.conductor);
-    inputs=blank.map((_,i)=>Number.isInteger(s.inputs?.[i]) && s.inputs[i]>=0 && s.inputs[i]<=24 ? s.inputs[i] : 0);
+    inputs=blank.map((_,i)=>Number.isInteger(s.inputs?.[i]) && s.inputs[i]>=0 && s.inputs[i]<=MOD.outs ? s.inputs[i] : 0);
     knobs=defaults.map((v,i)=>num(s.knobs?.[i],v,0,1));
     notes=Array.from({length:64},(_,i)=>Math.floor(num(s.notes?.[i],0,0,25)));
     guide=lessons.findIndex(([,wires])=>wires.every((v,i)=>inputs[i]===v));
   }
   function push() {
-    u.onLevel(); u.onMute();
+    u.onLevel(); u.onMute(); second.onLevel(); second.onMute();
     pushConductor(conductor,send);
     knobs.forEach((v,i)=>send(MOD.knob+i,v));
     notes.forEach((v,i)=>send(MOD.step+i,v));
@@ -80,13 +91,13 @@ export function modularUnit(engine, save) {
     panel.querySelectorAll('.steps select').forEach((s,i)=>s.classList.toggle('now',playBank===u.bank && lastSeq===i));
   }
   function monitor(m,offset) {
-    if (el.hidden || !trace || m.length<offset+26) return;
+    if (el.hidden || !trace || m.length<offset+MOD.outs+2) return;
     const report=m.slice(offset);
-    if (lastSeq!==report[24] || lastRhythm!==report[25]) {
-      lastSeq=report[24]; lastRhythm=report[25]; lights();
+    if (lastSeq!==report[MOD.outs] || lastRhythm!==report[MOD.outs+1]) {
+      lastSeq=report[MOD.outs]; lastRhythm=report[MOD.outs+1]; lights();
     }
     trace(report,inputs[17]);
-    for (let i=1;i<=24;i++) {
+    for (let i=1;i<=MOD.outs;i++) {
       jacks[i].style.setProperty('--signal',Math.min(1,Math.abs(report[i-1])/5));
     }
   }
@@ -207,16 +218,26 @@ export function modularUnit(engine, save) {
     }
     const rhythmPanel=module('Euclidean',3,[[13,'Length',length],[14,'Hits',rounded(32)],[15,'Rotate',rounded(31)]],[['i15','Clock'],['i16','Reset'],[3,'Gate']]);
     ring=document.createElement('div');ring.className='pulsewheel';rhythmPanel.prepend(ring);rhythm();
-    module('Studio In',1,[],[[4,'Pitch'],[5,'Gate']]).textContent='Orbit-1';
     module('LFO',1,[[0,'Rate',v=>(.05+12*v*v).toFixed(2)+' Hz']],[[6,'Sine']]);
     for (let i=0;i<2;i++) module('Envelope '+(i?'B':'A'),2,['Attack','Decay','Sustain','Release'].map((n,j)=>[1+4*i+j,n]),[['i'+i,'Gate'],[7+i,'Out']]);
-    rail=row();
+    rail=row(); rail.className='voices';
     for (let i=0;i<2;i++) module('VCO '+(i?'B':'A'),2,[[9+i,'Tune',tune]],[['i'+(2+i),'Pitch'],[9+i*2,'Saw'],[10+i*2,'Square']]);
     module('Mix',2,[[16,'A',gain],[17,'B',gain]],[['i4','A'],['i5','B'],[13,'Out']]);
     module('Filter',2,[[11,'Cutoff'],[12,'Res']],[['i6','In'],['i7','CV'],[14,'Low']]);
     for (let i=0;i<2;i++) module('VCA '+(i?'B':'A'),2,[],[['i'+(8+i*2),'In'],['i'+(9+i*2),'CV'],[15+i,'Out']]).innerHTML='<span class="amp">▷</span>';
-    const output=module('Output',1,[],[['i12','In']]);
-    u.updVol=knob(output,'Level',()=>u.vol,v=>{u.vol=v;u.onLevel();},pct,0,1,save);
+    const output=module('Output',2,[],[['i12','In 1'],['i18','In 2']]);
+    u.updVol=knob(output,'Level 1',()=>u.vol,v=>{u.vol=v;u.onLevel();u.onVolChange?.();},pct,0,1,save);
+    second.updVol=knob(output,'Level 2',()=>second.vol,v=>{second.vol=v;second.onLevel();second.onVolChange?.();},pct,0,1,save);
+    // Studio In: what the other boxes are playing, as voltages.
+    rail=row(); rail.className='studio-in';
+    const label=(c,t)=>{c.textContent=t;};
+    label(module('Orbit-1',2,[],[[4,'Pitch'],[5,'Gate']]),'Studio In');
+    label(module('Squelch-03',4,[],[[25,'Pitch'],[26,'Gate'],[27,'Accent'],[28,'Slide']]),'Studio In');
+    label(module('Nova-6',2,[],[[29,'Pitch'],[30,'Gate']]),'Lowest note');
+    for (const [name,first] of [['Pulsar-16',31],['Vector-9',37]]) {
+      label(module(name,6,[],['BD','SD','CP','CH','OH','Acc'].map((n,i)=>[first+i,n])),'Studio In');
+    }
+    label(module('Song',2,[],[[43,'Bar'],[44,'Section']]),'Pulses');
     panel.onkeydown=e=>{if(e.key==='Escape'){selected=0;draw();}};
     panel.querySelectorAll("section").forEach(m=>resize.observe(m));
     resize.observe(panel); show(step); draw();

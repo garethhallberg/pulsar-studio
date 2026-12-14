@@ -132,7 +132,7 @@ impl Channel {
 // Each scope column keeps both extremes, preserving brief pulses even on
 // the slowest sweep. The audio thread only writes into this fixed ring.
 const POINTS: usize = 160;
-pub const REPORT: usize = 24 + 2 + POINTS * 2;
+pub const REPORT: usize = crate::modular::OUTS + 2 + POINTS * 2;
 pub struct Scope {
     ring: [[f32; 2]; POINTS],
     head: usize,

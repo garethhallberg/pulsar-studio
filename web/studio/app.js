@@ -45,7 +45,8 @@ const master = {
   get: () => mvol,
   set: (v) => { mvol = v; engine.param(UNIT.global, P.master, mvol); updMasterKnob && updMasterKnob(); master.updFader && master.updFader(); },
 };
-const mixer = createMixer(engine, units, master, save);
+// The mixer has one strip per engine strip: the units, then Modular 2.
+const mixer = createMixer(engine, [...units, units[5].second], master, save);
 const song = createSong(engine, units, save);
 let doc = null;
 // Made below, once pushAll exists; save() and snapshot() check for it.

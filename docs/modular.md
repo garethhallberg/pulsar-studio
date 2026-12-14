@@ -4,13 +4,26 @@ First playable case, 14 December 2026. See [Tutorial 16](tutorials.md#tutorial-1
 
 ## What you can play today
 
-Open Modular with ⌘4. Three fixed rails hold Conductor-8, an oscilloscope, two oscillators, two envelopes, two VCAs, a low-pass filter, an LFO, a bipolar two-input mixer, an eight-step sequencer with banks A–H, a Euclidean gate generator, Orbit-1 pitch and gate and one output. Start runs the case. Stop silences it, including drones. The Modular strip has the usual pedals, EQ, mute and solo.
+Open Modular with ⌘4. Four fixed rails hold Conductor-8, an oscilloscope, two oscillators, two envelopes, two VCAs, a low-pass filter, an LFO, a bipolar two-input mixer, an eight-step sequencer with banks A–H, a Euclidean gate generator, two outputs and a Studio In rail. Start runs the case. Stop silences it, including drones. Output 1 plays on the Modular strip and Output 2 on its own Modular 2 strip, each with the usual pedals, EQ, mute and solo. A section mute on the Modular row mutes both.
 
-The sample loop in `pulsar-engine/src/modular.rs` reads every cable from the previous sample. Each input selects one of 24 outputs or silence. One output can feed several inputs. Each cable adds one sample, including in feedback loops, independently of the device buffer. Pitch is 1 V per octave with 0 V at C3. Gates are 5 V and audio is nominally ±5 V. Output blocks DC and limits peaks before the mixer.
+Studio In (14 December 2026) turns what the other boxes play into voltages:
 
-Unit 5 uses parameter IDs 50–67 for knobs, 80–97 for connections and 100–163 for notes (0 rest, 1–25 C2 to C4). The patch is shared across banks. Takes record wiring and knobs. Notes stay in the song. Older songs open with no cables and no modular bank in their saved sections.
+| Sockets | Source | Signals |
+|---|---|---|
+| 4–5 | Orbit-1 | pitch, gate |
+| 25–28 | Squelch-03 | pitch, gate, accent (high while an accented note's gate is open), slide (high while a note slides into the next) |
+| 29–30 | Nova-6 | pitch of the newest note (the lowest note of a chord, each arpeggio note), gate while a note or chord sounds |
+| 31–36 | Pulsar-16 | BD, SD, CP, CH, OH, accent |
+| 37–42 | Vector-9 | BD, SD, CP, CH, OH, accent |
+| 43–44 | Song | a pulse on every bar; a pulse when a section starts (Song mode with an order, or Live mode) |
 
-The sections below describe the wider plan. Extra Studio In sources, more outputs, movable modules and the full set of rhythm controls remain open work.
+Drum, accent, bar and section signals are 5 V gates 45% of a step long, raised on the step the sequencer plays them, so swing carries through. A box keeps playing when its signals are patched: mute its strip to hear only the case. Pitches use the same 1 V per octave with 0 V at C3.
+
+The sample loop in `pulsar-engine/src/modular.rs` reads every cable from the previous sample. Each input selects one of 44 outputs or silence. One output can feed several inputs. Each cable adds one sample, including in feedback loops, independently of the device buffer. Pitch is 1 V per octave with 0 V at C3. Gates are 5 V and audio is nominally ±5 V. Each output blocks DC and limits peaks before the mixer.
+
+Unit 5 uses parameter IDs 50–67 for knobs, 80–98 for connections (98 is Output 2) and 100–163 for notes (0 rest, 1–25 C2 to C4). Unit 6 is the Modular 2 strip: level, mute and the mixer ids only. The patch is shared across banks. Takes record wiring and knobs. Notes stay in the song. Older songs open with no cables and no modular bank in their saved sections.
+
+The sections below describe the wider plan. Studio Out, movable modules and the full set of rhythm controls remain open work.
 
 ## Purpose
 

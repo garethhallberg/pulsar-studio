@@ -11,7 +11,7 @@
 
 pub mod calls;
 pub mod mixer;
-mod modular;
+pub mod modular;
 mod conductor;
 pub mod song;
 pub mod timed;
@@ -32,6 +32,8 @@ pub mod unit {
     pub const NV: u32 = 3;
     pub const OB: u32 = 4;
     pub const MOD: u32 = 5;
+    /// The modular case's second output: a mixer strip only.
+    pub const MOD2: u32 = 6;
     pub const GLOBAL: u32 = 255;
 }
 
@@ -483,7 +485,9 @@ impl Engine {
         self.ob.set_bank(c.banks[4]);
         self.case.bank = c.banks[5];
         for (i, s) in self.mix.strips.iter_mut().enumerate() {
-            s.section_muted = c.mutes & (1 << i) != 0;
+            // The case's second output follows the case's section mute.
+            let u = if i as u32 == unit::MOD2 { unit::MOD as usize } else { i };
+            s.section_muted = c.mutes & (1 << u) != 0;
         }
         self.mix.section_echo = c.fx & 1 != 0;
         self.mix.section_hall = c.fx & 2 != 0;
@@ -695,11 +699,12 @@ impl Engine {
                     let b = self.sq.tick();
                     let c = self.nv.tick();
                     let o = self.ob.tick();
-                    (*l, *r) = self.mix.tick([(d1, d1), (d2, d2), (b, b), c, (o, o), (0.0, 0.0)]);
+                    (*l, *r) = self.mix.tick([(d1, d1), (d2, d2), (b, b), c, (o, o), (0.0, 0.0), (0.0, 0.0)]);
                     continue;
                 }
                 self.current_step = n as i64;
-                if n % STEPS_PER_BAR == 0 {
+                let bar = n % STEPS_PER_BAR == 0;
+                if bar {
                     let cue = self.song.bar_line(n);
                     self.apply(cue);
                 }
@@ -708,14 +713,32 @@ impl Engine {
                 self.sq.on_step(n, step_samples);
                 self.nv.on_step(n, step_samples);
                 self.ob.on_step(n, step_samples);
+                self.case.studio_step(
+                    [(self.p16.struck, self.p16.struck_accent), (self.v9.struck, self.v9.struck_accent)],
+                    bar,
+                    bar && self.song.section_started(),
+                    step_samples,
+                );
             }
             let d1 = self.p16.tick();
             let d2 = self.v9.tick();
             let b = self.sq.tick();
             let c = self.nv.tick();
             let o = self.ob.tick();
-            let m = if self.clock.is_playing() { self.case.tick(&self.ob.voice, beat, pulse, self.clock.step_samples()) } else { 0.0 };
-            (*l, *r) = self.mix.tick([(d1, d1), (d2, d2), (b, b), c, (o, o), (m, m)]);
+            let (m1, m2) = if self.clock.is_playing() {
+                let studio = modular::Studio {
+                    sq_note: self.sq.cv_note,
+                    sq_gate: self.sq.gate_cv(),
+                    sq_accent: self.sq.cv_accent,
+                    sq_slide: self.sq.slide_cv(),
+                    nv_note: self.nv.cv_note as f32,
+                    nv_gate: self.nv.gate_cv(),
+                };
+                self.case.tick(&self.ob.voice, &studio, beat, pulse, self.clock.step_samples())
+            } else {
+                (0.0, 0.0)
+            };
+            (*l, *r) = self.mix.tick([(d1, d1), (d2, d2), (b, b), c, (o, o), (m1, m1), (m2, m2)]);
         }
     }
 }

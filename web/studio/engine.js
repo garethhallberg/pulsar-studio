@@ -10,9 +10,11 @@
 // before the engine is ready are queued and sent once it is, so units can
 // push their state as soon as they're built.
 
-export const UNIT = { p16: 0, v9: 1, sq: 2, nv: 3, ob: 4, mod: 5, global: 255 };
+export const UNIT = { p16: 0, v9: 1, sq: 2, nv: 3, ob: 4, mod: 5, mod2: 6, global: 255 };
 // Orbit-1 synth ids (P.gate = 4 is its step gate length).
-export const MOD = { knob: 50, input: 80, step: 100, channel: 170, time: 250, seed: 251 };
+// outs: sockets 1..outs (pulsar_engine::modular::OUTS); the meter report has
+// their voltages, then two playheads, then the scope.
+export const MOD = { knob: 50, input: 80, step: 100, channel: 170, time: 250, seed: 251, outs: 44 };
 export const OB = {
   range: 10, tune: 11, lfoRate: 12, lfoWave: 13, vib: 14, pw: 15, pwmSrc: 16, pulse: 17, saw: 18, sub: 19, subMode: 20,
   noise: 21, cut: 22, res: 23, env: 24, vcfLfo: 25, kbd: 26, A: 27, D: 28, S: 29, R: 30, vca: 31, porta: 32, portaMode: 33, vol: 34,

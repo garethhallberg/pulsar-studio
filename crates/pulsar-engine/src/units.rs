@@ -34,6 +34,10 @@ pub struct DrumUnit {
     pub banks: [DrumPattern<KIT_VOICES>; BANKS],
     /// The bank playing now; `None` sits the unit out.
     pub bank: Option<usize>,
+    /// Voices the sequencer struck on the last step (bit per voice), for Studio In.
+    pub struck: u16,
+    /// Whether the last step was accented, for Studio In.
+    pub struck_accent: bool,
 }
 
 const ACCENT_BOOST: f32 = 0.45;
@@ -59,6 +63,8 @@ impl DrumUnit {
             accent_level: 0.6,
             banks: [DrumPattern::empty(); BANKS],
             bank: Some(0),
+            struck: 0,
+            struck_accent: false,
         }
     }
 
@@ -82,6 +88,8 @@ impl DrumUnit {
     }
 
     pub fn on_step(&mut self, n: u64) {
+        self.struck = 0;
+        self.struck_accent = false;
         let Some(b) = self.bank else { return };
         let pat = self.banks[b];
         let len = pat.len.max(1);
@@ -89,8 +97,10 @@ impl DrumUnit {
         for v in 0..KIT_VOICES {
             if pat.rows[v][i] {
                 self.trigger(v, pat.accent[i]);
+                self.struck |= 1 << v;
             }
         }
+        self.struck_accent = self.struck != 0 && pat.accent[i];
     }
 
     /// Bank playing at global step `n`'s position, for the UI.
@@ -123,11 +133,24 @@ pub struct BassUnit {
     pub bank: Option<usize>,
     /// Samples until the gate closes; `u32::MAX` = held for a slide.
     gate_left: u32,
+    /// MIDI note and accent of the last sequenced step, for Studio In.
+    pub cv_note: f32,
+    pub cv_accent: bool,
 }
 
 impl BassUnit {
     pub const fn new() -> Self {
-        Self { voice: Voice303::new(), banks: [NotePattern::empty(); BANKS], bank: Some(0), gate_left: 0 }
+        Self { voice: Voice303::new(), banks: [NotePattern::empty(); BANKS], bank: Some(0), gate_left: 0, cv_note: 48.0, cv_accent: false }
+    }
+
+    /// Studio In: gate open (including a held slide).
+    pub fn gate_cv(&self) -> bool {
+        self.gate_left != 0
+    }
+
+    /// Studio In: this note slides into the next.
+    pub fn slide_cv(&self) -> bool {
+        self.gate_left == u32::MAX
     }
 
     pub fn prepare(&mut self, sr: f32) {
@@ -156,7 +179,9 @@ impl BassUnit {
         let prev = pat.step((i + len - 1) % len);
         let next = pat.step(i + 1);
         let slide_in = n > 0 && prev.gate && prev.slide;
-        self.voice.note_on(st.midi(BASS_BASE_NOTE), st.accent, slide_in);
+        self.cv_note = st.midi(BASS_BASE_NOTE);
+        self.cv_accent = st.accent;
+        self.voice.note_on(self.cv_note, st.accent, slide_in);
         self.gate_left = if st.slide && next.gate { u32::MAX } else { (step_samples * BASS_GATE) as u32 };
     }
 
@@ -205,6 +230,8 @@ pub struct ChordUnit {
     release_in: u32,
     arp_index: usize,
     rng: u32,
+    /// Newest note played (lowest note of a chord), for Studio In.
+    pub cv_note: u8,
 }
 
 impl ChordUnit {
@@ -220,6 +247,7 @@ impl ChordUnit {
             release_in: 0,
             arp_index: 0,
             rng: 0x1234_5678,
+            cv_note: 48,
         }
     }
 
@@ -275,6 +303,9 @@ impl ChordUnit {
                     self.held[k] = *note;
                 }
                 self.held_count = count;
+                if let Some(low) = notes.iter().take(count).min() {
+                    self.cv_note = *low;
+                }
             }
             if next != ChordStep::Hold {
                 self.release_in = (step_samples * (self.gate * 1.6).max(0.1) as f64) as u32;
@@ -309,6 +340,7 @@ impl ChordUnit {
             self.arp_index += 1;
             self.release();
             self.synth.note_on(note as i32, 0.75);
+            self.cv_note = note;
             self.held[0] = note;
             self.held_count = 1;
             self.release_in = (step_samples * (self.gate * 0.95).max(0.15) as f64) as u32;
@@ -318,6 +350,11 @@ impl ChordUnit {
     pub fn stop(&mut self) {
         self.release();
         self.synth.all_notes_off();
+    }
+
+    /// Studio In: a note or chord is held.
+    pub fn gate_cv(&self) -> bool {
+        self.held_count > 0
     }
 
     #[inline]
