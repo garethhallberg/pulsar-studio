@@ -61,6 +61,8 @@ pub mod param {
     pub const MOD_SCALE: u32 = 257;
     pub const MOD_EXTRA_KNOB: u32 = 300;
     pub const MOD_EXTRA_INPUT: u32 = 330;
+    pub const MOD_VOLTAGE: u32 = 324;
+    pub const MOD_UTILITY_INPUT: u32 = 348;
     // drums
     pub const ACCENT_LEVEL: u32 = 3;
     // chord unit sequencing

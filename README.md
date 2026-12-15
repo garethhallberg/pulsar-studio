@@ -5,9 +5,9 @@ It is a **Mac app** (Tauri): the studio UI in a native window, the engine
 running natively on Core Audio. (It began as a browser rack with the engine
 in WebAssembly; that version was retired on 14 December 2026.)
 
-**[Tutorials](docs/tutorials.md)**: twenty-three of them, from a first 808 beat to whole tracks
+**[Tutorials](docs/tutorials.md)**: twenty-seven of them, from a first 808 beat to whole tracks
 
-More docs: [design and roadmap](docs/design.md) · [modular case plans](docs/modular.md) ·
+More docs: [design and roadmap](docs/design.md) · [modular case](docs/modular.md) · [future development](docs/future-dev.md) ·
 [AGENTS.md](AGENTS.md) (how to build, test and change the code safely)
 
 Open [the offline guide](docs/tutorials.html) in a browser alongside the Mac app. After editing `docs/tutorials.md`, run `python3 tools/tutorials.py` with Python-Markdown installed to refresh it.
@@ -24,6 +24,8 @@ Open [the offline guide](docs/tutorials.html) in a browser alongside the Mac app
 | Modular | Patchable teaching case | `pulsar_engine::modular` |
 
 Start with [Your first patch](docs/tutorials.md#tutorial-16-your-first-patch) or open [Seven Steps](songs/Seven%20Steps.pulsar.json) and choose Modular (⌘4). [Tutorial 17](docs/tutorials.md#tutorial-17-conducting-a-sequence) covers Conductor-8 and [Tutorial 18](docs/tutorials.md#tutorial-18-read-the-oscilloscope) covers the scope. [Tutorial 19](docs/tutorials.md#tutorial-19-a-whole-track-boxes-and-case-together) builds a whole track with the boxes and the case together. [Tutorials 20–23](docs/tutorials.md#tutorial-20-catch-a-voltage) turn noise into a melody with **Steps**, **Tuned** and **Glide**.
+
+[Tutorials 24–27](docs/tutorials.md#tutorial-24-combine-rhythms-with-logic) use **Crossbeat**, **Phrases**, **Drift** and **Berlin** to combine gates, switch phrases and shape voltages on rail 6.
 
 Choose **Modular → Edit layout** to move panels, add rails and duplicate voice modules. **Show wired** keeps just the connected modules and Output. Save a case separately from the song with **My patches**. See [Arrange your case](docs/tutorials.md#arrange-your-case).
 
@@ -118,7 +120,7 @@ crates/
                   the SH-101-style monosynth (orbit.rs)
   pulsar-seq/     no_std sequencing: clock with swing; note, drum and chord
                   patterns; arpeggiator modes
-  pulsar-engine/  no_std engine: the five units with 8 banks each, the mixer,
+  pulsar-engine/  no_std engine: the six units with 8 banks each, the mixer,
                   sections and song/live modes (song.rs), and the flat
                   parameter/step API the UI drives
   pulsar-native/  the engine on the system audio output (cpal → Core Audio):
@@ -247,7 +249,7 @@ itself.
 ## Build
 
 ```sh
-cargo test --release                       # 88 tests: clock, patterns, drum voices, bass, chords, Orbit-1 (incl. arp), mixer, pedals, banks, songs, modular case, native calls, mixdown, takes, hostile input
+cargo test --release                       # 91 tests: clock, patterns, drum voices, bass, chords, Orbit-1 (incl. arp), mixer, pedals, banks, songs, modular case, native calls, mixdown, takes, hostile input
 cargo clippy --release --workspace --all-targets
 node tools/test_songfile.mjs               # song file format, every example in songs/ opens, untrusted-file helpers
 (cd app/src-tauri && cargo test && cargo clippy --all-targets)
@@ -304,6 +306,4 @@ your own machine.
 
 ## Design
 
-See `pulsar-studio-design.md` in the Music Studio project for the plan:
-rack, mixer and song views; stompbox pedals; sections-based song mode; take
-recording and mixdown; the desktop app.
+See [the completed roadmap](docs/design.md) and [future development](docs/future-dev.md).

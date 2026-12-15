@@ -990,7 +990,7 @@ fn modular_second_output_has_its_own_strip() {
     let (l, _) = render(&mut e, 0.5, SR);
     assert!(rms(&l[12000..]) < 0.001, "Modular 2 strip mutes it");
     e.set_param(unit::MOD2, param::MUTE, 0.);
-    e.set_param(unit::MOD, 98, 45.); // no such socket: unplugged
+    e.set_param(unit::MOD, 98, (OUTS + 1) as f32); // no such socket: unplugged
     let (l, _) = render(&mut e, 0.5, SR);
     assert!(rms(&l[12000..]) < 0.001);
     // A section mute on the case mutes both of its strips.
@@ -1143,4 +1143,66 @@ fn both_extra_voice_chains_follow_their_own_gates() {
         b.push(r[59]);
     }
     assert!(rms(&a) > 0.1 && rms(&b) == 0.);
+}
+
+#[test]
+fn logic_tracks_both_gate_levels_including_overlaps() {
+    for sr in [44100, 48000] {
+        let mut e = new_engine();
+        e.prepare(sr as f32);
+        e.set_param(unit::GLOBAL, param::TEMPO, 120.);
+        // ×1 and ×2 give all four input pairs within one beat.
+        for (id, v) in [(170, 7.), (180, 9.), (348, 17.), (349, 18.)] {
+            e.set_param(unit::MOD, id, v);
+        }
+        e.start();
+        for expected in [[5., 5., 0.], [0., 5., 5.], [0., 5., 5.], [0., 0., 0.]] {
+            advance_samples(&mut e, sr / 8);
+            assert_eq!(&modular_report(&mut e)[64..67], &expected);
+        }
+    }
+}
+
+#[test]
+fn switch_selects_a_then_b_and_reset_wins_on_a_clock_edge() {
+    let mut e = engine();
+    e.set_param(unit::GLOBAL, param::TEMPO, 120.);
+    // Voltage A and B supply constant +1 and -1 V. Clock at ×2.
+    for (id, v) in [(325, 0.75), (327, 0.25), (350, 69.), (351, 70.), (352, 17.), (170, 9.)] {
+        e.set_param(unit::MOD, id, v);
+    }
+    e.start();
+    let check = |e: &mut Engine, n, pitch, gate| {
+        advance_samples(e, n);
+        let r = modular_report(e);
+        assert_eq!((r[67], r[70]), (pitch, gate));
+    };
+    check(&mut e, 3, 1., 0.);
+    check(&mut e, 12000, -1., 5.);
+    check(&mut e, 12000, 1., 0.);
+    advance_samples(&mut e, 8000);
+    e.set_param(unit::MOD, 353, 17.);
+    check(&mut e, 4000, 1., 0.);
+    e.set_param(unit::MOD, 353, 0.);
+    check(&mut e, 12000, -1., 5.);
+    e.stop();
+    e.start();
+    check(&mut e, 3, 1., 0.);
+}
+
+#[test]
+fn voltage_inverts_before_offset_and_bounds_feedback() {
+    let mut e = engine();
+    // -50% of a high gate, plus 1 V. Feed B back with +2 V per sample.
+    for (id, v) in [(324, 0.25), (325, 0.75), (354, 17.), (326, 1.), (327, 1.), (355, 70.)] {
+        e.set_param(unit::MOD, id, v);
+    }
+    e.start();
+    advance_samples(&mut e, 2);
+    assert_eq!(&modular_report(&mut e)[68..70], &[-1.5, 4.]);
+    advance_samples(&mut e, 1000);
+    assert_eq!(&modular_report(&mut e)[68..70], &[-1.5, 10.]);
+    e.set_param(unit::MOD, 327, 0.);
+    advance_samples(&mut e, 8000);
+    assert_eq!(modular_report(&mut e)[69], -10.);
 }

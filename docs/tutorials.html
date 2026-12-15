@@ -77,11 +77,15 @@ h2,h3,tr{break-inside:avoid}
 <a href="#tutorial-20-catch-a-voltage"><b>20</b>Catch a voltage</a>
 <a href="#tutorial-21-tune-the-staircase"><b>21</b>Tune the staircase</a>
 <a href="#tutorial-22-same-voltages-different-scales"><b>22</b>Same voltages, different scales</a>
-<a href="#tutorial-23-glide-between-notes"><b>23</b>Glide between notes</a></nav>
+<a href="#tutorial-23-glide-between-notes"><b>23</b>Glide between notes</a>
+<a href="#tutorial-24-combine-rhythms-with-logic"><b>24</b>Combine rhythms with logic</a>
+<a href="#tutorial-25-switch-between-phrases"><b>25</b>Switch between phrases</a>
+<a href="#tutorial-26-build-a-self-generating-ambient-piece"><b>26</b>Build a self-generating ambient piece</a>
+<a href="#tutorial-27-perform-a-berlin-school-track"><b>27</b>Perform a Berlin School track</a></nav>
 </aside>
 <main id="guide">
 <h1>Studio tutorials</h1>
-<p>23 hands-on lessons. For the modular case, jump to <a href="#tutorial-16-your-first-patch">Your first patch</a>, <a href="#tutorial-17-conducting-a-sequence">Conductor-8</a>, <a href="#tutorial-18-read-the-oscilloscope">the oscilloscope</a>, <a href="#tutorial-19-a-whole-track-boxes-and-case-together">a whole track</a> or <a href="#tutorial-20-catch-a-voltage">making melodies from noise</a>.</p>
+<p>27 hands-on lessons. For the modular case, jump to <a href="#tutorial-16-your-first-patch">Your first patch</a>, <a href="#tutorial-17-conducting-a-sequence">Conductor-8</a>, <a href="#tutorial-18-read-the-oscilloscope">the oscilloscope</a>, <a href="#tutorial-19-a-whole-track-boxes-and-case-together">a whole track</a> or <a href="#tutorial-20-catch-a-voltage">making melodies from noise</a>.</p>
 <section id="before-you-start"><h2><small>•</small>Before you start</h2>
 <p>Tutorials 1 to 4 start from a new, empty song and build one instrument's part each, about ten minutes apiece: an 808 beat, a 909 groove on top, an acid bass line and chords. Tutorials 5 to 9 turn that loop into a finished song: variations in banks, a mix, an arrangement, a live performance and a WAV. Tutorials 10 and 11 put it all together, arranging a complete acid house track and a complete electro track from scratch. Tutorial 12 records a performance as a take. Tutorials 13 to 15 bring in Orbit-1, the fifth box: a lead line with its arpeggiator, its sounds built from a blank panel, and a whole track played live through key transpose. Do them in order; each builds on the one before.</p>
 <p><strong>Start from a blank slate.</strong> In the Mac app choose File › New Song (⌘N). The rack patterns are empty and Modular has a starter sequence with no cables, the tempo is 120 BPM and swing is 0%. If you have unsaved work, Pulsar asks first.</p>
@@ -1455,7 +1459,7 @@ h2,h3,tr{break-inside:avoid}
 <li>Click <strong>×</strong> to return a module to the library. If it has cables, click <strong>Unplug?</strong> to confirm. To hide a whole rail and keep it playing, click its rail number instead.</li>
 <li>Click <strong>Done</strong>. Zoom with <strong>−</strong> and <strong>+</strong> or click the percentage to return to 100%. Scroll with the trackpad or drag the empty part of a rail header to pan.</li>
 </ol>
-<p><strong>Restore layout</strong> brings back the starting five rails and puts any extra modules on a sixth. It keeps the current wiring. Loading a wiring lesson also brings back any missing panels it needs.</p>
+<p><strong>Restore layout</strong> brings back the starting six rails and puts any extra modules on a seventh. It keeps the current wiring. Loading a wiring lesson also brings back any missing panels it needs.</p>
 <p><strong>Follow a silent patch.</strong> With Start running, point at a socket to see its voltage and connections above the case. Follow the oscillator to VCA In, then check VCA CV. If the oscillator is moving but CV stays at zero, follow that cable back to the envelope and check its gate. Use the scope to catch short pulses.</p>
 <p><strong>Keep a patch.</strong> Saving a song includes the layout. To reuse the case in another song, open <strong>My patches</strong>, enter a name and click <strong>Save patch</strong>. The patch stays on this Mac. Loading it replaces the layout, cables, controls, Conductor settings and all eight Sequence banks. Your mixer levels, mutes and song order stay as they were.</p></section>
 <section id="tutorial-17-conducting-a-sequence"><h2><small>17</small>Conducting a sequence</h2>
@@ -1891,6 +1895,97 @@ h2,h3,tr{break-inside:avoid}
 </table></div>
 <p><strong>Try another melody.</strong> Stop, change the Conductor-8 seed and start again. The answers keep their rhythm. Restore <strong>5135</strong> and restart for the original opening. The song order loops after 16 bars while the noise keeps changing. Stop and Start takes you back to the first draw.</p>
 <p>For a 40-second performance plus the reverb tail, choose <strong>File › Export Audio…</strong> and <strong>The song, once through</strong>. Both 44.1 and 48 kHz give the same notes.</p></section>
+<section id="tutorial-24-combine-rhythms-with-logic"><h2><small>24</small>Combine rhythms with logic</h2>
+<p>Choose <strong>File › New Song</strong> (⌘N), open <strong>Modular</strong> (⌘4) and load <strong>Crossbeat</strong>. Start each of the next three lessons with a new song too. Loading a wiring changes the cables and keeps your knob settings.</p>
+<p>Press <strong>Start</strong>. On rail 6, <strong>Logic</strong> listens to Conductor-8 outputs 1 and 3. One pulses twice per beat, the other three times. Watch the scope at <strong>2 s</strong>. At 120 BPM that's a whole bar. The first sound arrives a little <em>after</em> the downbeat. Why?</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>A</th>
+<th>B</th>
+<th>Outputs at 5 V</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Low</td>
+<td>Low</td>
+<td>None</td>
+</tr>
+<tr>
+<td>High</td>
+<td>Low</td>
+<td>OR and XOR</td>
+</tr>
+<tr>
+<td>Low</td>
+<td>High</td>
+<td>OR and XOR</td>
+</tr>
+<tr>
+<td>High</td>
+<td>High</td>
+<td>AND and OR</td>
+</tr>
+</tbody>
+</table></div>
+<ol>
+<li>Both clocks start high. <strong>XOR</strong> waits until exactly one is high. The instant the faster clock falls, XOR rises and opens Envelope A. A falling edge on one cable can start a note on another.</li>
+<li>Click <strong>AND</strong>, then <strong>Envelope A Gate</strong>. Patch <strong>AND</strong> to <strong>Oscilloscope In</strong> as well. Listen for the downbeat returning. Only the overlaps get through.</li>
+<li>Repeat with <strong>OR</strong>. Two overlapping pulses become one longer gate. Watch how many separate attacks survive as you increase output 3's <strong>Width</strong>.</li>
+<li>Send output 1 to <strong>both</strong> Logic inputs. With identical gates, AND and OR copy the clock and XOR stays silent. Put XOR back on the envelope to check.</li>
+</ol>
+<p>Any voltage of at least 1 V counts as high. Try an LFO sine on B. Part of each wave lets the clock through AND.</p></section>
+<section id="tutorial-25-switch-between-phrases"><h2><small>25</small>Switch between phrases</h2>
+<p>Load <strong>Phrases</strong> in a new song. Press <strong>Start</strong> and count four beats per bar. The first bar plays the eight notes of Sequence A. The next plays eight draws from the Quantiser. The first tune comes back in bar three. Listen for a different answer in bar four.</p>
+<ol>
+<li>Follow <strong>Song Bar → Sequential Switch Clock</strong>. The first rising edge selects A, the next B, then A again. The display tells you which input reaches <strong>Out</strong>. <strong>B on</strong> is a separate gate that stays high throughout B.</li>
+<li>Set the scope to <strong>8 s</strong>. Look for matching staircases in bars one and three. Conductor-8 output 1 clocks both pitch sources and opens Envelope A. Both sources keep running while the switch listens to the other one.</li>
+<li>Patch <strong>Conductor-8 output 4 → Switch Clock</strong>. At ×1 the sources now trade every beat. Connect <strong>Song Bar → Switch Reset</strong>. Change output 4 to <strong>×1.5</strong> and then <strong>÷3</strong>. Reset cues A for the next clock, even when both edges arrive together. Between edges the current input keeps playing.</li>
+<li>Unplug Reset and Clock. The switch now follows the studio sixteenths. Try swapping the two pitches for two gates and sending Out to <strong>Envelope A Gate</strong>.</li>
+</ol>
+<p>Reload <strong>Phrases</strong> and restart. For a fixed answer, patch <strong>Sequence Pitch → Voltage A In</strong> and <strong>Voltage A Out → Switch B</strong>. Set <strong>Amount</strong> to +100% and <strong>Offset</strong> to +1 V. Every second bar now repeats the same phrase an octave higher.</p></section>
+<section id="tutorial-26-build-a-self-generating-ambient-piece"><h2><small>26</small>Build a self-generating ambient piece</h2>
+<p>Start a new song at <strong>72 BPM</strong> and load <strong>Drift</strong>. Imagine a line of long notes where each new note grows out of the previous one. The clock chooses when, the noise chooses the pitch and a slower wave moves the colour.</p>
+<ol>
+<li>Set Conductor-8 output <strong>4</strong> to <strong>÷2</strong>, Gate, <strong>75% Width</strong>. Each note has two beats to breathe. It clocks Sample &amp; Hold and opens Envelope A. Choose <strong>D</strong> and <strong>Minor pentatonic</strong> on the Quantiser. Set Noise Range near <strong>±0.5 V</strong> for small moves.</li>
+<li>On Envelope A try <strong>Attack 45%, Sustain 70%, Release 55%</strong>. Set Slew <strong>Rise</strong> near <strong>600 ms/V</strong> and <strong>Fall</strong> near <strong>300 ms/V</strong>. Press Start. Watch the pitch curve on the scope at <strong>8 s</strong>.</li>
+<li>Follow <strong>Conductor-8 output 2 → Voltage B → Filter CV</strong>. Choose <strong>÷8</strong> on output 2. Its positive sine runs from 0 to 2 V. Set Voltage B <strong>Amount</strong> to <strong>−50%</strong> and <strong>Offset</strong> to <strong>+1 V</strong>. The result sweeps from 1 V down to 0 V as the original rises. The voltage display lets you check the endpoints.</li>
+<li>Try Amount at zero. The sweep stops and Offset alone sets a steady voltage. Restore −50%. Leave Mix free for a second voice.</li>
+<li>In Mixer, turn on <strong>Hall</strong> and raise the Modular strip's Hall send gradually. Return to Modular and reduce output 4 <strong>Chance</strong> to about <strong>70%</strong>. The rests give the reverb room. Listen for a minute before changing the seed.</li>
+</ol>
+<p>Save the song. Stop and restart to hear the same opening. Export <strong>32 bars</strong> for a little under two minutes of music plus the tail.</p></section>
+<section id="tutorial-27-perform-a-berlin-school-track"><h2><small>27</small>Perform a Berlin School track</h2>
+<p>Start a new song at <strong>108 BPM</strong>. Load <strong>Berlin</strong>. Use the starter Sequence on bank A. Its eight sixteenths repeat twice a bar. Set <strong>Voltage A Amount</strong> to <strong>+100%</strong> and <strong>Offset</strong> to <strong>+1 V</strong>. The Sequential Switch alternates the original pitch with its octave on each bar pulse.</p>
+<p><strong>Find the accent.</strong> Sequence Gate opens Envelope A on every note. Logic AND passes that gate to Envelope B only on a Euclidean hit. Envelope B opens the filter. Turn Cutoff down near <strong>25%</strong>, set Euclidean <strong>Length 7</strong>, <strong>Hits 3</strong> and listen. The accents walk across the eight notes. Try <strong>Length 8</strong> to lock them in place, then return to seven.</p>
+<p><strong>Prepare the space.</strong> On Mixer enable Tape Echo, keep feedback low and raise the Modular Echo send until you hear a quiet answer between notes. Return to Modular. Practise the moves below, then stop, press <strong>● Rec</strong> and <strong>Start</strong>. Each return to the lower octave marks another two bars.</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Bars</th>
+<th>What to play</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1–4</td>
+<td>Leave the filter low. Listen for the octave changes.</td>
+</tr>
+<tr>
+<td>5–8</td>
+<td>Slowly raise Cutoff to 45%. Lengthen Envelope B Decay.</td>
+</tr>
+<tr>
+<td>9–12</td>
+<td>Move Rotate by two steps. Bring Voltage A Offset down to zero so both phrases meet.</td>
+</tr>
+<tr>
+<td>13–16</td>
+<td>Restore +1 V. Shorten Decay and close the filter gradually.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Press <strong>Stop</strong>. <strong>Play take</strong> lights up automatically. Press <strong>Start</strong> to hear the moves again. Save the song with its take. Export <strong>16 bars</strong> to keep the performance and the echo tail. For a second arrangement, try Logic <strong>XOR</strong> in place of AND on Envelope B. The notes that used to be dark now carry the accents.</p></section>
 </main>
 </div>
 <a class="top" href="#contents">↑ Contents</a>

@@ -7,10 +7,11 @@ import { knob, num, pct, BANK_NAMES, NN } from '../ui.js';
 
 const defaults = [.22, .04,.14,.55,.04, .02,.1,.08,.06, .5,.502,.32,.35, 7/31,3/32,0, 1,1, .2,.35,.15];
 const extraDefaults = [.5,.04,.14,.55,.04,.22,.32,.35,1,1,.35,.15];
-defaults.push(...extraDefaults,...extraDefaults);
-const blank = Array(41).fill(0);
-const knobId = i => i < 21 ? MOD.knob+i : MOD.extraKnob+i-21;
-const inputId = i => i < 19 ? MOD.input+i : i < 23 ? MOD.genInput+i-19 : MOD.extraInput+i-23;
+defaults.push(...extraDefaults,...extraDefaults, 1,.5,1,.5);
+const blank = Array(49).fill(0);
+const knobId = i => i < 21 ? MOD.knob+i : i < 45 ? MOD.extraKnob+i-21 : MOD.voltage+i-45;
+const inputId = i => i < 19 ? MOD.input+i : i < 23 ? MOD.genInput+i-19 :
+  i < 41 ? MOD.extraInput+i-23 : MOD.utilityInput+i-41;
 // Keep the saved order and semitone offsets in sync with modular.rs SCALES.
 const scales = [
   ['Minor', [0,2,3,5,7,8,10]],
@@ -27,7 +28,12 @@ const scales = [
 const glideTime = v => Math.round(v*v*1000)+' ms/V';
 // Keep the gate and voice identical so the three pitch paths are easy to compare.
 const generated = pitch => [17,0,pitch,0,0,0,0,0,9,7,0,0,15,0,0,0,0,pitch,0,45,17,pitch>=47?46:0,pitch===48?47:0];
-const lessons = [
+// Sparse wirings keep the utility inputs legible alongside the original voice.
+const wiring = routes => blank.map((_,i)=>routes[i] ?? 0);
+const voiceA = {8:9,9:7,12:15};
+const filtered = {...voiceA,6:9,8:14};
+const randomPitch = {19:45,20:17,21:46};
+export const lessons = [
   ['Blank', blank, 'Press Start. Connect VCO A Saw to Output In. Try Square in its place.'],
   ['Drone', [...blank.slice(0,12),9], 'Turn Tune on VCO A. The oscillator runs continuously. A gate tells the amplifier when to let it through.'],
   ['Notes', [2,0,1,0,0,0,0,0,9,7,0,0,15], 'Unplug Pitch on VCO A. The rhythm stays, but every note now has the same pitch. Reconnect Sequence Pitch.'],
@@ -43,6 +49,14 @@ const lessons = [
   ['Steps', generated(46), 'Tutorial 20. Each pulse from Conductor-8 output 1 catches a new noise voltage. Watch the staircase and try a smaller Noise range.'],
   ['Tuned', generated(47), 'Tutorials 21–22. The Quantiser chooses the nearest note. Try Minor pentatonic, then change the root. Stop and Start to repeat the same draws.'],
   ['Glide', generated(48), 'Tutorial 23. Drag Rise up to 1000 ms/V and Fall down to 0. Listen for slides up and jumps down, then swap them.'],
+  ['Crossbeat', wiring({...voiceA,0:67,2:1,17:67,41:17,42:19}),
+    'Tutorial 24. Listen to XOR, then patch AND or OR to Envelope A Gate. Compare the pulses on the scope.'],
+  ['Phrases', wiring({...voiceA,...randomPitch,0:17,2:68,13:17,17:68,43:1,44:47,45:43}),
+    'Tutorial 25. The bar pulse alternates Sequence and Quantiser. Watch the switch change from A to B.'],
+  ['Drift', wiring({...filtered,...randomPitch,0:20,2:48,7:70,17:48,20:20,22:47,48:18}),
+    'Tutorial 26. Slow output 4 to ÷2. Turn Voltage B Amount below zero to reverse the filter sweep.'],
+  ['Berlin', wiring({...filtered,0:2,1:65,2:68,7:8,17:68,41:2,42:3,43:1,44:69,45:43,47:1}),
+    'Tutorial 27. Set Voltage A Offset to +1 V. The second bar climbs an octave. Turn Euclidean Rotate to move the accents.'],
 ];
 for (const [,wires] of lessons) while (wires.length<blank.length) wires.push(0);
 const colours = ['#ffbd54','#79e3cd','#ff829a','#8cbcff','#deb0fc'];
@@ -63,6 +77,9 @@ function moduleTip(name) {
     Filter:'Try Saw into In and Low into a VCA.',
     Mix:'Blend two signals or invert one below centre.',
     Slew:'Patch between Quantiser and VCO Pitch for glide.',
+    Logic:'Combine two gates. XOR opens when exactly one is high.',
+    Sequential:'Clock alternates A and B. Reset cues A for the next pulse.',
+    Voltage:'Scale or invert a signal, then add a steady voltage.',
     Noise:'Send White to Sample & Hold Signal.',
     Sample:'Clock with a gate to catch one voltage per pulse.',
     Quantiser:'Tune a held voltage to a key and scale.',
@@ -112,6 +129,7 @@ export function modularUnit(engine, save) {
     save();
   }
   let layout=readLayout(), inspect, inspected, lastReport, reveal;
+  let logicDisplay, switchDisplay, voltageDisplays;
   let root=0, scale=0, heldDisplay, noteDisplay, slewDisplays;
   let conductor=readConductor(), trace, lastSeq=-1, lastRhythm=-1;
   let inputs=blank.slice(), knobs=defaults.slice(), notes=Array(64).fill(0);
@@ -172,6 +190,11 @@ export function modularUnit(engine, save) {
     trace(report,inputs[17]);
     const midi=48+Math.round(report[46]*12);
     const live=lastSeq>=0 || lastRhythm>=0 || report[44]!==0;
+    logicDisplay.textContent=!live ? '—' : report[64] ? 'AND · OR' : report[66] ? 'OR · XOR' : 'Low';
+    switchDisplay.textContent=!live ? '—' : report[70] ? 'B → Out' : 'A → Out';
+    voltageDisplays.forEach((display,i)=>{
+      display.textContent=live ? signed(+report[68+i].toFixed(2))+' V' : '—';
+    });
     heldDisplay.textContent=live ? signed(+report[45].toFixed(2))+' V' : '—';
     noteDisplay.textContent=live && inputs[21] ? NN[(midi%12+12)%12]+(Math.floor(midi/12)-1) : '—';
     for (const {display,input,out} of slewDisplays) {
@@ -366,6 +389,23 @@ export function modularUnit(engine, save) {
       slewDisplays.push({display,input,out});
     }
     limiter('Slew Limiter',19,22,48);
+    function utility(name,controls,ports) {
+      const row=module(name,ports.length,controls,ports);
+      row.parentElement.classList.add('utility');
+      const display=row.appendChild(document.createElement('output'));
+      display.ariaLabel=name+' status';
+      display.textContent='—';
+      return display;
+    }
+    logicDisplay=utility('Logic',[],[['i41','A'],['i42','B'],[65,'AND'],[66,'OR'],[67,'XOR']]);
+    switchDisplay=utility('Sequential Switch',[],[
+      ['i43','A'],['i44','B'],['i45','Clock'],['i46','Reset'],[68,'Out'],[71,'B on'],
+    ]);
+    voltageDisplays=['A','B'].map((suffix,i)=>utility('Voltage '+suffix,[
+      [45+2*i,'Amount',v=>signed(Math.round(200*v-100))+'%'],
+      [46+2*i,'Offset',v=>signed(+(4*v-2).toFixed(3))+' V'],
+    ],[['i'+(47+i),'In'],[69+i,'Out']]));
+
     family='';
     const seq=module('Sequence',4,[],[['i13','Clock'],['i14','Reset'],[1,'Pitch'],[2,'Gate']]);
     seq.innerHTML=`<div class="banks">${[...BANK_NAMES].map((b,i)=>`<button aria-pressed="${u.bank===i}">${b}</button>`).join('')}</div><div class="steps"></div><span class="running"></span>`;

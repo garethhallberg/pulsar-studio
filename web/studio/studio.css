@@ -405,3 +405,7 @@ dialog.export .takenote{margin:0;padding:8px 10px;border-radius:5px;background:#
 .case.arranging .drop{outline:2px solid #ffbd54;outline-offset:-2px}
 .case.arranging>svg{opacity:.23}
 .case button:disabled{opacity:.45;cursor:default}
+.case section.utility{flex-basis:190px}
+.case section.utility:has(.ports button:nth-child(5)){flex-basis:238px}
+.case section.utility:has(.ports button:nth-child(6)){flex-basis:282px}
+.utility .controls>output{min-width:10ch;white-space:nowrap}

@@ -4,6 +4,7 @@ import { toFile, fromFile, FORMAT, VERSION } from '../web/studio/songfile.js';
 
 import { readConductor, pushConductor } from '../web/studio/units/conductor.js';
 
+import { lessons, modularUnit } from '../web/studio/units/modular.js';
 import { readLayout, movePanel, factory } from '../web/studio/units/case-layout.js';
 
 let n = 0;
@@ -129,7 +130,39 @@ test('The Machine Composes answers between Euclidean hits, including fill bars',
   assert.deepEqual(counts, [1,2, 2,2,2,3, 1,1, 3,3,3,5, 5,3, 2,1]);
 });
 
-test('old and malformed cases fall back to the original five rails', () => {
+test('utility patches restore, clamp and send the appended parameter ids', () => {
+  const calls = new Map();
+  // Only exercise state and engine calls, without mounting a panel.
+  globalThis.document = {getElementById:()=>null};
+  globalThis.ResizeObserver = class {};
+  const unit = modularUnit({param:(u,id,v)=>{if (u===5) calls.set(id,v);},call:()=>{}});
+  delete globalThis.document;
+  delete globalThis.ResizeObserver;
+  unit.restore(state.units.mod);
+  assert.deepEqual(unit.state().knobs.slice(45), [1,.5,1,.5]);
+  assert.deepEqual(unit.state().inputs.slice(41), Array(8).fill(0));
+  for (const [name,inputs] of lessons.slice(-4)) {
+    const song = structuredClone(state);
+    song.units.mod = {...unit.state(), inputs};
+    unit.restore(fromFile(toFile(name, song)).state.units.mod);
+    calls.clear();
+    unit.push();
+    assert.equal(inputs.length, 49);
+    inputs.slice(41).forEach((v,i)=>assert.equal(calls.get(348+i),v));
+    assert.equal(calls.get(92),15);
+    assert.equal(calls.get(82),inputs[2]);
+    assert.equal(calls.get(97),inputs[17]);
+  }
+  const {knobs,inputs} = unit.state();
+  knobs.splice(45,4,-1,.75,2,'bad');
+  inputs.splice(41,8,71,72,1.5,-1,'65',null,68,70);
+  unit.restore({inputs,knobs});
+  unit.push();
+  assert.deepEqual([324,325,326,327].map(id=>calls.get(id)), [0,.75,1,.5]);
+  assert.deepEqual(unit.state().inputs.slice(41), [71,0,0,0,0,0,68,70]);
+});
+
+test('old and malformed cases fall back to the six default rails', () => {
   for (const raw of [null, {}, { rails: [null, ['unknown']] }]) {
     assert.deepEqual(readLayout(raw).rails, factory);
   }

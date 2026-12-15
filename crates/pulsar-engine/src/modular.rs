@@ -1,7 +1,7 @@
 //! Fixed teaching case. Each input indexes a voltage in the last sample's
 //! output table, so even feedback has a bounded cost independent of block size.
 use crate::conductor::{roll, Channel, Scope};
-use crate::param::{MOD_EXTRA_INPUT, MOD_EXTRA_KNOB};
+use crate::param::{MOD_EXTRA_INPUT, MOD_EXTRA_KNOB, MOD_UTILITY_INPUT, MOD_VOLTAGE};
 use crate::param::{MOD_CHANNEL, MOD_GEN_INPUT, MOD_INPUT, MOD_KNOB, MOD_ROOT, MOD_SCALE, MOD_SEED, MOD_STEP, MOD_TIME};
 use pulsar_dsp::{
     env::Adsr,
@@ -21,11 +21,13 @@ use pulsar_dsp::{
 ///  37–42 Vector-9 BD/SD/CP/CH/OH/accent, 43 bar, 44 section.
 ///  45 noise, 46 held voltage, 47 quantised pitch, 48 slew.
 ///  49–56 and 57–64: saw, square, envelope, VCA, LFO, filter, mix, slew.
-pub const OUTS: usize = 64;
+///  65–67 AND, OR, XOR, 68 switch, 69–70 voltage A/B, 71 B selected.
+pub const OUTS: usize = 71;
 /// Inputs: 0–17 as before, 18 Output 2, 19–20 sample and clock, 21 quantiser, 22 slew.
 /// Two more sets of pitch, gate, VCA in/CV, filter in/CV, mix A/B and slew.
-pub const INS: usize = 41;
-const KNOBS: usize = 45;
+/// 41–48: logic A/B, switch A/B, clock, reset, voltage A/B.
+pub const INS: usize = 49;
+const KNOBS: usize = 49;
 const TRIGS: usize = 14;
 /// Kit voices sent to Studio In: bass drum, snare, clap, closed hat, open hat.
 pub const P16_VOICES: [usize; 5] = [0, 1, 6, 10, 9];
@@ -54,6 +56,15 @@ struct Playhead {
 }
 
 impl Playhead {
+    const EMPTY: Self = Self {
+        next: 0,
+        current: None,
+        high: false,
+        reset_high: false,
+        remaining: 0,
+        enabled: false,
+    };
+
     fn advance(
         &mut self,
         pulse: Option<u64>,
@@ -150,6 +161,7 @@ pub struct Case {
     trigs: [u32; TRIGS],
     sr: f32,
     heads: [Playhead; 2],
+    switch: Playhead,
     channels: [Channel; 8],
     scope: Scope,
     seed: u32,
@@ -178,14 +190,8 @@ impl Case {
             volts: [0.; OUTS + 1],
             trigs: [0; TRIGS],
             sr: 48000.,
-            heads: [Playhead {
-                next: 0,
-                current: None,
-                high: false,
-                reset_high: false,
-                remaining: 0,
-                enabled: false,
-            }; 2],
+            heads: [Playhead::EMPTY; 2],
+            switch: Playhead::EMPTY,
             channels: [Channel::new(); 8],
             scope: Scope::new(),
             seed: 1,
@@ -227,7 +233,8 @@ impl Case {
         self.clock_high = false;
         self.glide.fill(0.);
         self.trigs = [0; TRIGS];
-        self.heads = [Playhead::default(); 2];
+        self.heads = [Playhead::EMPTY; 2];
+        self.switch = Playhead::EMPTY;
         self.scope.reset(self.sr);
         for c in &mut self.channels {
             c.reset();
@@ -253,7 +260,7 @@ impl Case {
     }
     pub fn set(&mut self, id: u32, v: f32) {
         match id {
-            MOD_KNOB..=70 | MOD_EXTRA_KNOB..=323 => {
+            MOD_KNOB..=70 | MOD_EXTRA_KNOB..=323 | MOD_VOLTAGE..=327 => {
                 let i = if id >= MOD_EXTRA_KNOB { 21 + id - MOD_EXTRA_KNOB } else { id - MOD_KNOB } as usize;
                 self.targets[i] = clamp(v, 0., 1.);
                 self.knobs[i].set(self.targets[i]);
@@ -266,7 +273,7 @@ impl Case {
             MOD_SEED => self.seed = (v as u32).min(65535),
             MOD_ROOT => self.root = clamp(v, 0., 11.) as i32,
             MOD_SCALE => self.scale = (v as usize).min(SCALES.len() - 1),
-            MOD_INPUT..=98 | MOD_GEN_INPUT..=255 | MOD_EXTRA_INPUT..=347 => {
+            MOD_INPUT..=98 | MOD_GEN_INPUT..=255 | MOD_EXTRA_INPUT..=347 | MOD_UTILITY_INPUT..=355 => {
                 // The sequence already owns ids 100–163.
                 let index = if id >= MOD_EXTRA_INPUT {
                     23 + id - MOD_EXTRA_INPUT
@@ -284,8 +291,8 @@ impl Case {
                     0
                 };
                 // Panel placement never determines whether a patch makes sound.
-                self.expanded = self.inputs.iter().any(|&source| source > 48)
-                    || self.inputs[23..].iter().any(|&source| source != 0);
+                self.expanded = self.inputs.iter().any(|&source| (49..=64).contains(&source))
+                    || self.inputs[23..41].iter().any(|&source| source != 0);
             }
             MOD_STEP..=163 => self.notes[(id - MOD_STEP) as usize] = clamp(v, 0., 25.) as u8,
             _ => {}
@@ -366,6 +373,25 @@ impl Case {
             v[2 + i] = h.gate(clock.is_some());
         }
         let volts = |on: bool| if on { 5. } else { 0. };
+        let (a, b) = (x[41] >= 1., x[42] >= 1.);
+        v[65] = volts(a && b);
+        v[66] = volts(a || b);
+        v[67] = volts(a ^ b);
+
+        // Use the same first-edge and simultaneous reset rules as Sequence.
+        let clock = (self.inputs[45] != 0).then_some(x[45]);
+        let reset = (self.inputs[46] != 0).then_some(x[46]);
+        self.switch.advance(pulse, samples, clock, reset);
+        let select_b = self.switch.current.unwrap_or(0) % 2 == 1;
+        v[68] = if select_b { x[44] } else { x[43] };
+        v[71] = volts(select_b);
+
+        // A positive offset in a feedback loop must never grow without bound.
+        for i in 0..2 {
+            let gain = 2. * self.knobs[45 + 2 * i].tick() - 1.;
+            let offset = 4. * self.knobs[46 + 2 * i].tick() - 2.;
+            v[69 + i] = clamp(x[47 + i] * gain + offset, -10., 10.);
+        }
         v[25] = (studio.sq_note - 48.) / 12.;
         v[26] = volts(studio.sq_gate);
         v[27] = volts(studio.sq_gate && studio.sq_accent);
