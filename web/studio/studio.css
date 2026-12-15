@@ -302,13 +302,13 @@ dialog.export .takenote{margin:0;padding:8px 10px;border-radius:5px;background:#
 .keysbadge{display:none;margin-left:8px;padding:1px 7px;border-radius:9px;background:var(--led);color:#111;font:700 11px/1.6 "Archivo Narrow";letter-spacing:.03em;vertical-align:middle}
 .unit.keys .keysbadge{display:inline-block}
 
-/* Modular: two rails with controls above the patch bays. */
+/* Modular case. Panel colours travel with the modules. */
 #modular{--led:#79e3cd;--btn:#35424d;--tx:#efe6cf;--kp:#ffbd54}
 .patchbar,.case>div,.case .controls,.case .ports{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px}
 .patchbar{justify-content:flex-start}
 .patchbar strong{font-size:23px;margin-right:auto}
 .patchbar span,.patchhelp{color:#c2bcad}
-.patchbar .sm{min-height:36px}
+.patchbar .sm{min-height:36px;padding-inline:8px}
 .patchbar [aria-pressed=mixed]::after{content:" · 1/2";color:#ffcf82}
 .patchbar .cut[aria-pressed=true]{background:#ff829a}
 .lesson{margin:9px 0;color:#ffcf82}
@@ -316,8 +316,8 @@ dialog.export .takenote{margin:0;padding:8px 10px;border-radius:5px;background:#
 .case>div{align-items:stretch;gap:3px;background:#101114;padding:3px}
 .case>div+div{margin-top:9px}
 .case section{display:flex;flex:1 1 90px;flex-direction:column;justify-content:space-between;text-align:center;padding:7px 4px 10px;background:linear-gradient(110deg,#374651,#26323c 75%);box-shadow:inset 1px 1px #ffffff40,inset -1px -1px #0008}
-.case>.studio-in section{background:linear-gradient(110deg,#4b4336,#2f2922 75%)}
-.case>.voices section{background:linear-gradient(110deg,#45454a,#302f33 75%)}
+.case section.studio-in{background:linear-gradient(110deg,#4b4336,#2f2922 75%)}
+.case section.voices{background:linear-gradient(110deg,#45454a,#302f33 75%)}
 .case section:has(.steps){flex-basis:320px}
 .case section:has(.pulsewheel){flex-basis:204px}
 .case section:has(.kn:nth-child(4)){flex-basis:140px}
@@ -348,7 +348,7 @@ dialog.export .takenote{margin:0;padding:8px 10px;border-radius:5px;background:#
 /* The clock bank and scope share a rail. Only the cable layer floats above it. */
 .case .source i{position:relative}
 .case .source i:after{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--lead);box-shadow:0 0 9px var(--lead);opacity:var(--signal,0)}
-.case .conductor:has(.ports button){flex-basis:580px;background:linear-gradient(125deg,#254648,#1f3038)}
+.case section.conductor:has(.ports button){flex-basis:640px;min-width:min(100%,640px);background:linear-gradient(125deg,#254648,#1f3038)}
 .case .scope{flex-basis:286px;background:linear-gradient(125deg,#343e49,#202a34)}
 .conductor h3 input{font:14px monospace;width:72px;border:0;background:#122126;color:#ffcf82;padding:2px 5px}
 .channels,.case .conductor .ports{display:grid;grid-template-columns:repeat(8,1fr);width:100%;gap:3px}
@@ -372,9 +372,36 @@ dialog.export .takenote{margin:0;padding:8px 10px;border-radius:5px;background:#
 .case .conductor .ports,.case .scope .ports{margin-top:5px}
 @media(max-width:700px){.channels,.case .conductor .ports{grid-template-columns:repeat(4,1fr)}}
 
-.case>.generation section{background:linear-gradient(110deg,#344c49,#233734 75%);flex-basis:150px}
-.case>.generation section:has(select){flex-basis:265px}
+.case section.generation{background:linear-gradient(110deg,#344c49,#233734 75%);flex-basis:150px}
+.case section.generation:has(select){flex-basis:265px}
 .generation .controls>output{font:600 18px/34px ui-monospace,monospace;font-variant-numeric:tabular-nums;color:#93f7cf;min-width:5ch;background:#101e1c;padding:0 8px;border-radius:3px;box-shadow:inset 0 1px 4px #0008}
 .generation .controls>output.slew-volts{width:11ch;white-space:nowrap;font-size:15px}
 .generation select{padding:0 5px}
 .generation .scale-notes{flex-basis:100%;font:600 14px/1.4 ui-monospace,monospace;white-space:pre-wrap;color:#c5e9dd}
+
+/* Case hardware and the removable rail handles. */
+.case-tools,.case-tray,.patch-shelf{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:7px 10px;background:linear-gradient(#303a3e,#1b2329);border:1px solid #090c0d;border-radius:6px}
+.case-tools .sm,.case-tray .sm,.patch-shelf .sm{min-height:34px}
+.case-tools .scale{min-width:63px;font-variant-numeric:tabular-nums}
+.case-tools .probe{white-space:nowrap;overflow-x:auto;flex:1 1 270px;background:#0d1819;box-shadow:inset 0 2px 4px #0008;color:#92e9d6;border-radius:3px;font:14px/1.4 ui-monospace,monospace;padding:7px 12px;overflow-wrap:anywhere}
+.case-tools [aria-pressed=true],.case-tools [aria-expanded=true]{background:#ffbd54;color:#251905}
+.case-tray,.patch-shelf{background:#202a31;gap:8px 12px}
+.case-tray select,.patch-shelf :is(input,select){background:#10191c;color:#efe6cf;font:inherit;border:1px solid #657074;border-radius:4px;height:34px;padding:0 7px;max-width:250px}
+.case-tray small{flex-basis:100%;color:#e5d9bd;font-size:15px}
+.case-tray strong,.patch-shelf strong{color:#ffbd54}
+.module-tip,.patch-shelf span{color:#acd9d1;flex:1 1 190px;line-height:1.25}
+.case-window{max-height:70vh;overflow:auto;overscroll-behavior-x:contain;scrollbar-color:#657074 #141719}
+.case .rail>header{touch-action:none;user-select:none;cursor:grab;display:flex;align-items:center;gap:10px;flex:1 0 100%;background:linear-gradient(#42474b,#2a2f33);color:#d4d7d5;line-height:1.2;padding:2px 6px}
+.case .rail>header span{flex:1;font-size:14px}
+.case .rail>header .sm{font-size:14px;min-height:24px;line-height:1.2;padding:1px 8px;background:#1b2228}
+.case .rail>header [aria-expanded=false]{color:#ffcf82}
+.case .mounts{display:flex;align-items:stretch;gap:3px;margin:-4px -1px 6px;position:relative;z-index:2}
+.case .mounts .sm{min-height:29px;min-width:27px;padding:0 5px;line-height:1.2}
+.case .grip{flex:1;border:1px solid #816334;border-radius:3px;background:linear-gradient(#5e4d30,#382d1e);color:#ffda94;cursor:grab;touch-action:none;font-size:15px;line-height:1.1;padding:5px 2px}
+.case.arranging section:not(.conductor) h3{display:none}
+.case.arranging section{min-width:155px}
+.case.arranging .moving{opacity:.5}
+.case.arranging .insert{box-shadow:inset 5px 0 #ffbd54}
+.case.arranging .drop{outline:2px solid #ffbd54;outline-offset:-2px}
+.case.arranging>svg{opacity:.23}
+.case button:disabled{opacity:.45;cursor:default}

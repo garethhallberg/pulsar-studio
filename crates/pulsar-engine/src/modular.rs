@@ -1,6 +1,7 @@
 //! Fixed teaching case. Each input indexes a voltage in the last sample's
 //! output table, so even feedback has a bounded cost independent of block size.
 use crate::conductor::{roll, Channel, Scope};
+use crate::param::{MOD_EXTRA_INPUT, MOD_EXTRA_KNOB};
 use crate::param::{MOD_CHANNEL, MOD_GEN_INPUT, MOD_INPUT, MOD_KNOB, MOD_ROOT, MOD_SCALE, MOD_SEED, MOD_STEP, MOD_TIME};
 use pulsar_dsp::{
     env::Adsr,
@@ -19,9 +20,12 @@ use pulsar_dsp::{
 ///  29–30 Nova-6 pitch/gate, 31–36 Pulsar-16 BD/SD/CP/CH/OH/accent,
 ///  37–42 Vector-9 BD/SD/CP/CH/OH/accent, 43 bar, 44 section.
 ///  45 noise, 46 held voltage, 47 quantised pitch, 48 slew.
-pub const OUTS: usize = 48;
+///  49–56 and 57–64: saw, square, envelope, VCA, LFO, filter, mix, slew.
+pub const OUTS: usize = 64;
 /// Inputs: 0–17 as before, 18 Output 2, 19–20 sample and clock, 21 quantiser, 22 slew.
-pub const INS: usize = 23;
+/// Two more sets of pitch, gate, VCA in/CV, filter in/CV, mix A/B and slew.
+pub const INS: usize = 41;
+const KNOBS: usize = 45;
 const TRIGS: usize = 14;
 /// Kit voices sent to Studio In: bass drum, snare, clap, closed hat, open hat.
 pub const P16_VOICES: [usize; 5] = [0, 1, 6, 10, 9];
@@ -139,8 +143,8 @@ fn slew(value: f64, target: f32, rise: f32, fall: f32, sr: f32) -> f64 {
 pub struct Case {
     pub bank: Option<usize>,
     notes: [u8; 64],
-    knobs: [Smoothed; 21],
-    targets: [f32; 21],
+    knobs: [Smoothed; KNOBS],
+    targets: [f32; KNOBS],
     inputs: [usize; INS],
     volts: [f32; OUTS + 1],
     trigs: [u32; TRIGS],
@@ -154,11 +158,12 @@ pub struct Case {
     clock_high: bool,
     root: i32,
     scale: usize,
-    glide: f64,
-    osc: [PolyBlepOsc; 2],
-    env: [Adsr; 2],
-    phase: f32,
-    filter: Ladder4,
+    glide: [f64; 3],
+    expanded: bool,
+    osc: [PolyBlepOsc; 4],
+    env: [Adsr; 4],
+    phase: [f32; 3],
+    filter: [Ladder4; 3],
     dc: [DcBlock; 2],
 }
 
@@ -167,8 +172,8 @@ impl Case {
         Self {
             bank: Some(0),
             notes: [0; 64],
-            knobs: [Smoothed::new(0.0); 21],
-            targets: [0.; 21],
+            knobs: [Smoothed::new(0.0); KNOBS],
+            targets: [0.; KNOBS],
             inputs: [0; INS],
             volts: [0.; OUTS + 1],
             trigs: [0; TRIGS],
@@ -189,11 +194,12 @@ impl Case {
             clock_high: false,
             root: 0,
             scale: 0,
-            glide: 0.,
-            osc: [PolyBlepOsc::new(); 2],
-            env: [Adsr::new(); 2],
-            phase: 0.,
-            filter: Ladder4::new(),
+            glide: [0.; 3],
+            expanded: false,
+            osc: [PolyBlepOsc::new(); 4],
+            env: [Adsr::new(); 4],
+            phase: [0.; 3],
+            filter: [Ladder4::new(); 3],
             dc: [DcBlock::new(), DcBlock::new()],
         }
     }
@@ -219,14 +225,14 @@ impl Case {
         self.volts.fill(0.);
         self.noise_cell = u64::MAX;
         self.clock_high = false;
-        self.glide = 0.;
+        self.glide.fill(0.);
         self.trigs = [0; TRIGS];
         self.heads = [Playhead::default(); 2];
         self.scope.reset(self.sr);
         for c in &mut self.channels {
             c.reset();
         }
-        self.phase = 0.;
+        self.phase.fill(0.);
         for (k, v) in self.knobs.iter_mut().zip(self.targets) {
             k.reset(v);
         }
@@ -238,15 +244,17 @@ impl Case {
             *e = Adsr::new();
             e.prepare(self.sr);
         }
-        self.filter.prepare(self.sr);
+        for f in &mut self.filter {
+            f.prepare(self.sr);
+        }
         for d in &mut self.dc {
             d.prepare(self.sr);
         }
     }
     pub fn set(&mut self, id: u32, v: f32) {
         match id {
-            MOD_KNOB..=70 => {
-                let i = (id - MOD_KNOB) as usize;
+            MOD_KNOB..=70 | MOD_EXTRA_KNOB..=323 => {
+                let i = if id >= MOD_EXTRA_KNOB { 21 + id - MOD_EXTRA_KNOB } else { id - MOD_KNOB } as usize;
                 self.targets[i] = clamp(v, 0., 1.);
                 self.knobs[i].set(self.targets[i]);
             }
@@ -258,9 +266,15 @@ impl Case {
             MOD_SEED => self.seed = (v as u32).min(65535),
             MOD_ROOT => self.root = clamp(v, 0., 11.) as i32,
             MOD_SCALE => self.scale = (v as usize).min(SCALES.len() - 1),
-            MOD_INPUT..=98 | MOD_GEN_INPUT..=255 => {
+            MOD_INPUT..=98 | MOD_GEN_INPUT..=255 | MOD_EXTRA_INPUT..=347 => {
                 // The sequence already owns ids 100–163.
-                let index = if id >= MOD_GEN_INPUT { 19 + id - MOD_GEN_INPUT } else { id - MOD_INPUT };
+                let index = if id >= MOD_EXTRA_INPUT {
+                    23 + id - MOD_EXTRA_INPUT
+                } else if id >= MOD_GEN_INPUT {
+                    19 + id - MOD_GEN_INPUT
+                } else {
+                    id - MOD_INPUT
+                };
                 if id == 97 {
                     self.scope.reset(self.sr);
                 }
@@ -268,7 +282,10 @@ impl Case {
                     v as usize
                 } else {
                     0
-                }
+                };
+                // Panel placement never determines whether a patch makes sound.
+                self.expanded = self.inputs.iter().any(|&source| source > 48)
+                    || self.inputs[23..].iter().any(|&source| source != 0);
             }
             MOD_STEP..=163 => self.notes[(id - MOD_STEP) as usize] = clamp(v, 0., 25.) as u8,
             _ => {}
@@ -369,7 +386,8 @@ impl Case {
         }
         let noise = roll(self.noise_sample as u64, (cell as u32).wrapping_mul(65537) ^ self.seed ^ 0x53a9);
         self.noise_sample = self.noise_sample.wrapping_add(1);
-        let (voice, generation) = self.knobs.split_at_mut(18);
+        let (base, extra) = self.knobs.split_at_mut(21);
+        let (voice, generation) = base.split_at_mut(18);
         v[45] = (noise * 2. - 1.) * 5. * generation[0].tick();
         let high = x[20] >= 1.;
         if high && !self.clock_high {
@@ -377,22 +395,35 @@ impl Case {
         }
         self.clock_high = high;
         v[47] = quantise(x[21], self.root, self.scale);
-        self.glide = slew(self.glide, x[22], generation[1].tick(), generation[2].tick(), self.sr);
-        v[48] = self.glide as f32;
+        self.glide[0] = slew(self.glide[0], x[22], generation[1].tick(), generation[2].tick(), self.sr);
+        v[48] = self.glide[0] as f32;
         if self.inputs == [0; INS] {
             return (0., 0.);
         }
-        let k: [f32; 18] = core::array::from_fn(|i| voice[i].tick());
+
         v[4] = (orbit.pitch() - 48.) / 12.;
         v[5] = if orbit.is_gated() { 5. } else { 0. };
-        self.phase += (0.05 + 12. * k[0] * k[0]) / self.sr;
-        if self.phase >= 1. {
-            self.phase -= 1.;
+        let count = if self.expanded { 2 } else { 0 };
+        // Share the processors while preserving the original socket and knob ids.
+        let mut k = [0.; KNOBS];
+        for (dst, knob) in k[..18].iter_mut().zip(voice) {
+            *dst = knob.tick();
         }
-        v[6] = 5. * sinf(self.phase * 2. * PI);
-        for (i, e) in self.env.iter_mut().enumerate() {
-            let high = x[i] >= 1.;
-            let a = 1 + i * 4;
+        for (dst, knob) in k[21..21 + count * 12].iter_mut().zip(extra) {
+            *dst = knob.tick();
+        }
+        for i in 0..2 + count {
+            let (pitch, gate, amp, tune, a, saw, env, vca) = if i < 2 {
+                (2 + i, i, 8 + i * 2, 9 + i, 1 + i * 4, 9 + i * 2, 7 + i, 15 + i)
+            } else {
+                let j = i - 2;
+                let input = 23 + j * 9;
+                let knob = 21 + j * 12;
+                let out = 49 + j * 8;
+                (input, input + 1, input + 2, knob, knob + 1, out, out + 2, out + 3)
+            };
+            let e = &mut self.env[i];
+            let high = x[gate] >= 1.;
             e.set(
                 0.001 + k[a] * k[a] * 2.,
                 0.01 + k[a + 1] * 2.,
@@ -405,23 +436,33 @@ impl Case {
             if !high && e.is_held() {
                 e.gate_off();
             }
-            v[7 + i] = 5. * e.tick();
-        }
-        for i in 0..2 {
-            let freq = mtof(clamp(
-                48. + 12. * x[2 + i] + (k[9 + i] - 0.5) * 24.,
-                0.,
-                125.,
-            ));
+            v[env] = 5. * e.tick();
+            let freq = mtof(clamp(48. + 12. * x[pitch] + (k[tune] - 0.5) * 24., 0., 125.));
             let mut square = self.osc[i];
-            v[9 + i * 2] = 5. * self.osc[i].tick(freq, Wave::Saw);
-            v[10 + i * 2] = 5. * square.tick(freq, Wave::Square);
+            v[saw] = 5. * self.osc[i].tick(freq, Wave::Saw);
+            v[saw + 1] = 5. * square.tick(freq, Wave::Square);
+            v[vca] = x[amp] * clamp(x[amp + 1] * 0.2, 0., 1.);
         }
-        v[13] = x[4] * (k[16] - 0.5) + x[5] * (k[17] - 0.5);
-        let cutoff = mtof(clamp(24. + 108. * k[11] + 12. * x[7], 12., 132.));
-        v[14] = 5. * self.filter.tick(x[6] * 0.2, cutoff, k[12] * 3.8);
-        for i in [0, 1] {
-            v[15 + i] = x[8 + i * 2] * clamp(x[9 + i * 2] * 0.2, 0., 1.);
+        for i in 0..1 + count {
+            let (filter, mix, rate, cut, gain, lfo, low, sum) = if i == 0 {
+                (6, 4, 0, 11, 16, 6, 14, 13)
+            } else {
+                let j = i - 1;
+                let input = 23 + j * 9;
+                let knob = 21 + j * 12;
+                let out = 49 + j * 8;
+                self.glide[i] = slew(self.glide[i], x[input + 8], k[knob + 10], k[knob + 11], self.sr);
+                v[out + 7] = self.glide[i] as f32;
+                (input + 4, input + 6, knob + 5, knob + 6, knob + 8, out + 4, out + 5, out + 6)
+            };
+            self.phase[i] += (0.05 + 12. * k[rate] * k[rate]) / self.sr;
+            if self.phase[i] >= 1. {
+                self.phase[i] -= 1.;
+            }
+            v[lfo] = 5. * sinf(self.phase[i] * 2. * PI);
+            v[sum] = x[mix] * (k[gain] - 0.5) + x[mix + 1] * (k[gain + 1] - 0.5);
+            let cutoff = mtof(clamp(24. + 108. * k[cut] + 12. * x[filter + 1], 12., 132.));
+            v[low] = 5. * self.filter[i].tick(x[filter] * 0.2, cutoff, k[cut + 1] * 3.8);
         }
         let mut out = [0.; 2];
         for (i, (o, input)) in out.iter_mut().zip([12, 18]).enumerate() {

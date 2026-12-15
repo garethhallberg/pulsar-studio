@@ -4,7 +4,7 @@ First playable case, 14 December 2026. See [Tutorial 16](tutorials.md#tutorial-1
 
 ## What you can play today
 
-Open Modular with ⌘4. Five fixed rails hold Conductor-8, Noise, Sample & Hold, Quantiser, Slew Limiter, an oscilloscope, two oscillators, two envelopes, two VCAs, a low-pass filter, an LFO, a bipolar two-input mixer, an eight-step sequencer with banks A–H, a Euclidean gate generator, two outputs and a Studio In rail. Start runs the case. Stop silences it, including drones. Output 1 plays on the Modular strip and Output 2 on its own Modular 2 strip, each with the usual pedals, EQ, mute and solo. A section mute on the Modular row mutes both. Choosing — for the bank takes the case out of the section, clears active gates and ignores incoming triggers until it returns.
+Open Modular with ⌘4. The five starting rails hold Conductor-8, Noise, Sample & Hold, Quantiser, Slew Limiter, an oscilloscope, two oscillators, two envelopes, two VCAs, a low-pass filter, an LFO, a bipolar two-input mixer, an eight-step sequencer with banks A–H, a Euclidean gate generator, two outputs and a Studio In rail. Start runs the case. Stop silences it, including drones. Output 1 plays on the Modular strip and Output 2 on its own Modular 2 strip, each with the usual pedals, EQ, mute and solo. A section mute on the Modular row mutes both. Choosing — for the bank takes the case out of the section, clears active gates and ignores incoming triggers until it returns.
 
 Studio In (14 December 2026) turns what the other boxes play into voltages:
 
@@ -19,7 +19,7 @@ Studio In (14 December 2026) turns what the other boxes play into voltages:
 
 Drum, accent, bar and section signals are 5 V gates 45% of a step long, raised on the step the sequencer plays them, so swing carries through. A box keeps playing when its signals are patched: mute its strip to hear only the case. Pitches use the same 1 V per octave with 0 V at C3.
 
-The sample loop in `pulsar-engine/src/modular.rs` reads every cable from the previous sample. Each input selects one of 48 outputs or silence. One output can feed several inputs. Each cable adds one sample, including in feedback loops, independently of the device buffer. Pitch is 1 V per octave with 0 V at C3. Gates are 5 V and audio is nominally ±5 V. Each output blocks DC and limits peaks before the mixer.
+The sample loop in `pulsar-engine/src/modular.rs` reads every cable from the previous sample. Each input selects one of 64 outputs or silence. One output can feed several inputs. Each cable adds one sample, including in feedback loops, independently of the device buffer. Pitch is 1 V per octave with 0 V at C3. Gates are 5 V and audio is nominally ±5 V. Each output blocks DC and limits peaks before the mixer.
 
 Unit 5 uses parameter IDs 50–70 for knobs, 80–98 for connections (98 is Output 2) and 100–163 for notes (0 rest, 1–25 C2 to C4). Unit 6 is the Modular 2 strip: level, mute and the mixer ids only. The patch is shared across banks. Takes record wiring and knobs. Notes stay in the song. Older songs open with no cables and no modular bank in their saved sections.
 
@@ -99,7 +99,7 @@ Inspired by [Pamela’s NEW Workout](https://busycircuits.com/pages/alm017/). Se
 - Chance skips entire cycles. A hash of the song seed, output number and cycle selects the skips and random voltages. Repeat limits the random pattern to 1–64 cycles. Zero leaves the cycle count unrestricted. Start resets the count.
 - Parameters 170–249 have ten fields per output in order of rate index, shape index, level, width, phase, chance, length, hits, repeat and bipolar switch. Parameter 250 selects the scope span. Parameter 251 stores the seed.
 - Inputs 93–96 are Clock and Reset for Sequence and Euclidean respectively. Each clock advances on the rising edge at 1 V. Reset selects the first step on the next edge, including a simultaneous edge. Unpatched clocks use the studio sixteenths. Panel Solo and Mute apply to both outputs. The Mixer keeps separate switches for each. A mixed state is shown as 1/2.
-- Input 97 is a passive probe. Each of 160 time slices captures minimum and maximum voltage in a preallocated ring. The meter report appends 48 voltage readings, two playheads and 160 pairs of extrema. The short channel previews show snapshots at the meter rate. Use the main trace to inspect narrow pulses.
+- Input 97 is a passive probe. Each of 160 time slices captures minimum and maximum voltage in a preallocated ring. The meter report appends 64 voltage readings, two playheads and 160 pairs of extrema. The short channel previews show snapshots at the meter rate. Use the main trace to inspect narrow pulses.
 
 ## Generative synthesis roadmap
 
@@ -132,9 +132,11 @@ Noise uses the saved Conductor seed and starts a fresh stream every 1/96 beat. T
 
 ### Make room in the case
 
-Plan this alongside Phase 3. Give each module a stable identity so two instances can coexist and moving either keeps its cables, saved songs and takes intact. Support adding, removing and dragging modules, folding rails, zooming and panning. Keep the current case as the starting layout for older songs.
+**Edit layout** rearranges panels on up to ten rails. Each panel uses its first socket as a stable key, for example `i2` for VCO A and `17` for Conductor-8. Keep that socket first if a module gains ports. The optional `units.mod.layout` holds ordered `rails`, `folded` flags and `zoom` (60–150%). Ignore duplicate and unknown keys. Missing layouts start with the original five rails. A cable to an absent panel brings it back.
 
-Add a module library with examples, save patches independently of songs and let players inspect a socket's voltage, purpose and connections. Test the inspector on a silent patch by following the signal from oscillator to output.
+The two extra groups each add a VCO, envelope, VCA, LFO, filter, mixer and slew limiter. Outputs 49–56 and 57–64 carry saw, square, envelope, VCA, LFO, filter, mix and slew. Knobs 300–311 and 312–323 set tune, ADSR, rate, cutoff, resonance, mix A/B and rise/fall. Inputs 330–338 and 339–347 select pitch, gate, VCA in/CV, filter in/CV, mix A/B and slew in. The audio thread skips the extra groups until a cable uses one of their sockets.
+
+Dragging, folding and zooming send no engine calls. Duplicating copies knob settings into a free compatible slot. Removing a module unplugs its inputs and every outgoing lead. Those changes use the same parameter calls as patching by hand. **My patches** stores named snapshots in local storage independently of the song, leaving the two output levels and mutes with the mixer. See [Arrange your case](tutorials.md#arrange-your-case).
 
 ### Later sound sources and processors
 

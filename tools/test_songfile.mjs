@@ -4,6 +4,8 @@ import { toFile, fromFile, FORMAT, VERSION } from '../web/studio/songfile.js';
 
 import { readConductor, pushConductor } from '../web/studio/units/conductor.js';
 
+import { readLayout, movePanel, factory } from '../web/studio/units/case-layout.js';
+
 let n = 0;
 const test = (name, f) => { f(); n++; console.log('ok', name); };
 
@@ -125,6 +127,42 @@ test('The Machine Composes answers between Euclidean hits, including fill bars',
     return notes.filter(Boolean).length;
   });
   assert.deepEqual(counts, [1,2, 2,2,2,3, 1,1, 3,3,3,5, 5,3, 2,1]);
+});
+
+test('old and malformed cases fall back to the original five rails', () => {
+  for (const raw of [null, {}, { rails: [null, ['unknown']] }]) {
+    assert.deepEqual(readLayout(raw).rails, factory);
+  }
+  const layout = readLayout({
+    rails: [['i0', 'i0', '<script>', null, 'i23'], ['i23', 'i32'], ...Array(25).fill([])],
+    folded: [true, 'true'], zoom: 9000,
+  });
+  assert.equal(layout.rails.length, 10);
+  assert.deepEqual(layout.rails.flat(), ['i0','i23','i32']);
+  assert.deepEqual(layout.folded.slice(0,2), [true,false]);
+  assert.equal(layout.zoom, 100);
+});
+
+test('moving and adding panels survives a song round trip without changing the patch or take', () => {
+  const layout = readLayout();
+  layout.zoom = 120;
+  layout.folded[1] = true;
+  movePanel(layout, 'i2', 1, '45');
+  movePanel(layout, 'i23', 1, 'i2');
+  movePanel(layout, 'i2', 1, 'i22');
+  layout.folded[3] = true;
+  const song = structuredClone(state);
+  song.units.mod.layout = layout;
+  const saved = fromFile(toFile('Rearranged', song)).state;
+  const restored = readLayout(saved.units.mod.layout);
+  assert.deepEqual(restored.rails[1], ['i23','45','i19','i21','i2','i22']);
+  assert.equal(restored.rails.flat().filter(id=>id==='i2').length, 1);
+  assert.equal(restored.folded[1], false);
+  assert.equal(restored.folded[3], true);
+  assert.equal(restored.zoom, 120);
+  assert.deepEqual(saved.units.mod.inputs, state.units.mod.inputs);
+  assert.deepEqual(saved.take, state.take);
+  assert.equal(readLayout().rails[3][0], 'i2');
 });
 
 // ---- untrusted files: the helpers every restore() goes through ----

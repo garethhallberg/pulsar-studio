@@ -25,6 +25,8 @@ Open [the offline guide](docs/tutorials.html) in a browser alongside the Mac app
 
 Start with [Your first patch](docs/tutorials.md#tutorial-16-your-first-patch) or open [Seven Steps](songs/Seven%20Steps.pulsar.json) and choose Modular (⌘4). [Tutorial 17](docs/tutorials.md#tutorial-17-conducting-a-sequence) covers Conductor-8 and [Tutorial 18](docs/tutorials.md#tutorial-18-read-the-oscilloscope) covers the scope. [Tutorial 19](docs/tutorials.md#tutorial-19-a-whole-track-boxes-and-case-together) builds a whole track with the boxes and the case together. [Tutorials 20–23](docs/tutorials.md#tutorial-20-catch-a-voltage) turn noise into a melody with **Steps**, **Tuned** and **Glide**.
 
+Choose **Modular → Edit layout** to move panels, add rails and duplicate voice modules. **Show wired** keeps just the connected modules and Output. Save a case separately from the song with **My patches**. See [Arrange your case](docs/tutorials.md#arrange-your-case).
+
 Open [The Machine Composes](songs/The%20Machine%20Composes.pulsar.json) and press **Start** to hear two modular voices trade phrases over 16 bars. [Follow the patch](docs/tutorials.md#the-machine-composes) and try a different seed.
 
 All six run on one sample-accurate clock inside the engine. Each loops its own
@@ -137,7 +139,7 @@ web/
                   export.js (Export Audio), take.js (take recording),
                   units/{drums,bass,nova,orbit,modular,conductor}.js
 songs/            example songs (.pulsar.json), checked by the songfile tests
-docs/             design.md (decisions, roadmap), modular.md (planned case), tutorials.md
+docs/             design.md (decisions, roadmap), modular.md (case design), tutorials.md
 AGENTS.md         working rules for changing the code
 ```
 
@@ -245,7 +247,7 @@ itself.
 ## Build
 
 ```sh
-cargo test --release                       # 85 tests: clock, patterns, drum voices, bass, chords, Orbit-1 (incl. arp), mixer, pedals, banks, songs, modular case, native calls, mixdown, takes, hostile input
+cargo test --release                       # 88 tests: clock, patterns, drum voices, bass, chords, Orbit-1 (incl. arp), mixer, pedals, banks, songs, modular case, native calls, mixdown, takes, hostile input
 cargo clippy --release --workspace --all-targets
 node tools/test_songfile.mjs               # song file format, every example in songs/ opens, untrusted-file helpers
 (cd app/src-tauri && cargo test && cargo clippy --all-targets)

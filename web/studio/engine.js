@@ -11,7 +11,7 @@ export const UNIT = { p16: 0, v9: 1, sq: 2, nv: 3, ob: 4, mod: 5, mod2: 6, globa
 // Orbit-1 synth ids (P.gate = 4 is its step gate length).
 // outs: sockets 1..outs (pulsar_engine::modular::OUTS); the meter report has
 // their voltages, then two playheads, then the scope.
-export const MOD = { knob: 50, input: 80, step: 100, channel: 170, time: 250, seed: 251, genInput: 252, root: 256, scale: 257, outs: 48 };
+export const MOD = { knob: 50, input: 80, step: 100, channel: 170, time: 250, seed: 251, genInput: 252, root: 256, scale: 257, extraKnob: 300, extraInput: 330, outs: 64 };
 export const OB = {
   range: 10, tune: 11, lfoRate: 12, lfoWave: 13, vib: 14, pw: 15, pwmSrc: 16, pulse: 17, saw: 18, sub: 19, subMode: 20,
   noise: 21, cut: 22, res: 23, env: 24, vcfLfo: 25, kbd: 26, A: 27, D: 28, S: 29, R: 30, vca: 31, porta: 32, portaMode: 33, vol: 34,

@@ -857,6 +857,22 @@ Change Length to 7. The rhythm comes round one step earlier than the tune. It ta
 
 Save the song. For a performance, record a take while turning Cutoff and swapping the cable at Filter CV. The take remembers those moves. Editing a note changes the song itself.
 
+### Arrange your case
+
+Load **Notes** and choose **Edit layout**, then **Show wired**. The spare panels go back to the library. You can trace the whole voice from Sequence to Output. The music keeps playing.
+
+1. Drag the amber **VCO A** handle beside Sequence. The cables move with it. With the handle focused, use the left and right arrows to change position or up and down to change rails.
+2. Click **⧉** on VCO A. The copy has its own Tune control and starts unplugged. Connect **Sequence Pitch** to its Pitch input and its **Saw** to **Output In 2**. Bring up Level 2 slowly. Detune the copy a little to hear the two voices beat against each other.
+3. Choose **+ Rail**, pick an available module in the library and click **Add module**. The case has room for four VCOs, four envelopes, four VCAs and three each of LFO, Filter, Mix and Slew Limiter. The copy button appears while a matching slot is free.
+4. Click **×** to return a module to the library. If it has cables, click **Unplug?** to confirm. To hide a whole rail and keep it playing, click its rail number instead.
+5. Click **Done**. Zoom with **−** and **+** or click the percentage to return to 100%. Scroll with the trackpad or drag the empty part of a rail header to pan.
+
+**Restore layout** brings back the starting five rails and puts any extra modules on a sixth. It keeps the current wiring. Loading a wiring lesson also brings back any missing panels it needs.
+
+**Follow a silent patch.** With Start running, point at a socket to see its voltage and connections above the case. Follow the oscillator to VCA In, then check VCA CV. If the oscillator is moving but CV stays at zero, follow that cable back to the envelope and check its gate. Use the scope to catch short pulses.
+
+**Keep a patch.** Saving a song includes the layout. To reuse the case in another song, open **My patches**, enter a name and click **Save patch**. The patch stays on this Mac. Loading it replaces the layout, cables, controls, Conductor settings and all eight Sequence banks. Your mixer levels, mutes and song order stay as they were.
+
 ## Tutorial 17: Conducting a sequence
 
 You can play the same eight notes over and over and still surprise yourself. Here you'll give one clock to the melody and another to the filter. Listen for which notes jump out.

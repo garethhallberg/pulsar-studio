@@ -1088,3 +1088,59 @@ fn live_slew_controls_change_vco_pitch_independently() {
         }
     }
 }
+
+#[test]
+fn extra_oscillators_keep_independent_pitches_and_routes() {
+    let mut e = engine();
+    // C and D use the same pitch input but sit an octave apart.
+    for (id, value) in [(300, 0.5), (312, 1.), (330, 1.), (339, 1.),
+                        (100, 13.), (92, 49.), (98, 57.)] {
+        e.set_param(unit::MOD, id, value);
+    }
+    e.start();
+    for (left, right) in [(48, 60), (48, 48)] {
+        let (l, _) = render(&mut e, 0.12, SR);
+        let mut c = Vec::new();
+        let mut d = Vec::new();
+        for _ in 0..2400 {
+            e.process(&mut [0.], &mut [0.]);
+            let r = modular_report(&mut e);
+            c.push(r[48]);
+            d.push(r[56]);
+        }
+        assert!(rms(&l) > 0.01);
+        assert!(near(pitch(&c), left) && near(pitch(&d), right));
+        e.set_param(unit::MOD, 312, 0.5);
+    }
+}
+
+#[test]
+fn both_extra_voice_chains_follow_their_own_gates() {
+    let mut e = engine();
+    for j in 0..2 {
+        let k = param::MOD_EXTRA_KNOB + 12 * j;
+        let input = param::MOD_EXTRA_INPUT + 9 * j;
+        let out = (49 + 8 * j) as f32;
+        // Saw → mix → filter → VCA, driven by a separate envelope.
+        for (id, v) in [(k, 0.5), (k+3, 1.), (k+6, 0.8), (k+8, 1.),
+                        (input+1, if j == 0 { 17. } else { 0. }),
+                        (input+2, out+5.), (input+3, out+2.), (input+4, out+6.),
+                        (input+6, out), (input+8, 17.), (k+10, 1.)] {
+            e.set_param(unit::MOD, id, v);
+        }
+    }
+    e.start();
+    advance_samples(&mut e, 2400);
+    let r = modular_report(&mut e);
+    assert!(r[50] > 4. && r[58] == 0.);
+    assert!((r[55] - 0.05).abs() < 0.001 && (r[63] - 0.05).abs() < 0.001);
+    let mut a = Vec::new();
+    let mut b = Vec::new();
+    for _ in 0..512 {
+        e.process(&mut [0.], &mut [0.]);
+        let r = modular_report(&mut e);
+        a.push(r[51]);
+        b.push(r[59]);
+    }
+    assert!(rms(&a) > 0.1 && rms(&b) == 0.);
+}

@@ -59,6 +59,8 @@ pub mod param {
     pub const MOD_GEN_INPUT: u32 = 252;
     pub const MOD_ROOT: u32 = 256;
     pub const MOD_SCALE: u32 = 257;
+    pub const MOD_EXTRA_KNOB: u32 = 300;
+    pub const MOD_EXTRA_INPUT: u32 = 330;
     // drums
     pub const ACCENT_LEVEL: u32 = 3;
     // chord unit sequencing

@@ -17,7 +17,7 @@ Code: github.com/garethhallberg/pulsar-studio (local `~/pulsar-studio`). Mac app
 | Squelch-03 | TB-303 | Mono bass: saw/square, resonant filter, env mod, accent, slide, drive; keyboard step editor; randomise |
 | Nova-6 | Juno-60/106 | 6-voice poly: saw, PWM pulse, sub, noise, HPF, VCF, ADSR, chorus I/II/I+II; chord sets, hold, arpeggiator, live play on A–K |
 | Orbit-1 | SH-101 | Mono: saw/pulse/sub/noise mixer, PWM, LFO (incl. random), VCF, ADSR/gate, portamento; up to 64 steps with ties; live play |
-| Modular | Patchable case | Two oscillators, filter, envelopes, VCAs, LFO, mixer, eight-step banks, Euclidean rhythm, Studio In from all five boxes and two outputs |
+| Modular | Patchable case | Up to four oscillators, envelopes and VCAs, three filters, LFOs, mixers and slew limiters, eight-step banks, Euclidean rhythm, Studio In from all five boxes and two outputs |
 
 The case includes eight clocked modulation outputs, patchable clocks and resets, a scope and a Solo button shared with the mixer. It uses fixed module slots and one sample of delay per cable. It runs on the native audio thread with the rest of the rack. See [the case notes](modular.md) for the signal conventions and remaining work.
 
@@ -25,9 +25,11 @@ Shared: master clock (tempo, swing, start/stop), per-box level and mute, eight p
 
 ## Modular roadmap
 
+**Configurable case.** The original five rails remain the default. Layout, folds and zoom travel with each song. A panel keeps its socket identity when it moves, so the audio path and recorded calls stay the same. The library uses preallocated processor slots. My patches stores reusable case snapshots locally, including all eight sequence banks. See [the layout format](modular.md#make-room-in-the-case).
+
 **Two-output case.** Studio In drops triggers while a section leaves the case out. Panel Solo and Mute control both outputs while the Mixer keeps independent switches. Tutorial 19 starts from a cleared song order for its seven sections and 80 bars.
 
-**Phase 3 brings generative synthesis.** Noise, Sample & Hold, Quantiser and Slew Limiter are playable in Steps, Tuned and Glide. The Quantiser lists the notes in the selected key and scale alongside its live pitch display. The Slew Limiter shows its live output voltage and direction so you can follow a slide while the Quantiser displays the destination note. Tutorials 20–23 cover the four modules. [The Machine Composes](../songs/The%20Machine%20Composes.pulsar.json) uses seeded noise for pitch and six banks of gates for a second voice that answers the first. The next modules are logic, sequential switching and dedicated voltage controls. Plan the configurable case alongside these modules. See the [build order and lessons](modular.md#generative-synthesis-roadmap).
+**Phase 3 brings generative synthesis.** Noise, Sample & Hold, Quantiser and Slew Limiter are playable in Steps, Tuned and Glide. The Quantiser lists the notes in the selected key and scale alongside its live pitch display. The Slew Limiter shows its live output voltage and direction so you can follow a slide while the Quantiser displays the destination note. Tutorials 20–23 cover the four modules. [The Machine Composes](../songs/The%20Machine%20Composes.pulsar.json) uses seeded noise for pitch and six banks of gates for a second voice that answers the first. The next modules are logic, sequential switching and dedicated voltage controls. See the [build order and lessons](modular.md#generative-synthesis-roadmap).
 
 ## Direction (13 December 2026)
 
