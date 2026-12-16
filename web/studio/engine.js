@@ -20,7 +20,7 @@ export const OB = {
 export const P = { level: 0, mute: 1, length: 2, accent: 3, arp: 3, gate: 4, tempo: 0, swing: 1, master: 2 };
 export const SQ = { cut: 10, res: 11, env: 12, dec: 13, acc: 14, dist: 15, vol: 16, square: 17, tune: 18 };
 // Mixer strip ids (per unit) and pedal ids (global unit).
-export const MIX = { pan: 40, eqLow: 41, eqMid: 42, eqHigh: 43, sendEcho: 44, sendHall: 45, solo: 46 };
+export const MIX = { pan: 40, eqLow: 41, eqMid: 42, eqHigh: 43, sendEcho: 44, sendHall: 45, solo: 46, duck: 47, duckTime: 48 };
 export const FX = {
   echoOn: 10, echoSteps: 11, echoFeedback: 12, echoTone: 13, echoWow: 14, echoReturn: 15,
   hallOn: 20, hallSize: 21, hallDamp: 22, hallReturn: 23,

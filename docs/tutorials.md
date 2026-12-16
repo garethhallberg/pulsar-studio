@@ -296,6 +296,14 @@ The send pedals are shared: every box's Echo and Hall knobs feed the same two pe
 2. The **Wall** pedal is a true-peak limiter. It keeps the mix under its **Ceiling**, including the peaks between samples that only show up once the file is converted. Leave the ceiling at **−1 dBTP**. If its meter shows more than a few dB of reduction, turn the faders or the Master down instead.
 3. Stomp Glue off and on to hear what it adds.
 
+### Duck the bass under the kick
+
+Every strip has **Duck** and **Time** under Pan. With Duck up, each kick on Pulsar-16 or Vector-9 pushes that channel down, and Time sets how quickly it comes back.
+
+1. On Squelch-03's strip, turn **Duck** to about **−8 dB** and **Time** to about **200 ms**. The bass now breathes with the kick: the pumping sound of acid house.
+2. Try it on Nova-6's pads too, with a longer **Time** (300–400 ms), so the chords swell back between beats.
+3. Leave Duck off on the drum strips themselves. A muted kick doesn't duck anything, so muting the drums in a breakdown stops the pumping too.
+
 ### Read the loudness meter
 
 Under the master fader is a loudness meter, measured after Wall. The bar shows the last 3 seconds, and the white mark the last 0.4 seconds. The numbers:
@@ -1531,6 +1539,10 @@ You take a finished song and make its exports sound their best: a mix that isn't
 3. Try **Auto release** on. On a track with long chords or a breakdown it usually breathes less than a fixed release.
 4. For more density with the punch kept, turn **Squash** further (4 to 6 dB) and **Mix** down to about **60%**.
 5. Compare fairly: stomp Glue off and on while watching **S**. Compression makes things louder, and louder always sounds better at first, so judge with S about the same both ways (nudge the Master if not).
+
+### 2b. Let the kick through
+
+If the kick and bass fight (the low end sounds blurred or Wall works hardest on the downbeats), turn **Duck** up a little on the bass strip, about **−4 to −6 dB** with **Time 150 ms**. The bass steps aside for each kick, so the track gets cleaner and Wall has less to do at the same loudness.
 
 ### 3. Read the whole song
 

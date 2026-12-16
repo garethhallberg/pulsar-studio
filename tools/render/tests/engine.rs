@@ -1276,3 +1276,37 @@ fn glue_controls_reach_the_compressor() {
     let no_hpf = gr(&base);
     assert!(hpf < no_hpf, "detector high-pass {hpf} vs off {no_hpf}");
 }
+
+/// Duck: every Pulsar-16 kick pushes Orbit-1's strip down by the depth
+/// set, and it comes back before the next beat. Without Duck, or with the
+/// drum strip muted, nothing dips.
+#[test]
+fn kicks_duck_other_strips() {
+    let dip = |depth: f32, mute_kick: bool| {
+        let mut e = engine();
+        e.set_param(unit::GLOBAL, param::WALL_ON, 0.0);
+        e.set_param(unit::GLOBAL, param::GLUE_ON, 0.0);
+        for i in 0..16 {
+            e.set_orbit_step(0, i, orbit_note(0, 0, true)); // one long held note
+            e.set_drum_step(unit::P16, 0, 0, i, i % 4 == 0);
+        }
+        // The kick is heard by nobody (fader at 0) but still ducks.
+        e.set_param(unit::P16, param::LEVEL, 0.0);
+        e.set_param(unit::P16, param::MUTE, if mute_kick { 1.0 } else { 0.0 });
+        e.set_param(unit::OB, param::DUCK_DEPTH, depth);
+        e.set_param(unit::OB, param::DUCK_TIME, 0.15);
+        e.start();
+        let (l, _) = render(&mut e, (step_samples() * 32) as f32 / SR as f32, SR);
+        let s = step_samples();
+        let ms = |m: f32| (m * SR as f32 / 1000.0) as usize;
+        // Second bar, beat 2: just after the kick vs just before the next.
+        let kick = s * 20;
+        let after = rms(&l[kick + ms(8.0)..kick + ms(25.0)]);
+        let before = rms(&l[kick + 4 * s - ms(25.0)..kick + 4 * s - ms(5.0)]);
+        20.0 * (after / before).log10()
+    };
+    let ducked = dip(0.5, false);
+    assert!(ducked < -8.0 && ducked > -13.0, "12 dB duck: {ducked:.1} dB");
+    assert!(dip(0.0, false).abs() < 0.5, "no duck");
+    assert!(dip(0.5, true).abs() < 0.5, "muted kick doesn't duck");
+}

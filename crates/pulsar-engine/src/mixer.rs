@@ -40,6 +40,14 @@ pub struct Strip {
     pan_l: Smoothed,
     pan_r: Smoothed,
     meter: [PeakMeter; 2],
+    // Duck: kicks on the drum strips push this strip down, then it recovers.
+    duck_floor: f32,
+    duck_release: f32,
+    duck_time: f32,
+    duck_env: f32,
+    duck_rise: u32,
+    rise_len: u32,
+    sr: f32,
 }
 
 impl Strip {
@@ -57,10 +65,22 @@ impl Strip {
             pan_l: Smoothed::new(FRAC_1_SQRT_2),
             pan_r: Smoothed::new(FRAC_1_SQRT_2),
             meter: [PeakMeter::new(), PeakMeter::new()],
+            duck_floor: 1.0,
+            duck_release: 0.0,
+            duck_time: 0.35,
+            duck_env: 0.0,
+            duck_rise: 0,
+            rise_len: 144,
+            sr: 48_000.0,
         }
     }
 
     pub fn prepare(&mut self, sr: f32) {
+        self.sr = sr;
+        self.rise_len = ((0.003 * sr) as u32).max(1);
+        self.set_duck_time(self.duck_time);
+        self.duck_env = 0.0;
+        self.duck_rise = 0;
         self.eq.prepare(sr);
         self.gain.prepare(sr, 0.01);
         self.pan_l.prepare(sr, 0.01);
@@ -85,6 +105,36 @@ impl Strip {
         self.pan_r.set(pr);
     }
 
+    /// Duck depth, 0..1 = 0..24 dB (0 = off).
+    pub fn set_duck_depth(&mut self, v: f32) {
+        self.duck_floor = pulsar_dsp::fx::db_to_gain(-24.0 * clamp(v, 0.0, 1.0));
+    }
+
+    /// Duck recovery, 0..1 = 40..600 ms (time constant).
+    pub fn set_duck_time(&mut self, v: f32) {
+        self.duck_time = clamp(v, 0.0, 1.0);
+        self.duck_release = pulsar_dsp::math::expf(-1.0 / ((0.04 + 0.56 * self.duck_time) * self.sr));
+    }
+
+    /// A kick: dip over 3 ms (no click), then recover.
+    fn duck(&mut self) {
+        if self.duck_floor < 1.0 {
+            self.duck_rise = self.rise_len;
+        }
+    }
+
+    /// The duck gain for this sample.
+    #[inline]
+    fn duck_gain(&mut self) -> f32 {
+        if self.duck_rise > 0 {
+            self.duck_env += (1.0 - self.duck_env) / self.duck_rise as f32;
+            self.duck_rise -= 1;
+        } else {
+            self.duck_env *= self.duck_release;
+        }
+        1.0 - (1.0 - self.duck_floor) * self.duck_env
+    }
+
     /// `band` 0..2; `v` 0..1 maps to -12..+12 dB.
     pub fn set_eq(&mut self, band: usize, v: f32) {
         self.eq.set_gain(band, (clamp(v, 0.0, 1.0) - 0.5) * 24.0);
@@ -95,7 +145,7 @@ impl Strip {
     fn tick(&mut self, l: f32, r: f32, audible: bool) -> (f32, f32, f32, f32) {
         self.gain.set(if audible { fader_gain(self.level) } else { 0.0 });
         let (l, r) = self.eq.tick(l, r);
-        let g = self.gain.tick();
+        let g = self.gain.tick() * self.duck_gain();
         // Equal-power pan is 1/√2 at centre, so rescale to unity there.
         let ol = l * self.pan_l.tick() * SQRT_2 * g;
         let or = r * self.pan_r.tick() * SQRT_2 * g;
@@ -223,6 +273,21 @@ impl Mixer {
             self.hall_damp = d;
         }
         self.hall.set(self.hall_size, self.hall_damp);
+    }
+
+    /// A kick on strip `from` (a drum box): every other strip with Duck
+    /// set dips. A muted or soloed-out drum box doesn't duck anything.
+    pub fn kick(&mut self, from: usize) {
+        let any_solo = self.strips.iter().any(|s| s.solo);
+        let Some(src) = self.strips.get(from) else { return };
+        if src.muted || src.section_muted || (any_solo && !src.solo) {
+            return;
+        }
+        for (i, s) in self.strips.iter_mut().enumerate() {
+            if i != from {
+                s.duck();
+            }
+        }
     }
 
     pub fn set_glue(&mut self, squash: Option<f32>, release: Option<f32>) {

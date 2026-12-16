@@ -7,7 +7,8 @@ sound finished and sit at the right loudness for where they're going
 **Status:** steps 1 to 3 built 16 December 2026: the loudness meter (live on
 the Mixer's master strip and in every export's summary), Wall as a
 look-ahead true-peak limiter, the export's loudness target, and the new
-Glue. Step 4 (the Squeeze pedal) is next. The routine for using them is
+Glue. Of step 4, **Duck** is built; the Squeeze pedal is next and needs
+insert slots on the strips first. The routine for using them is
 [Tutorial 32](tutorials.md#tutorial-32-finish-a-track-loud-enough-not-crushed).
 
 ## Where it starts
@@ -121,7 +122,18 @@ Kick-safe (default on), 36 Mix (default 100%), 37 Auto release (default
 off). Older songs open with those defaults, which differ from the old
 Glue only by the soft knee and Kick-safe.
 
-### 4. Squeeze, a compressor pedal per channel, with Duck (next)
+### 4. Squeeze, a compressor pedal per channel, with Duck (Duck built)
+
+**Duck, as built (16 December 2026):** every strip has **Duck** (depth,
+0–24 dB, param 47) and **Time** (recovery 40–600 ms, param 48). Each kick on
+Pulsar-16 or Vector-9 (voice 0, from the pattern or tapped live) calls
+`Mixer::kick(strip)`, and every *other* strip with Duck set dips over 3 ms
+(no click) and recovers with its Time. A muted or soloed-out drum box
+doesn't duck anything. It is keyed from triggers, not audio, so it is
+sample-exact and costs nothing when off. Not yet: keying from Studio In or a
+modular gate.
+
+**Squeeze, still to build:**
 
 A stompbox on each strip: Sustain (threshold), Attack, Release, Mix
 (parallel), level. A **Duck** switch keys it from the kick (Pulsar-16 or

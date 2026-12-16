@@ -13,13 +13,13 @@ const GLUE_RATIOS = ['2:1', '4:1', '10:1'];
 
 const defaults = () => ({
   strips: {
-    p16: { pan: 0.5, eq: [0.5, 0.5, 0.5], echo: 0, hall: 0.1, solo: false },
-    v9: { pan: 0.5, eq: [0.5, 0.5, 0.5], echo: 0, hall: 0.08, solo: false },
-    sq: { pan: 0.5, eq: [0.5, 0.5, 0.5], echo: 0.2, hall: 0, solo: false },
-    nv: { pan: 0.5, eq: [0.5, 0.5, 0.5], echo: 0.15, hall: 0.35, solo: false },
-    mod: { pan: 0.5, eq: [0.5, 0.5, 0.5], echo: 0, hall: 0, solo: false },
-    mod2: { pan: 0.5, eq: [0.5, 0.5, 0.5], echo: 0, hall: 0.2, solo: false },
-    ob: { pan: 0.5, eq: [0.5, 0.5, 0.5], echo: 0.25, hall: 0.3, solo: false },
+    p16: { pan: 0.5, eq: [0.5, 0.5, 0.5], echo: 0, hall: 0.1, solo: false, duck: 0, duckTime: 0.35 },
+    v9: { pan: 0.5, eq: [0.5, 0.5, 0.5], echo: 0, hall: 0.08, solo: false, duck: 0, duckTime: 0.35 },
+    sq: { pan: 0.5, eq: [0.5, 0.5, 0.5], echo: 0.2, hall: 0, solo: false, duck: 0, duckTime: 0.35 },
+    nv: { pan: 0.5, eq: [0.5, 0.5, 0.5], echo: 0.15, hall: 0.35, solo: false, duck: 0, duckTime: 0.35 },
+    mod: { pan: 0.5, eq: [0.5, 0.5, 0.5], echo: 0, hall: 0, solo: false, duck: 0, duckTime: 0.35 },
+    mod2: { pan: 0.5, eq: [0.5, 0.5, 0.5], echo: 0, hall: 0.2, solo: false, duck: 0, duckTime: 0.35 },
+    ob: { pan: 0.5, eq: [0.5, 0.5, 0.5], echo: 0.25, hall: 0.3, solo: false, duck: 0, duckTime: 0.35 },
   },
   echo: { on: true, time: 2, feedback: 0.45, tone: 0.5, wow: 0.3, ret: 0.6 },
   hall: { on: true, size: 0.6, damp: 0.5, ret: 0.5 },
@@ -42,6 +42,7 @@ export function createMixer(engine, units, master, save) {
     s(key, MIX.sendEcho, x.echo);
     s(key, MIX.sendHall, x.hall);
     s(key, MIX.solo, x.solo ? 1 : 0);
+    s(key, MIX.duck, x.duck); s(key, MIX.duckTime, x.duckTime);
   };
   const pushFx = () => {
     const { echo, hall, glue, wall } = st;
@@ -64,7 +65,7 @@ export function createMixer(engine, units, master, save) {
     el.className = 'strip ' + u.key;
     el.setAttribute('aria-label', u.name + ' channel');
     el.style.setProperty('--led', getComputedStyle(u.el).getPropertyValue('--led'));
-    el.innerHTML = `<h3></h3><div class="eqk"></div><div class="sendk"></div><div class="pank"></div>
+    el.innerHTML = `<h3></h3><div class="eqk"></div><div class="sendk"></div><div class="pank"></div><div class="duckk"></div>
       <div class="fadebay"></div><div class="ms"><button class="sm" data-k="mute">M</button><button class="sm" data-k="solo">S</button></div>`;
     el.querySelector('h3').textContent = u.name;
     const eq = el.querySelector('.eqk'), sends = el.querySelector('.sendk'), pan = el.querySelector('.pank');
@@ -74,6 +75,12 @@ export function createMixer(engine, units, master, save) {
     knob(sends, 'Hall', () => x.hall, (v) => { x.hall = v; s(u.key, MIX.sendHall, v); }, pct, 0, 1, save);
     knob(pan, 'Pan', () => x.pan, (v) => { x.pan = v; s(u.key, MIX.pan, v); },
       (v) => { const p = Math.round((v - 0.5) * 200); return p === 0 ? 'C' : (p < 0 ? 'L' + -p : 'R' + p); }, 0, 1, save);
+    // Duck: the kick (Pulsar-16 or Vector-9) pushes this channel down, then
+    // it recovers: the pumping bass and pads of acid house.
+    const duck = el.querySelector('.duckk');
+    duck.title = 'Duck: each kick pushes this channel down, then it comes back';
+    knob(duck, 'Duck', () => x.duck, (v) => { x.duck = v; s(u.key, MIX.duck, v); }, (v) => (v < 0.01 ? 'Off' : '−' + Math.round(v * 24) + ' dB'), 0, 1, save);
+    knob(duck, 'Time', () => x.duckTime, (v) => { x.duckTime = v; s(u.key, MIX.duckTime, v); }, (v) => Math.round(40 + v * 560) + ' ms', 0, 1, save);
     const bay = el.querySelector('.fadebay');
     u.updFader = fader(bay, 'Level', () => u.vol, (v) => { u.vol = v; u.onLevel(); u.updVol && u.updVol(); }, pct, save);
     bay.appendChild(meterEl(u.key));

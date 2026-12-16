@@ -100,7 +100,7 @@ The cutoff mapping, resonance taper, bass compensation and saturation are listen
 
 Recordings and exports should be measured, not guessed. The plan is in [mastering.md](mastering.md): first a BS.1770 loudness meter (momentary, short-term, integrated, true peak) live and in the export summary, and a look-ahead true-peak limiter in place of Wall with an export loudness target (*As mixed*, −14, −11, −8 LUFS or custom); then a better Glue and a per-channel compressor pedal with kick ducking.
 
-Built 16 December 2026: the meter (Mixer master strip, export summary), Wall as a look-ahead true-peak limiter (−1 dBTP default), the export loudness target, and the new Glue (stepped attack and ratio, soft knee, auto release, Kick-safe detector high-pass, parallel Mix). Tutorial 32 is the routine. Next: the Squeeze pedal with kick ducking.
+Built 16 December 2026: the meter (Mixer master strip, export summary), Wall as a look-ahead true-peak limiter (−1 dBTP default), the export loudness target, and the new Glue (stepped attack and ratio, soft knee, auto release, Kick-safe detector high-pass, parallel Mix). Tutorial 32 is the routine. Duck (kick-keyed, Depth and Time on every strip) followed the same evening. Next: insert slots and the Squeeze pedal; see [Where we've got to](future-dev.md#where-weve-got-to--16-december-2026).
 
 ### Native Rust engine
 - All DSP (voices, filters, envelopes, pedals, mixer) and the sequencer clock are written in Rust (`pulsar-dsp`, `pulsar-seq`, `pulsar-engine`, all `no_std`, no allocation in the audio path).

@@ -37,6 +37,9 @@ pub mod unit {
     pub const GLOBAL: u32 = 255;
 }
 
+/// The bass drum's voice on both drum boxes; it keys Duck.
+const KICK: usize = 0;
+
 /// Parameter ids. Ids below 10 are the same for every unit.
 pub mod param {
     // every unit (level, mute and the mixer strip live in the mixer)
@@ -50,6 +53,10 @@ pub mod param {
     pub const SEND_ECHO: u32 = 44;
     pub const SEND_HALL: u32 = 45;
     pub const SOLO: u32 = 46;
+    /// Duck: how far the kick pushes this strip down, 0..1 = 0..24 dB (0 = off).
+    pub const DUCK_DEPTH: u32 = 47;
+    /// Duck: how long it takes to come back, 0..1 = 40..600 ms.
+    pub const DUCK_TIME: u32 = 48;
     pub const MOD_KNOB: u32 = 50;
     pub const MOD_INPUT: u32 = 80;
     pub const MOD_STEP: u32 = 100;
@@ -300,7 +307,7 @@ impl Engine {
             return;
         }
         // Mixer strip ids
-        if (u as usize) < mixer::STRIPS && (id < 2 || (param::PAN..=param::SOLO).contains(&id)) {
+        if (u as usize) < mixer::STRIPS && (id < 2 || (param::PAN..=param::DUCK_TIME).contains(&id)) {
             let st = &mut self.mix.strips[u as usize];
             match id {
                 param::LEVEL => st.level = clamp(v, 0.0, 1.0),
@@ -312,6 +319,8 @@ impl Engine {
                 param::SEND_ECHO => st.send_a = clamp(v, 0.0, 1.0),
                 param::SEND_HALL => st.send_b = clamp(v, 0.0, 1.0),
                 param::SOLO => st.solo = v >= 0.5,
+                param::DUCK_DEPTH => st.set_duck_depth(v),
+                param::DUCK_TIME => st.set_duck_time(v),
                 _ => {}
             }
             return;
@@ -601,6 +610,9 @@ impl Engine {
     pub fn drum_trigger(&mut self, u: u32, voice: usize, accent: bool) {
         if let Some(d) = self.drums(u) {
             d.trigger(voice, accent);
+            if voice == KICK {
+                self.mix.kick(u as usize);
+            }
         }
     }
 
@@ -741,6 +753,13 @@ impl Engine {
                 self.sq.on_step(n, step_samples);
                 self.nv.on_step(n, step_samples);
                 self.ob.on_step(n, step_samples);
+                // Kicks duck the other strips (Duck on the Mixer).
+                if self.p16.struck & (1 << KICK) != 0 {
+                    self.mix.kick(unit::P16 as usize);
+                }
+                if self.v9.struck & (1 << KICK) != 0 {
+                    self.mix.kick(unit::V9 as usize);
+                }
                 self.case.studio_step(
                     [(self.p16.struck, self.p16.struck_accent), (self.v9.struck, self.v9.struck_accent)],
                     bar,
