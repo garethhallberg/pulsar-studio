@@ -79,6 +79,17 @@ As built (13 December 2026): three play modes — **Pattern** (each box loops it
 ### Banks
 8 banks per box (A–H). Each bank has its own length. Synth settings (bass knobs, Nova patch and chord set) are per box, not per bank.
 
+### Squelch-03 voice revision · 15 December 2026
+
+The bass voice now has its own ladder. Other instruments keep their original filters. Existing songs, takes and parameter IDs stay compatible. Older bass lines will sound different when replayed or exported.
+
+- **Filter.** [Tim Stinchcombe’s analysis, pp. 34–35](https://www.timstinchcombe.co.uk/synth/Moog_ladder_tf.pdf#page=34) gives the small-signal denominator for a four-stage diode ladder with the first capacitor halved. In dimensionless frequency it is `8s⁴ + 32s³ + 40s² + 16s + 1`. At `s = j/√2` the denominator is −17. Four unequal trapezoidal stages place that phase crossing at the requested frequency. A fixed two-step Newton solve includes soft saturation in the feedback path. Feedback tops out at 16.5.
+- **Accent.** [Robin Whittle’s circuit description](https://www.firstpr.com.au/rwi/dfish/303-unique.html) explains how the second track of the resonance control changes the accent sweep. The model uses an ideal diode, 47 kΩ source, 100 kΩ pot, 100 kΩ load and 1 µF capacitor. A separate 47 kΩ and 33 nF path gives the amplifier a short extra push. The filter and amp share the fast decaying accent signal.
+- **Timing.** [Whittle’s manual, pp. 4–6](https://notebook.zoeblade.com/Downloads/Documentation/RWI/Devil_Fish_owners_manual.pdf#page=4) informed the envelope times. Slides cover about 95% of the pitch interval in 60 ms. Tied notes keep their envelopes running.
+- **Voicing.** [Maffez’s TD-3 circuit notes, pp. 4 and 17](https://maffez.com/wp-content/uploads/2020/04/TD3MODS_VERSION1_999.pdf#page=4) describe the related filter and accent circuitry, tempo-dependent glide and separate distortion. Pulsar uses fixed-time glide and its own Drive curve. A 150 Hz low-pass branch of the filtered signal restores bass as resonance rises. The oscillator, ladder and Drive run at twice the output rate before low-pass filtering and decimation.
+
+The cutoff mapping, resonance taper, bass compensation and saturation are listening and measurement choices for Pulsar. The model has not been calibrated against a particular hardware unit.
+
 ### Orbit-1
 - One oscillator with saw, pulse, sub (three modes) and noise blended on sliders.
 - PWM from LFO, envelope or manual; LFO with random/sample-and-hold.
@@ -153,10 +164,14 @@ Draft format:
 5a. **Code review — done 13 December 2026** (commit 5107c80). Fixed: song files could inject script into the page (now every restore takes only known fields of the right type, names are escaped, the Mac app has a CSP, and its file commands only touch files chosen in a panel or Open Recent); one NaN parameter silenced all output until reload (rejected at every entry point); takes didn't record Orbit-1's live keys; Don't Save on quit kept the edits looking saved; Dock Quit/logout skipped the unsaved-changes question. Hostile-input tests added.
 
 5b. **Pulsar Modular** — first playable case, Conductor-8 and the oscilloscope 14 December 2026 (see [modular.md](modular.md)). **Studio In and Output 2 — done 14 December 2026:** sockets 25–44 carry Squelch-03 pitch/gate/accent/slide, Nova-6 pitch/gate, Pulsar-16 and Vector-9 BD/SD/CP/CH/OH/accent triggers, and bar and section pulses; Output 2 has its own mixer strip (engine strip 6, unit id 6, seven strips). New wirings Bass double and Kick pulse. The browser version (wasm engine, worklet, serve/bundle tools) was retired the same day. Tutorial 19 (a whole track: Vector-9, Squelch-03, Nova-6 and the case through Studio In) and its **Track** wiring added the same day.
-6. **Generative case complete — 15 December 2026.** Configurable rails and reusable patches, seeded pitch generation, logic, switching, voltage shaping and [27 tutorials](tutorials.md). Further enhancements live in [Future development](future-dev.md).
+6. **Generative case complete — 15 December 2026.** Configurable rails and reusable patches, seeded pitch generation, logic, switching, voltage shaping and [tutorials 1–27](tutorials.md). Further enhancements live in [Future development](future-dev.md).
 
 ## Platform
 
 Native Mac app (Tauri) with the engine on Core Audio. No browser version (retired 14 December 2026).
 
 What native fixes compared with the browser: output latency (~5 ms instead of 20–40 ms, which matters for live play on Nova and take recording), real files and menus, and no AudioWorklet or wasm build in the app. Still not goals: DAW plugin (AU/VST), MIDI clock sync with hardware.
+
+## Whole-track studies
+
+[Tutorials 28–31](tutorials.md#tutorial-28-one-more-turn-how-a-groove-evolves) pair four arrangements with playable songs. Each file opens in Song mode with the take left free. One More Turn keeps a single acid line throughout, Ghost Circuit splits a drum pattern with logic, Glass Harbour switches pitch sources and Night Crossing places replies between generated notes.

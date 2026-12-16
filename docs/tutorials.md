@@ -1,6 +1,6 @@
 # Pulsar Studio tutorials
 
-Twenty-seven hands-on tutorials. [Tutorial 24](#tutorial-24-combine-rhythms-with-logic) begins four lessons on shaping rhythms and performing generative patches. [Tutorial 20](#tutorial-20-catch-a-voltage) begins a four-part experiment in making melodies from noise. For modular synthesis, start with [Your first patch](#tutorial-16-your-first-patch); [Tutorial 19](#tutorial-19-a-whole-track-boxes-and-case-together) puts the boxes and the case together in one track. Exported from the shared tutorials doc on 13 December 2026; update both together.
+Thirty-one hands-on tutorials. For four more complete tracks like Tutorial 19, start with [One More Turn](#tutorial-28-one-more-turn-how-a-groove-evolves). [Tutorial 24](#tutorial-24-combine-rhythms-with-logic) begins four lessons on shaping rhythms and performing generative patches. [Tutorial 20](#tutorial-20-catch-a-voltage) begins a four-part experiment in making melodies from noise. For modular synthesis, start with [Your first patch](#tutorial-16-your-first-patch); [Tutorial 19](#tutorial-19-a-whole-track-boxes-and-case-together) puts the boxes and the case together in one track. Exported from the shared tutorials doc on 13 December 2026; update both together.
 
 ## Before you start
 
@@ -148,6 +148,8 @@ Made a mistake? Click the step, then tap the right note or toggle the extra off.
 4. Turn **Accent** up. Accented notes jump out with a sharper squelch, and runs of accents climb higher, as on the original.
 5. Sweep **Cutoff** up and down over a few bars. This one move is most of acid house.
 6. Turn **Drive** up for grit, and try **Wave: square** for a hollower tone.
+
+**Hear what Reso does to Accent.** Save the line, then try three separate accented Cs on steps 1, 2 and 3 of an empty bank. Leave Slide off. Set Cutoff to 28%, Env mod to 18%, Accent to 85% and Drive to 15%. Start with Reso at 30%, then raise it to 90%. Listen for the attack changing from a quick bite to a rounded sweep. The second and third accents arrive before the sweep has settled. Turn the middle accent off and listen again. Return to bank A and restore your settings.
 
 ### Try an odd length
 
@@ -1045,7 +1047,9 @@ The case is most alive when you play it. Choose **Song** mode, press **● Rec**
 4. **Breakdown:** change **Seed** for a new pattern of gaps, and raise Envelope A's **Decay** so the notes ring into the pad.
 5. **Outro:** bring **Cutoff** back down until the pluck fades into the kick.
 
-Press **Stop**, then **Play take** to hear it back. **File › Export Audio…** with **The song, once through** includes the take (Tutorial 12).
+Press **Stop**. With **Play take** lit, press **Start** to hear it back. **File › Export Audio…** with **The song, once through** includes the take (Tutorial 12).
+
+**More whole tracks:** [One More Turn](#tutorial-28-one-more-turn-how-a-groove-evolves) builds tension with a single acid riff. [Ghost Circuit](#tutorial-29-ghost-circuit-a-beat-that-plays-two-voices) turns drums into a tune. [Glass Harbour](#tutorial-30-glass-harbour-a-melody-in-the-spaces) trades a melody between instruments. [Night Crossing](#tutorial-31-night-crossing-a-changing-tune-inside-a-fixed-groove) puts a changing tune over a steady beat. Each includes a finished song you can open in Pulsar.
 
 **Try next:** move the drone's pitch cable from Squelch-03 Pitch to **Nova-6 Pitch**, so the drone follows the pad's lowest note in the breakdown. Or patch **Vector-9 OH** to Envelope B Gate in place of BD, so the drone swells on the off-beats.
 
@@ -1181,3 +1185,314 @@ Start a new song at **108 BPM**. Load **Berlin**. Use the starter Sequence on ba
 | 13–16 | Restore +1 V. Shorten Decay and close the filter gradually. |
 
 Press **Stop**. **Play take** lights up automatically. Press **Start** to hear the moves again. Save the song with its take. Export **16 bars** to keep the performance and the echo tail. For a second arrangement, try Logic **XOR** in place of AND on Envelope B. The notes that used to be dark now carry the accents.
+
+## Tutorial 28: One More Turn, how a groove evolves
+
+Open [One More Turn](../songs/One%20More%20Turn.pulsar.json) with **File › Open**. Press **Start** and listen from **1:28 to 2:16**. Tap a foot when the kick disappears. Keep tapping through the gap at the end of bar 64. When the full kit comes back, does the bass seem to hit harder?
+
+There's only **one bar of bass** in this track. Its notes, accents, level and filter stay exactly the same for 3 minutes 12 seconds. You're going to make that bar feel different ten times.
+
+The starting point is a question suggested by Gene Hunt's *Living in a Land* on Trax. How long can you keep a groove going before you need another riff? Hunt talks about the record in [this interview](https://909originals.com/interview/postcards-from-88-gene-hunt/). The music and timings below belong to our own Chicago acid exercise.
+
+### 1. Learn the bass with your hands
+
+Choose **File › New Song** (⌘N). Stay in Pattern mode. Set **120 BPM**, **Swing 6%**. On Vector-9 bank A put **BD on 1, 5, 9, 13**. Leave everything else empty.
+
+On Squelch-03 bank A, enter this line. Select each numbered step and tap the note. Use the lower C on the little keyboard. A dash means rest.
+
+| Count | Beat 1 | Beat 2 | Beat 3 | Beat 4 |
+| --- | --- | --- | --- | --- |
+| Steps | 1 2 3 4 | 5 6 7 8 | 9 10 11 12 | 13 14 15 16 |
+| Notes | C – C D# | – C G – | – C A# G | – C – D# |
+
+- Put **Accent** on 1, 7 and 11. Raise step 10 with **Oct up**.
+- Put **Slide** on 3 and 11. They're the notes you slide *from*.
+- Keep the saw. Set **Cutoff 29%, Reso 68%, Env mod 48%, Decay 32%** and **Drive 19%**.
+
+Press **Start**. Count the four kicks aloud. Only the first has a bass note starting with it. The high C arrives just after kick three. The D# on 16 pulls you straight back to C on 1. Try making step 16 a rest for four bars. Put it back. That's the tiny pickup that makes the loop keep asking for another turn.
+
+### 2. Build the kit one row at a time
+
+Use **Copy**, select the destination bank, then **Paste**. Each bank below starts as a copy of the one named. Set the voice levels once, **CH 27%** and **OH 35%**.
+
+| Vector-9 bank | Copy | Change |
+| --- | --- | --- |
+| A | — | The four kicks you already have |
+| B | A | Add CH on every even step |
+| C | B | Add CP on 5 and 13 |
+| D | C | Add OH on 3, 7, 11 and 15 |
+| E | D | Remove all four kicks |
+| F | Empty | CH on 2, 4, 6, 8 and CP on 5 only |
+
+Play B for four bars. Switch to C, then D. The closed hats expose the swing. The clap gives the bar a backbeat. The open hats pick up both accented notes on 7 and 11. Now switch to E. The clap still tells you where beats two and four are. That's why you can take the kick away for quite a long time.
+
+### 3. Let one accent drift
+
+Leave Vector-9 on D. Open **Modular** (⌘4), choose **Blank** and scroll down to Logic. We'll add a short breath of noise to an occasional open hat.
+
+1. Patch **Studio In Vector-9 OH → Logic A** and **Euclidean Gate → Logic B**. Set Euclidean **Length 7, Hits 1, Rotate 0**. Leave Clock and Reset empty.
+2. Patch **Logic AND → Envelope A Gate** and **Logic AND → Oscilloscope In**. Set the scope to **8 s**.
+3. Set Noise **Range** to **±3.5 V**. Patch **Noise White → VCA A In**, **Envelope A Out → VCA A CV**, **VCA A Out → Output In 1**.
+4. Set Envelope A to **Attack 0%, Decay 5%, Sustain 0%, Release 2%**. Press Start. Solo Modular if the extra hit is hard to pick out. Clear Solo afterwards.
+
+The hat arrives every four steps. The other gate arrives every seven. Once they meet, they meet again **28 steps later**, every seven beats. Count the beats between the little flashes on the scope. The accent walks backwards by one beat in the bar each time. Change Length to **8** and it vanishes. The gate now lands on 1 and 9, where there are no open hats. Restore **7**.
+
+### 4. Arrange 96 bars
+
+Stop. Open **Song** (⌘3) and press **Clear order**. Rename the four existing cards and add six with **+ New section**. Use Squelch-03 **A** throughout. Set Pulsar-16, Nova-6 and Orbit-1 to **—** throughout. Keep both pedals on, all M buttons off and all fills at none except the one shown. Press **+ Song** once per card in this order.
+
+| Start | Section | Bars | Vector-9 | Modular | Listen for |
+| --- | --- | --- | --- | --- | --- |
+| 0:00 | Floor | 8 | A | — | Memorise the pickup |
+| 0:16 | Ticks | 8 | B | — | Swing becomes obvious |
+| 0:32 | Clap | 8 | C | — | Beats two and four settle |
+| 0:48 | Open | 8 | D | — | Hats underline the bass accents |
+| 1:04 | Drift | 16 | D | A | The extra hiss moves around the bar |
+| 1:36 | Weightless | 8 | E | A | The bass carries the low end alone |
+| 1:52 | Hold back | 8 | B, **Fill F** | — | Kick returns without the clap or open hats |
+| 2:08 | Return | 16 | D | A | Everything comes back at once |
+| 2:40 | Peel | 8 | C | — | Listen to the bare accents again |
+| 2:56 | Floor again | 8 | A | — | Exactly the opening pattern |
+
+On **Mixer** set Vector-9 to **79%** and Squelch-03 to **68%**. Turn both sends down to zero on those strips. Set Modular to **35%, Pan R16, Echo 0%, Hall 16%**. Save. Select **Song** mode and press Start.
+
+### 5. Find the moment that makes the return work
+
+At **1:36** you lose the kick. At **1:52** you get it back. Why wait another eight bars for the full kit? Try this short listening test.
+
+1. Stop and make a working copy with **Save As**. Clear the order and add just **Weightless → Hold back → Return**. You have a 64-second experiment. Return starts at **0:32**.
+2. Listen once with Fill F. At **0:31** the drums fall away for two beats. Hear the little high C and the pickup exposed.
+3. Set the Vector-9 fill on Hold back to **none**. Restart. The same notes now have kicks under them. Which return feels bigger?
+4. Restore F. This time change Hold back's main bank to D. The entire kit comes back at **0:16**. Listen to what that costs you at **0:32**.
+
+You can spend the return of the kick and the return of the hats separately. Try that trick on one of your own loops.
+
+### 6. Play one control
+
+Reopen the full 96-bar version. On Rack press **● Rec**, then **Start**. Leave the first 32 bars alone. Only touch Squelch-03 **Cutoff**.
+
+- From **1:04**, take 16 bars to climb from 29% to about 48%. Move a little, listen for two bars, then move again.
+- At **1:36**, hold still. Let the missing kick do the work.
+- At **1:52**, close down to 22%. Leave the two-beat gap alone.
+- At **2:08**, let the full kit play for another four bars. At **2:16**, open towards 55%. Ease back to 29% by **2:56**.
+
+Stop at **3:12**. **Play take** lights up. Press Start to hear your ride. Stop, turn Play take off and set Cutoff back to **29%** for the unchanged version. Compare the impact at 2:08. If the drums already give you enough lift, save the filter move for later. With your preferred version selected, choose **File › Export Audio… → The song, once through**.
+
+## Tutorial 29: Ghost Circuit, a beat that plays two voices
+
+Open [Ghost Circuit](../songs/Ghost%20Circuit.pulsar.json). At **1:04** the drums disappear. Listen past the bass for two sounds left behind. A clipped square wave and a little burst of air still play the kick and snare pattern. The last bar of the break gives the trick away.
+
+### 1. Program the boxes
+
+Start a new song at **120 BPM, Swing 8%**. Set up these Pulsar-16 banks. Leave unlisted steps empty.
+
+| Bank | BD | SD | CH | OH |
+| --- | --- | --- | --- | --- |
+| A | 1, 4, 7, 11, 13 | 5, 13 | Every odd step | 8, 16 |
+| B | 1, 7, 11 | 5, 13 | 3, 7, 11, 15 | — |
+| C | Copy A | Add 7, 11, 15, 16 to A's snare row | As A | As A |
+
+Set Squelch-03 **Cutoff 28%, Reso 52%, Env mod 42%**. Use plain notes, with no slides, accents or octave shifts. Leave the other steps as rests.
+
+| Bank | 1 | 4 | 5 | 7 | 9 | 11 | 13 | 15 | 16 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| A | C | D# | C | G | C | A# | G | D# | D |
+| B | F | G | F | C | F | D# | C | D# | F |
+
+Return both panels to A. Start in Pattern mode. Count **one, four, five, seven, eleven, thirteen**. Those are the steps with a kick or snare. On 13 they land together. Stop.
+
+### 2. Give the hits different jobs
+
+Open Modular and load **Blank**. Connect **Pulsar-16 BD → Logic A** and **Pulsar-16 SD → Logic B** on Studio In. Patch **XOR → Oscilloscope In** and select **2 s**.
+
+1. **The pitched hits.** Connect **Squelch-03 Pitch → VCO A Pitch**, set Tune to **+12** and patch **VCO A Square → Filter In** and **Filter Low → VCA A In**. Set Cutoff to **46%**.
+2. Connect **XOR → Envelope A Gate**, **Envelope A Out → VCA A CV**, **VCA A Out → Output In 1**. Set Attack, Decay, Sustain and Release to **0%, 10%, 0%, 3%**. Start. Expect five notes per bar. Step 13 has gone missing because both inputs are high.
+3. **The shared hit.** Set Noise Range to **±3 V**. Patch **White → VCA B In**, **AND → Envelope B Gate**, **Envelope B Out → VCA B CV**, **VCA B Out → Output In 2**. Set Envelope B to **0%, 4%, 0%, 2%**.
+4. Solo the case. Change Pulsar-16 to C and wait for the bar line. The hiss moves from one hit to three, on **7, 11 and 13**. The square wave gives up 7 and 11 to make room. Switch back to A and clear Solo.
+
+### 3. Make a drum break with the drums muted
+
+On Song, **Clear order**, rename the four cards and add two. Set Vector-9, Nova-6 and Orbit-1 to **—** throughout. Keep Hall on. Use the **M** button on the named row of the section card. Keep its bank selected so Studio In still gets the pattern.
+
+| Section | Bars | Pulsar-16 | Squelch-03 | Modular | Section mute | Echo |
+| --- | --- | --- | --- | --- | --- | --- |
+| Footsteps | 8 | B | A | A | Squelch-03 | Off |
+| Circuit | 16 | A, Fill C | A | A | — | On |
+| Lift | 8 | A | B | A | — | On |
+| Hollow | 8 | A, Fill C | B | A | Pulsar-16 | On |
+| Return | 16 | A, Fill C | A | A | — | On |
+| Exit | 8 | B | A | — | — | Off |
+
+Press **+ Song** on each card. Check **6 parts · 64 bars**. In Hollow, try replacing Pulsar-16 A with **—** for one pass. Now neither gate gets a trigger until the fill. Restore A with M on. That's the difference between taking away the sound and taking away the player.
+
+### 4. Mix and perform
+
+On Mixer keep Tape Echo at **3/16**. Enter these levels and sends.
+
+| Strip | Level | Pan | Echo | Hall |
+| --- | --- | --- | --- | --- |
+| Pulsar-16 | 77% | C | 0% | 9% |
+| Squelch-03 | 63% | C | 8% | 0% |
+| Modular | 47% | L20 | 24% | 12% |
+| Modular 2 | 36% | R25 | 8% | 35% |
+
+Choose Song mode, save, press **● Rec** and **Start**. At **0:48** open Filter Cutoff towards 60%. In Hollow at **1:04** lengthen Envelope B Release to 12%. Hear the three longer splashes at **1:18**. Snap Release back to 2% at **1:20** when the kit returns. At **1:52** the case drops out. Leave the last eight bars to the boxes. Stop at **2:08**, press Start to replay the take and export **The song, once through**.
+
+## Tutorial 30: Glass Harbour, a melody in the spaces
+
+Open [Glass Harbour](../songs/Glass%20Harbour.pulsar.json). Listen at **0:24**. A low pluck follows the chords for one bar. In the second bar it jumps up and plays a tune. At **0:48** you finally hear the instrument that's been feeding it that tune. This is a slow, spacious dub arrangement. The trick is to let one instrument pick the notes and another decide when you hear them.
+
+### 1. Put the harmony and the answer on separate boxes
+
+Choose **New Song**, set **80 BPM** and leave Swing at zero. A bar takes exactly three seconds. Set Nova-6 to **Soft pad**, **Deep house**, **Chord** mode. On Orbit-1 choose **Square lead**, Arp off. Keep both lengths at 16.
+
+| Bank | Nova-6 step 1 | Nova-6 step 9 | Orbit-1 steps 1, 5, 9, 13 |
+| --- | --- | --- | --- |
+| A | Pad 1, Cm9 | Pad 3, Abmaj7 | G, D#, C, G |
+| B | Pad 2, Fm9 | Pad 4, Gm7 | C, D#, D, A# |
+
+After each Nova chord, press **Hold previous** seven times. Leave Orbit-1's other steps empty and use the normal octave. The four Orbit notes land on the beats.
+
+On Vector-9 put **OH on 3, 7, 11, 15** in bank B. Copy B to A and add **BD on 1 and 9**, **CP on 5 and 13**. Return all three boxes to A. In Pattern mode, listen for the high lead note first and the hat half a beat later. We're going to play each lead note twice, with different sounds.
+
+### 2. Make one voice borrow two tunes
+
+Open Modular and load **Blank**. Find Sequential Switch on rail 6.
+
+1. Patch **Studio In Nova-6 Pitch → Switch A** and **Orbit-1 Pitch → Switch B**. Connect **Song Bar → Switch Clock** and **Song Section → Switch Reset**. The bar swaps the player. The first bar of each section starts on A.
+2. Patch **Switch Out → VCO A Pitch** and also **Switch Out → Oscilloscope In**. Set the scope to **8 s**. Leave VCO A Tune at zero.
+3. Connect **VCO A Saw → Filter In**, **Filter Low → VCA A In**, **VCA A Out → Output In 1**. Set Cutoff to **32%**. Send **Conductor-8 output 2 → Filter CV** for one slow sweep per bar.
+4. Patch **Vector-9 OH → Envelope A Gate**, **Envelope A Out → VCA A CV**. Set Attack, Decay, Sustain and Release to **3%, 22%, 10%, 14%**.
+
+Solo Modular and press Start. Watch **A → Out**. You should hear **C, C, G#, G#** on the hats, the lowest notes of those two chords. On **B → Out** you hear **G, D#, C, G**. Orbit-1's pitch stays at the last note during the rest. The hat gives that pitch a fresh attack.
+
+**Check it by ear.** Move Envelope A Gate from OH to **Orbit-1 Gate**. The pluck now lands on the beat. On the B bar it nearly merges with the original lead when you clear Solo. Put OH back. That half-beat of air makes an answer from a copy.
+
+### 3. Put weight under the answer
+
+Connect **Nova-6 Pitch → VCO B Pitch** as a second cable from the same output. Turn Tune to **−12**. Patch **VCO B Saw → VCA B In** and **VCA B Out → Output In 2**.
+
+Connect **Switch B on → Envelope B Gate** and **Envelope B Out → VCA B CV**. Set Envelope B to **48%, 40%, 65%, 22%**. The B on socket stays high for a whole bar. The low voice swells in once, then follows the chord change halfway through without starting a new envelope. Clear Solo.
+
+### 4. Mix for depth
+
+Keep the low voice in the centre. Pan the two versions of the lead slightly apart. Keep Tape Echo at **3/16**.
+
+| Strip | Level | Pan | Echo | Hall |
+| --- | --- | --- | --- | --- |
+| Vector-9 | 56% | C | 0% | 22% |
+| Nova-6 | 47% | C | 10% | 45% |
+| Orbit-1 | 34% | R18 | 22% | 22% |
+| Modular | 55% | L25 | 38% | 30% |
+| Modular 2 | 31% | C | 0% | 14% |
+
+### 5. Reveal the source
+
+Clear the Song order. Rename the four cards and add two. Each lasts **8 bars**. Leave Pulsar-16 and Squelch-03 at **—**, all fills at none and Echo and Hall on. Use **M** on the section card for the last column.
+
+| Start | Section | Vector-9 | Nova-6 | Orbit-1 | Modular | Mute |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0:00 | Mist | — | A | — | — | — |
+| 0:24 | Lights | B | A | A | A | Orbit-1 |
+| 0:48 | Crossing | A | A | A | A | — |
+| 1:12 | Far bank | A | B | B | A | — |
+| 1:36 | Still water | B | B | B | A | Vector-9 |
+| 2:00 | Home | B | A | A | A | Orbit-1 |
+
+Add the six cards with **+ Song**. Check **48 bars**. Listen in Song mode. In Still water, the hat has disappeared from the mix but the answer still lands exactly where it was. In Home, the hat returns and the lead disappears, leaving its reflection.
+
+### 6. Perform the space between notes
+
+Save. Press **● Rec** and **Start**. In Lights, raise the Modular Echo send slowly from 38% to 50%. Bring it down to 20% as Crossing begins so you can hear the lead enter. In Still water, briefly turn the send up on the last pluck of a B bar, then down again. The echo already in the pedal rings on. Restore 38% for Home.
+
+Stop at **2:24**. Replay the take and listen to the last six seconds with your eyes closed. Can you still tell which bar is A? Export **The song, once through** and let the Hall tail finish.
+
+## Tutorial 31: Night Crossing, a changing tune inside a fixed groove
+
+Open [Night Crossing](../songs/Night%20Crossing.pulsar.json). Listen to the opening eight bars. The low pluck makes three attacks per bar. Try singing the rhythm before you try singing the notes. At **0:18** a high voice starts answering. At **1:29** the rhythm section falls away and the same three attacks keep the music moving.
+
+You'll build a **72-bar** track in C minor. You write the bass, the chords and the spaces between the two voices. A seeded noise source chooses their notes. The useful decision here is how much of the music to leave to chance.
+
+### 1. Build a steady floor
+
+Choose **New Song**, **108 BPM**, **Swing 0%**. On Squelch-03 use **Cutoff 25%, Reso 46%, Env mod 32%**. Enter the notes below without accents or slides. On Nova-6 choose **Soft pad**, **Deep house**, **Chord**. Leave unlisted drum and bass steps empty.
+
+| Box | Bank | Pattern |
+| --- | --- | --- |
+| Vector-9 | A | BD 1, 5, 9, 13 · CP 5, 13 · CH 3, 7, 11, 15 |
+| Vector-9 | B | BD 1, 5, 9, 13 only |
+| Vector-9 | C | Copy A and add SD 13, 14, 15, 16 |
+| Squelch-03 | A | 1 C · 4 C · 7 G · 9 C · 12 D# · 15 A# |
+| Squelch-03 | B | 1 F · 4 F · 7 C · 9 F · 12 D# · 15 G |
+| Nova-6 | A | Pad 1, Cm9 on 1, then Hold previous through 16 |
+| Nova-6 | B | Pad 2, Fm9 on 1, then Hold previous through 16 |
+
+Play the A banks, then try bass B with chord B. The bass attacks stay in the same places. The change from C to F will be your biggest harmonic move. Return to A and stop.
+
+### 2. Give the first voice three chances a bar
+
+Open Modular, choose **Blank** and set Conductor-8 **Seed 37**. Keep output 1 on **×2 Gate**, Chance **100%**. Send it to both **Euclidean Clock** and **Sequence Clock**. Send **Song Bar** to both Reset inputs. Set Euclidean **Length 8, Hits 3, Rotate 0**.
+
+1. Patch **Noise White → Sample & Hold Signal**, **Euclidean Gate → Sample & Hold Clock**, **Sample & Hold Out → Quantiser Pitch**. Set Noise Range to **±0.75 V**, root **C**, scale **Minor pentatonic**.
+2. Connect **Quantiser Out → VCO A Pitch**. Leave Tune at zero. Patch **VCO A Saw → Filter In**, **Filter Low → VCA A In**, **VCA A Out → Output In 1**.
+3. Send **Euclidean Gate → Envelope A Gate**, then **Envelope A Out → VCA A CV**. Use Attack, Decay, Sustain and Release of **0%, 12%, 22%, 7%**.
+4. Set Filter Cutoff to **31%**. Connect **Conductor-8 output 2 → Voltage B In**, **Voltage B Out → Filter CV**. Set Amount to **−50%** and Offset to **+1 V**. Watch the voltage fall as the sine rises.
+
+Solo Modular. Start. Count **ONE two three FOUR five six SEVEN eight**. Each loud count catches a voltage and opens the envelope. Two catches can land on the same note. You'll still hear two attacks. Stop and restart to hear the same opening.
+
+### 3. Write the silences
+
+Leave Sequence **Pitch** unplugged. You're going to use a row of notes purely as a rhythm. In Sequence replace all eight cells in bank A, then enter B and C. Choose **C3** wherever the table shows a note. A dash is the empty option.
+
+| Bank | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| A, short answers | – | – | C3 | – | – | C3 | – | C3 |
+| B, every gap | – | C3 | C3 | – | C3 | C3 | – | C3 |
+| C, no answer | – | – | – | – | – | – | – | – |
+
+1. Patch **Quantiser Out → Slew Limiter In**, **Slew Limiter Out → VCO B Pitch** and **Slew Limiter Out → Oscilloscope In**. Set Rise to **250 ms/V**, Fall near **63 ms/V**. Turn VCO B Tune to **+12**.
+2. Connect **VCO B Square → VCA B In**, **VCA B Out → Output In 2**. Send **Sequence Gate → Envelope B Gate** and **Envelope B Out → VCA B CV**. Set Envelope B to **9%, 15%, 20%, 12%**.
+3. Start on A. Switch to B at the next bar. Every eighth note now belongs to one voice or the other. Try changing the C3 on step 2 to G3. The reply keeps its pitch because the Quantiser supplies it. Turn step 2 into a rest and the reply disappears. Restore C3.
+
+Select **C**. The low voice keeps playing. Now clear Solo. In a section, **C** leaves that first voice going and **—** removes the entire case. That's how you'll start the track with a single exposed line.
+
+### 4. Arrange the answers
+
+On Song press **Clear order**. Rename four cards and add three. Keep Pulsar-16 and Orbit-1 at **—**. Leave Hall on, Echo on except in Signal, and M off throughout. Fills are on the last bar only.
+
+| Section | Bars | Vector-9 | Squelch-03 | Nova-6 | Modular |
+| --- | --- | --- | --- | --- | --- |
+| Signal | 8 | — | — | — | C |
+| Engine | 8 | B | A | — | A |
+| Run | 16 | A, Fill C | A | — | A, Fill B |
+| Overpass | 8 | A | B | B | B |
+| Suspended | 8 | — | — | B | C |
+| Full speed | 16 | A, Fill C | A | A | B |
+| Dawn | 8 | — | — | A | A |
+
+Press **+ Song** on each in order. Check **7 parts · 72 bars**. In bar **32** the snare roll and the busy answer arrive together. The roll ends after one bar. The high voice carries its extra notes into Overpass. Listen for that handover.
+
+### 5. Fit the parts together
+
+Keep Tape Echo at **3/16**. Set the mixer as follows.
+
+| Strip | Level | Pan | Echo | Hall |
+| --- | --- | --- | --- | --- |
+| Vector-9 | 72% | C | 0% | 8% |
+| Squelch-03 | 61% | C | 10% | 0% |
+| Nova-6 | 40% | C | 10% | 35% |
+| Modular | 56% | L22 | 17% | 20% |
+| Modular 2 | 32% | R22 | 26% | 33% |
+
+The square wave can sound quite close even at a low level. Bring Modular 2 up from zero until you can follow the answers, then drop it a couple of points. The first voice should still lead.
+
+### 6. Perform a change in range
+
+Save in **Song** mode. Press **● Rec**, then **Start**. Stay on Modular. Use the same seed for the whole performance.
+
+1. Keep Noise Range at **±0.75 V** until Overpass at about **1:11**. Narrow it to **±0.3 V** over eight bars. The voices have fewer notes to choose from.
+2. In Suspended at **1:29**, let the low voice repeat itself. Lengthen Envelope A Release to **20%**. Hear the gaps fill even though the high voice is silent.
+3. At **1:47** bring Release back to **7%**. Open Noise Range to **±1 V** over the first eight bars of Full speed. Listen to how much further the high voice now has to slide.
+4. In Dawn at **2:22**, bring the range back towards zero. The two voices settle on C an octave apart.
+
+Stop at **2:40**. Press Start to hear the take and export **The song, once through**. For another version, turn Play take off, restore Range to **±0.75 V** and try Seed **38**. Listen for the same three attacks, the same replies and a different tune.

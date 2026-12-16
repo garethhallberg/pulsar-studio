@@ -79,7 +79,7 @@ h2,h3,tr{break-inside:avoid}
 </aside>
 <main id="guide">
 <h1>Studio tutorials</h1>
-<p>LESSON_COUNT hands-on lessons. For the modular case, jump to <a href="#tutorial-16-your-first-patch">Your first patch</a>, <a href="#tutorial-17-conducting-a-sequence">Conductor-8</a>, <a href="#tutorial-18-read-the-oscilloscope">the oscilloscope</a>, <a href="#tutorial-19-a-whole-track-boxes-and-case-together">a whole track</a> or <a href="#tutorial-20-catch-a-voltage">making melodies from noise</a>.</p>
+<p>LESSON_COUNT hands-on lessons. For the modular case, jump to <a href="#tutorial-16-your-first-patch">Your first patch</a>, <a href="#tutorial-17-conducting-a-sequence">Conductor-8</a>, <a href="#tutorial-18-read-the-oscilloscope">the oscilloscope</a>, <a href="#tutorial-19-a-whole-track-boxes-and-case-together">a whole track</a> or <a href="#tutorial-20-catch-a-voltage">making melodies from noise</a>. For four more whole tracks with playable songs, start with <a href="#tutorial-28-one-more-turn-how-a-groove-evolves">One More Turn</a>.</p>
 CHAPTERS
 </main>
 </div>

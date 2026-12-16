@@ -5,7 +5,7 @@ It is a **Mac app** (Tauri): the studio UI in a native window, the engine
 running natively on Core Audio. (It began as a browser rack with the engine
 in WebAssembly; that version was retired on 14 December 2026.)
 
-**[Tutorials](docs/tutorials.md)**: twenty-seven of them, from a first 808 beat to whole tracks
+**[Tutorials](docs/tutorials.md)**: thirty-one of them, from a first 808 beat to whole tracks
 
 More docs: [design and roadmap](docs/design.md) · [modular case](docs/modular.md) · [future development](docs/future-dev.md) ·
 [AGENTS.md](AGENTS.md) (how to build, test and change the code safely)
@@ -34,6 +34,10 @@ Open [The Machine Composes](songs/The%20Machine%20Composes.pulsar.json) and pres
 All six run on one sample-accurate clock inside the engine. Each loops its own
 pattern length (1–16 steps in the UI, 1–64 for Orbit-1), so lines of different
 lengths phase against each other.
+
+### Squelch-03
+
+The [bass voice](docs/design.md#squelch-03-voice-revision--15-december-2026) uses a four-pole diode ladder model. Reso also shapes how quickly the accent opens the filter. Try [Tutorial 3](docs/tutorials.md#tutorial-3-squelch-03-an-acid-bass-line) to hear repeated accents, then play [One More Turn](songs/One%20More%20Turn.pulsar.json) in the mix.
 
 ### Orbit-1
 
@@ -236,7 +240,7 @@ writes it, rejects foreign or newer files with a clear message, and has a
 place for migrations. Lists of plain values (a row of steps) stay on one
 line, so files diff well in git.
 
-`songs/` has the five grooves and two modular examples, *Seven Steps* and *The Machine Composes*.
+`songs/` has the five grooves and six modular examples. [Tutorials 28–31](docs/tutorials.md#tutorial-28-one-more-turn-how-a-groove-evolves) each include a complete arrangement. Start with [One More Turn](songs/One%20More%20Turn.pulsar.json) to hear how one acid riff can carry a whole track.
 
 **A song file is untrusted data**, since songs get shared. Every `restore()`
 takes only the fields a part already has, of the same type, through the
@@ -249,7 +253,7 @@ itself.
 ## Build
 
 ```sh
-cargo test --release                       # 91 tests: clock, patterns, drum voices, bass, chords, Orbit-1 (incl. arp), mixer, pedals, banks, songs, modular case, native calls, mixdown, takes, hostile input
+cargo test --release                       # 96 tests: clock, patterns, drum voices, bass, chords, Orbit-1 (incl. arp), mixer, pedals, banks, songs, modular case, native calls, mixdown, takes, hostile input
 cargo clippy --release --workspace --all-targets
 node tools/test_songfile.mjs               # song file format, every example in songs/ opens, untrusted-file helpers
 (cd app/src-tauri && cargo test && cargo clippy --all-targets)

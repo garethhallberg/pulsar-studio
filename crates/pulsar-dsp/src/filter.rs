@@ -5,8 +5,8 @@
 //! Filter Design". The feedback loop is solved exactly each sample, so
 //! resonance stays stable and in tune as the cutoff sweeps, and a `tanh` on the
 //! loop input adds the squelchy saturation analogue filters have near
-//! self-oscillation. It's a character approximation of the 303's diode
-//! ladder, not a circuit model.
+//! self-oscillation. Squelch-03 uses its own unequal poles and
+//! feedback law in `voice303`.
 
 use crate::math::{clamp, tanf, tanhf, PI};
 
