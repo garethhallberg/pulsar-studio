@@ -100,7 +100,13 @@ The cutoff mapping, resonance taper, bass compensation and saturation are listen
 
 Recordings and exports should be measured, not guessed. The plan is in [mastering.md](mastering.md): first a BS.1770 loudness meter (momentary, short-term, integrated, true peak) live and in the export summary, and a look-ahead true-peak limiter in place of Wall with an export loudness target (*As mixed*, −14, −11, −8 LUFS or custom); then a better Glue and a per-channel compressor pedal with kick ducking.
 
-Built 16 December 2026: the meter (Mixer master strip, export summary), Wall as a look-ahead true-peak limiter (−1 dBTP default), the export loudness target, and the new Glue (stepped attack and ratio, soft knee, auto release, Kick-safe detector high-pass, parallel Mix). Tutorial 32 is the routine. Duck (kick-keyed, Depth and Time on every strip) followed the same evening. Next: insert slots and the Squeeze pedal; see [Where we've got to](future-dev.md#where-weve-got-to--16-december-2026).
+Built 16 December 2026: the meter (Mixer master strip, export summary), Wall as a look-ahead true-peak limiter (−1 dBTP default), the export loudness target, and the new Glue (stepped attack and ratio, soft knee, auto release, Kick-safe detector high-pass, parallel Mix). Tutorial 32 is the routine. Duck (kick-keyed, Depth and Time on every strip) followed the same evening. Duck now also accepts case gates. See [Dynamics and mastering](mastering.md).
+
+**Strip routing.** Drive → four Squeeze slots → EQ → Duck, fader and pan → sends and master. Parameter 49 selects the Duck source. Drive uses 400 and 401 packs the slot order in two-bit pairs, first slot in the low bits. Each processor keeps six ids from 402 onwards (enabled, sustain, attack, release, mix, level) wherever it moves. The meter report adds four reductions per strip after Wall and before the case. Old songs default to empty boards, zero drive and kick keys.
+
+**Export.** Dry and mastered stems render in strip order to a fresh folder. The engine keeps playing all the parts for Studio In and Duck. Dry stems bypass Wall and need no latency trim. A render exceeding one hour fails before writing a shortened WAV.
+
+**Native playback.** The UI sends the full take with Start. The renderer feeds the timed queue in blocks and passes replaced vectors to the status thread for disposal. Hiding the window only suppresses painting. The output thread checks the default device, rate, channels and stream errors every 750 ms. Reopening transfers the renderer and queues. A rate change prepares the processors again, which can reset the case and effect tails.
 
 ### Native Rust engine
 - All DSP (voices, filters, envelopes, pedals, mixer) and the sequencer clock are written in Rust (`pulsar-dsp`, `pulsar-seq`, `pulsar-engine`, all `no_std`, no allocation in the audio path).

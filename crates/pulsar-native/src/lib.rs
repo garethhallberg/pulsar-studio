@@ -37,10 +37,11 @@ const METER_RATE: f32 = 30.0;
 
 /// A message to the audio thread: a call to apply now, or one to schedule
 /// for a song position (take playback).
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Debug, PartialEq)]
 pub enum Msg {
     Now(Call),
     At(f64, Call),
+    Take(Vec<(f64, Call)>),
 }
 
 impl Msg {
@@ -48,6 +49,23 @@ impl Msg {
     /// number (see `calls::NAMES`) and that call's arguments; every other
     /// name is a call to apply now.
     pub fn parse(name: &str, a: &[f64]) -> Option<Msg> {
+        if name == "take" {
+            let mut events = Vec::new();
+            let mut rest = a;
+            while !rest.is_empty() {
+                let [at, id, len, args @ ..] = rest else { return None };
+                if !at.is_finite() || *at < 0. || !id.is_finite() || *id < 0. || !(0.0..=64.0).contains(len) {
+                    return None;
+                }
+                let row = args.get(..*len as usize)?;
+                if let Some(c) = Call::from_id(*id as u32, row) {
+                    events.push((*at, c));
+                }
+                rest = &args[row.len()..];
+            }
+            events.sort_by(|a, b| a.0.total_cmp(&b.0));
+            return Some(Msg::Take(events));
+        }
         if name == "schedule" {
             let (at, id) = (*a.first()?, *a.get(1)?);
             if !(0.0..1e6).contains(&id) {
@@ -64,6 +82,7 @@ impl Msg {
 // Keep the scope snapshot inline. Boxing it would allocate on the audio thread.
 #[allow(clippy::large_enum_variant)]
 pub enum Status {
+    OutputChanged,
     /// The global step changed (-1 when stopped).
     Step {
         /// Global step, -1 when stopped.
@@ -104,6 +123,9 @@ pub fn new_engine() -> Box<Engine> {
 /// The audio thread's work: apply queued calls, render, report.
 pub struct Renderer {
     engine: Box<Engine>,
+    take: Vec<(f64, Call)>,
+    next: usize,
+    retired: rtrb::Producer<Vec<(f64, Call)>>,
     calls: rtrb::Consumer<Msg>,
     status: rtrb::Producer<Status>,
     sample_rate: f32,
@@ -119,16 +141,19 @@ pub struct Renderer {
 pub struct Ends {
     pub calls: rtrb::Producer<Msg>,
     pub status: rtrb::Consumer<Status>,
+    retired: rtrb::Consumer<Vec<(f64, Call)>>,
 }
 
 impl Renderer {
     pub fn new(sample_rate: f32) -> (Renderer, Ends) {
+        let (retired, reclaim) = rtrb::RingBuffer::new(64);
         let (call_tx, call_rx) = rtrb::RingBuffer::new(CALL_QUEUE);
         let (status_tx, status_rx) = rtrb::RingBuffer::new(STATUS_QUEUE);
         let mut engine = new_engine();
         engine.prepare(sample_rate);
         let r = Renderer {
             engine,
+            take: Vec::new(), next: 0, retired,
             calls: call_rx,
             status: status_tx,
             sample_rate,
@@ -139,7 +164,7 @@ impl Renderer {
             left: [0.0; BLOCK],
             right: [0.0; BLOCK],
         };
-        (r, Ends { calls: call_tx, status: status_rx })
+        (r, Ends { calls: call_tx, status: status_rx, retired: reclaim })
     }
 
     pub fn sample_rate(&self) -> f32 {
@@ -175,13 +200,33 @@ impl Renderer {
 
     /// Render `n` (≤ BLOCK) frames into the scratch buffers.
     fn block(&mut self, n: usize) {
-        while let Ok(m) = self.calls.pop() {
+        // One producer. Reserve room for an old take before popping a
+        // replacement, so no vector is ever freed in the audio callback.
+        while !self.retired.is_full() {
+            let Ok(m) = self.calls.pop() else { break };
             match m {
-                Msg::Now(c) => c.apply(&mut self.engine),
+                Msg::Now(c) => {
+                    if matches!(c, Call::Start | Call::Stop) {
+                        self.next = self.take.len();
+                    }
+                    c.apply(&mut self.engine);
+                }
+                Msg::Take(events) => {
+                    let old = std::mem::replace(&mut self.take, events);
+                    let _ = self.retired.push(old);
+                    self.next = 0;
+                }
                 Msg::At(at, c) => {
                     self.engine.schedule(at, c);
                 }
             }
+        }
+        let horizon = self.engine.position() + 32.;
+        while self.next < self.take.len() && self.engine.scheduled() < pulsar_engine::timed::CAPACITY {
+            let (at, call) = self.take[self.next];
+            if at >= horizon { break; }
+            self.engine.schedule(at, call);
+            self.next += 1;
         }
         // Render one frame at a time across a step boundary would be exact,
         // but steps are reported per block, as in the browser (128 frames is
@@ -220,7 +265,7 @@ impl Renderer {
 }
 
 /// Information about the running output.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct OutputInfo {
     pub device: String,
     pub sample_rate: u32,
@@ -238,25 +283,49 @@ pub struct Native {
     calls: Mutex<rtrb::Producer<Msg>>,
     running: Arc<AtomicBool>,
     stop_audio: Option<mpsc::Sender<()>>,
-    pub info: OutputInfo,
+    info: Arc<Mutex<OutputInfo>>,
 }
 
 impl Native {
     pub fn start(on_status: impl FnMut(Status) + Send + 'static) -> Result<Native, String> {
         // cpal's stream can't move between threads on every platform, so it
         // is built and kept on a thread of its own until shutdown.
-        let (ready_tx, ready_rx) = mpsc::channel::<Result<(OutputInfo, Ends), String>>();
+        let (ready_tx, ready_rx) = mpsc::channel::<Result<(Arc<Mutex<OutputInfo>>, Ends), String>>();
         let (stop_tx, stop_rx) = mpsc::channel::<()>();
         thread::Builder::new()
             .name("pulsar-audio".into())
-            .spawn(move || match open_output() {
-                Ok((stream, info, ends)) => {
-                    let _ = ready_tx.send(Ok((info, ends)));
-                    let _ = stop_rx.recv();
-                    drop(stream);
-                }
-                Err(e) => {
-                    let _ = ready_tx.send(Err(e));
+            .spawn(move || {
+                let failed = Arc::new(AtomicBool::new(false));
+                let (give_back, returned) = mpsc::channel();
+                let mut current = match open_output(None, give_back.clone(), failed.clone()) {
+                    Ok((stream, info, Some(ends))) => {
+                        let shared = Arc::new(Mutex::new(info));
+                        let _ = ready_tx.send(Ok((shared.clone(), ends)));
+                        (Some(stream), shared)
+                    }
+                    Err(e) => { let _ = ready_tx.send(Err(e)); return; }
+                    _ => unreachable!(),
+                };
+                let interval = Duration::from_millis(750);
+                while let Err(mpsc::RecvTimeoutError::Timeout) = stop_rx.recv_timeout(interval) {
+                    if current.0.is_some() && !failed.swap(false, Ordering::Relaxed)
+                        && same_output(&current.1.lock().unwrap()) {
+                        continue;
+                    }
+                    // The stream owns the renderer exclusively. Closing it
+                    // hands back the song, queues and transport for reuse.
+                    drop(current.0.take());
+                    let renderer = loop {
+                        match returned.recv_timeout(interval) {
+                            Ok(r) => break r,
+                            Err(_) if stop_rx.try_recv() == Err(mpsc::TryRecvError::Empty) => continue,
+                            _ => return,
+                        }
+                    };
+                    if let Ok((stream, info, _)) = open_output(Some(renderer), give_back.clone(), failed.clone()) {
+                        *current.1.lock().unwrap() = info;
+                        current.0 = Some(stream);
+                    }
                 }
             })
             .map_err(|e| e.to_string())?;
@@ -264,12 +333,21 @@ impl Native {
 
         let running = Arc::new(AtomicBool::new(true));
         let alive = running.clone();
+        let output = info.clone();
+        let mut retired = ends.retired;
         let mut status = ends.status;
         let mut on_status = on_status;
         thread::Builder::new()
             .name("pulsar-status".into())
             .spawn(move || {
+                let mut seen = output.lock().unwrap().clone();
                 while alive.load(Ordering::Relaxed) {
+                    let changed = {
+                        let latest = output.lock().unwrap();
+                        if *latest == seen { false } else { seen = latest.clone(); true }
+                    };
+                    if changed { on_status(Status::OutputChanged); }
+                    while retired.pop().is_ok() {}
                     while let Ok(s) = status.pop() {
                         on_status(s);
                     }
@@ -279,6 +357,10 @@ impl Native {
             .map_err(|e| e.to_string())?;
 
         Ok(Native { calls: Mutex::new(ends.calls), running, stop_audio: Some(stop_tx), info })
+    }
+
+    pub fn info(&self) -> OutputInfo {
+        self.info.lock().unwrap().clone()
     }
 
     /// Queue one call by name. Unknown calls are an error; a full queue drops
@@ -315,10 +397,39 @@ impl Drop for Native {
     }
 }
 
-fn open_output() -> Result<(cpal::Stream, OutputInfo, Ends), String> {
+fn same_output(info: &OutputInfo) -> bool {
+    use cpal::traits::{DeviceTrait, HostTrait};
+    let Some(device) = cpal::default_host().default_output_device() else { return false };
+    device.id().map_or(info.device == "default output", |id| id.to_string() == info.device)
+        && device.default_output_config().is_ok_and(|c| c.sample_rate() == info.sample_rate && c.channels() == info.channels)
+}
+
+// The channel is used only on stream destruction, never when rendering.
+struct Lease {
+    renderer: Option<Renderer>,
+    back: mpsc::Sender<Renderer>,
+}
+
+impl Drop for Lease {
+    fn drop(&mut self) {
+        if let Some(r) = self.renderer.take() {
+            let _ = self.back.send(r);
+        }
+    }
+}
+
+impl Lease {
+    fn render(&mut self, data: &mut [f32], channels: usize) {
+        self.renderer.as_mut().unwrap().render_interleaved(data, channels);
+    }
+}
+
+fn open_output(renderer: Option<Renderer>, back: mpsc::Sender<Renderer>, failed: Arc<AtomicBool>)
+    -> Result<(cpal::Stream, OutputInfo, Option<Ends>), String> {
     use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
     use cpal::{BufferSize, SampleFormat, SupportedBufferSize};
 
+    let mut lease = Lease { renderer, back };
     let host = cpal::default_host();
     let device = host.default_output_device().ok_or("no audio output device")?;
     let name = device.id().map(|d| d.to_string()).unwrap_or_else(|_| "default output".into());
@@ -337,12 +448,25 @@ fn open_output() -> Result<(cpal::Stream, OutputInfo, Ends), String> {
         config.buffer_size = BufferSize::Fixed(b);
     }
     let channels = config.channels as usize;
-    let (mut renderer, ends) = Renderer::new(config.sample_rate as f32);
+    let rate = config.sample_rate as f32;
+    let ends = if let Some(r) = lease.renderer.as_mut() {
+        if rate != r.sample_rate {
+            r.frames = (r.time() * rate as f64) as u64;
+            r.sample_rate = rate;
+            r.meter_every = (rate / METER_RATE) as u64;
+            r.engine.prepare(rate);
+        }
+        None
+    } else {
+        let (renderer, ends) = Renderer::new(rate);
+        lease.renderer = Some(renderer);
+        Some(ends)
+    };
     let stream = device
         .build_output_stream(
             config,
-            move |data: &mut [f32], _: &cpal::OutputCallbackInfo| renderer.render_interleaved(data, channels),
-            |err| eprintln!("audio stream error: {err}"),
+            move |data: &mut [f32], _: &cpal::OutputCallbackInfo| lease.render(data, channels),
+            move |_| failed.store(true, Ordering::Relaxed),
             None,
         )
         .map_err(|e| e.to_string())?;
@@ -445,6 +569,7 @@ mod tests {
                     assert_eq!(pb & 0xff00, 0, "Vector-9 plays bank A");
                 }
                 Status::Meters(_) => meters += 1,
+                Status::OutputChanged => unreachable!(),
             }
         }
         // 120 BPM: a 16th every 125 ms, so 8 steps in a second
@@ -459,6 +584,25 @@ mod tests {
             .filter_map(|s| if let Status::Step { n, .. } = s { Some(n) } else { None })
             .last();
         assert_eq!(last_step, Some(-1));
+    }
+
+    #[test]
+    fn native_take_survives_stream_handoff_without_ui_refills() {
+        let (renderer, mut ends) = Renderer::new(44100.);
+        ends_call(&mut ends, "start", &[]);
+        ends_call(&mut ends, "take", &[36., 0., 3., 255., 0., 87.]);
+        let (back, rx) = mpsc::channel();
+        let mut lease = Lease { renderer: Some(renderer), back };
+        lease.render(&mut [0.; 256], 2);
+        drop(lease);
+        let mut r = rx.recv().unwrap();
+        assert_ne!(r.engine.tempo(), 87.);
+        while r.engine.position() < 37. { r.block(BLOCK); }
+        assert_eq!(r.engine.tempo(), 87.);
+        ends_call(&mut ends, "stop", &[]);
+        ends_call(&mut ends, "start", &[]);
+        r.block(BLOCK);
+        assert_eq!(r.engine.scheduled(), 0);
     }
 
     #[test]

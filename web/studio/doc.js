@@ -50,7 +50,7 @@ export function createDoc(studio) {
   async function settle() {
     if (!isDirty()) return 'ok';
     const a = await invoke('ask_unsaved', { name: doc.name });
-    if (a === 'cancel') return null;
+    if (a !== 'save' && a !== 'discard') return null;
     if (a === 'save') return (await save()) ? 'ok' : null;
     return 'discard';
   }
@@ -113,7 +113,21 @@ export function createDoc(studio) {
     } catch (e) { fail("Couldn't save the song", e); return false; }
   }
 
+  // Dock and window close requests can arrive together. Finalise a
+  // recording before comparing snapshots, so Save includes the new take.
+  let closing = false;
   async function close() {
+    if (closing) return;
+    closing = true;
+    try {
+      if (studio.recording()) studio.stop();
+      await finishClose();
+    } finally {
+      closing = false;
+    }
+  }
+
+  async function finishClose() {
     const a = await settle();
     if (!a) return;
     studio.stop();
@@ -125,7 +139,7 @@ export function createDoc(studio) {
     studio.flush();
     doc.clean = current();
     keep();
-    invoke('close_app');
+    await invoke('close_app');
   }
 
   // ---- wiring ----
@@ -142,7 +156,7 @@ export function createDoc(studio) {
         'view:modular': () => studio.showView('modular'),
         'view:song': () => studio.showView('song'),
       }[m.id];
-      if (run) run();
+      if (run) return run();
     });
   }
   show();

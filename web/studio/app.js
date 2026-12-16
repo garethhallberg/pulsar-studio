@@ -102,7 +102,10 @@ function masterKnobs() {
 
 // The worklet reports the step as it renders it; show it when it's heard.
 const pending = [];
-engine.onStep = (m) => pending.push({ ...m, at: m.at + engine.latency() });
+engine.onStep = (m) => {
+  if (document.hidden) pending.length = 0;
+  pending.push({ ...m, at: m.at + engine.latency() });
+};
 function frame() {
   const now = engine.now();
   while (pending.length && pending[0].at <= now) {
@@ -146,7 +149,7 @@ $('start').addEventListener('click', togglePlay);
 document.addEventListener('keydown', (e) => {
   if (e.code === 'Space' && e.target === document.body && engine.ready) { e.preventDefault(); playing ? stop() : start(); }
 });
-document.addEventListener('visibilitychange', () => { if (document.hidden && playing) stop(); });
+
 
 // ---- grooves ----
 function loadSong(name) {
@@ -197,7 +200,7 @@ const exporter = createExport({
   docName: () => (doc ? doc.name() : 'Untitled'),
 });
 doc = createDoc({
-  snapshot, apply: applyState, defaults: () => clone(DEFAULTS),
+  snapshot, recording: take.busy, apply: applyState, defaults: () => clone(DEFAULTS),
   stop: () => { if (playing) stop(); }, togglePlay, showView,
   exportAudio: () => exporter.open(),
   flush,

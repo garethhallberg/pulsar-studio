@@ -20,7 +20,7 @@ export const OB = {
 export const P = { level: 0, mute: 1, length: 2, accent: 3, arp: 3, gate: 4, tempo: 0, swing: 1, master: 2 };
 export const SQ = { cut: 10, res: 11, env: 12, dec: 13, acc: 14, dist: 15, vol: 16, square: 17, tune: 18 };
 // Mixer strip ids (per unit) and pedal ids (global unit).
-export const MIX = { pan: 40, eqLow: 41, eqMid: 42, eqHigh: 43, sendEcho: 44, sendHall: 45, solo: 46, duck: 47, duckTime: 48 };
+export const MIX = { pan: 40, eqLow: 41, eqMid: 42, eqHigh: 43, sendEcho: 44, sendHall: 45, solo: 46, duck: 47, duckTime: 48, key: 49, drive: 400, order: 401, insert: 402 };
 export const FX = {
   echoOn: 10, echoSteps: 11, echoFeedback: 12, echoTone: 13, echoWow: 14, echoReturn: 15,
   hallOn: 20, hallSize: 21, hallDamp: 22, hallReturn: 23,
@@ -75,6 +75,10 @@ export class Engine {
       return;
     }
     await TAURI.event.listen('pulsar://status', (ev) => this.status(ev.payload, performance.now() / 1000));
+    this.output(info);
+  }
+
+  output(info) {
     this.lat = (info.bufferFrames || 512) / info.sampleRate;
     this.ready = true;
     if (this.queue.length) this.send(this.queue.splice(0));
@@ -88,6 +92,7 @@ export class Engine {
       this.raw = m.n < 0 ? null : { pos: m.pos, t: now, bpm: m.bpm };
       this.onStep({ ...m, at: now });
     }
+    else if (m.t === 'output') TAURI.core.invoke('engine_info').then(info => this.output(info));
     else if (m.t === 'meters') this.onMeters(m.m);
   }
 
@@ -133,6 +138,12 @@ export class Engine {
     if (!r || !(r.pos >= 0)) return -1;
     const ahead = (this.now() - r.t) * r.bpm / 15;
     return r.pos + Math.min(Math.max(ahead, 0), 4);
+  }
+
+  // Called synchronously just after Start. Avoid spreading a long take
+  // into function arguments, which can exceed the JS stack limit.
+  queueTake(rows) {
+    this.out.push({ f: 'take', a: rows });
   }
 
   /** Apply call `f` with args `a` when the song reaches position `at`. */

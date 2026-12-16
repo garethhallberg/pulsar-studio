@@ -1,29 +1,25 @@
 # Future development
 
-The [core studio](design.md) and [generative synthesis milestone](modular.md#generative-synthesis-roadmap) are complete as of 15 December 2026, and [dynamics and mastering](mastering.md) steps 1–3 plus Duck as of 16 December 2026. This is an unprioritised backlog. Choose work here when a musical project or a reliability problem calls for it.
+The [core studio](design.md) and [generative synthesis milestone](modular.md#generative-synthesis-roadmap) are complete as of 15 December 2026, and [dynamics and mastering](mastering.md) steps 1–4 as of 16 December 2026. This is an unprioritised backlog. Choose work here when a musical project or a reliability problem calls for it.
 
 ## Where we've got to · 16 December 2026
 
-Done: the loudness meter, the true-peak Wall, export loudness targets, the new Glue and per-strip **Duck** (kick-keyed). Tutorials 6, 9 and 32 cover them. Next, in order:
-
-1. **Insert slots on each strip** (the Pedalboards item below), then **Squeeze** as the first insert: a per-channel compressor reusing Glue's core (`pulsar_dsp::fx::Glue`), with Mix. See [mastering.md, step 4](mastering.md).
-2. **Duck from the case:** let a Studio In trigger or a modular gate key Duck, not just the drum boxes' kick (`Mixer::kick` is the hook).
-3. **Stems** for the export (each strip through the same master settings, or dry).
-4. The **Reliability and Mac checks** below, especially Dock Quit and the content security policy, which were never confirmed on the Mac.
+The meter, Wall, loudness targets and Glue are joined by Drive and four reorderable insert slots on each strip. **Squeeze** is the first pedal. **Duck** can follow kicks, Studio In or case gates. Export now offers seven aligned dry or mastered stems. See Tutorials 6, 9 and 32.
 
 ## Reliability and Mac checks
 
-- Check audio recovery when the default output changes or headphones are unplugged.
-- Check background playback and take recording with the window minimised. Take playback currently relies on animation frames to refill the engine queue.
-- Warn before an export exceeds the one-hour render limit or remove the limit safely.
-- Confirm fonts, panels and file menus under the content security policy, and the unsaved-song prompt on Dock Quit.
+- The native renderer now feeds takes independently of animation frames. A Mac recording retained moves either side of minimising the window.
+- The export panel warns if a slow tempo could push a render over one hour. The native exporter rejects an overlong render before writing a shortened file.
+- Checked fonts, the mixer, Open Song, Export Audio and the native Save panel with the shipped content security policy. A test export produced seven equal-length WAVs.
+- **Check on hardware** — switch the default output and unplug headphones during playback. Automatic recovery is implemented and renderer handoff is tested. A change of sample rate can reset effect tails and the case.
+- **Check from the Dock** — edit a song, choose Quit from the Dock, then Cancel and verify the edit survives. The close event and cancellation are tested in isolation. The native Dock action still needs confirmation.
 
 ## Studio enhancements
 
 - **Sections** — add the agreed per-box restart option. Keep free-running patterns as the default. Explore small independent tempo nudges, longer patterns across the rack, more banks and per-instance section overrides.
-- **Pedalboards** — input drive and four reorderable inserts per strip, with smooth bypass. Candidates include overdrive, fuzz, phaser, flanger, chorus, tremolo, auto-wah, bitcrusher, ring modulation, spring reverb, tape saturation and a stereo widening chorus.
+- **Pedalboards** — add more pedals to the four slots. Candidates include overdrive, fuzz, phaser, flanger, chorus, tremolo, auto-wah, bitcrusher, ring modulation, spring reverb, tape saturation and a stereo widening chorus.
 - **Editing** — studio-wide undo and redo, comparable and restorable song snapshots, take trimming and controls that follow take playback.
-- **Mixdown** — [Dynamics and mastering](mastering.md): meter, true-peak Wall, loudness targets, Glue and Duck are built; Squeeze (needs insert slots) and stems are next. Consider Type 1 MIDI file export if needed.
+- **Mixdown** — consider mastering EQ, mid/side Glue and Type 1 MIDI file export if needed.
 - **Mac app** — output device selection and bundled fonts. Start and Stop already have a Transport menu.
 - **Instruments** — consider a second compact sequenced monosynth, preset rhythm boxes, analogue drums and sample-based Latin percussion.
 

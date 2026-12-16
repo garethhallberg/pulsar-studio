@@ -4,22 +4,30 @@
 // button in the Rack view.
 
 import { UNIT, P, MIX, FX } from './engine.js';
-import { knob, fader, pct, clamp, merge } from './ui.js';
+import { knob, fader, pct, clamp, merge, num } from './ui.js';
 
 const ECHO_TIMES = [[1, '1/16'], [2, '1/8'], [3, '3/16'], [4, '1/4'], [6, '3/8'], [8, '1/2']];
 // Glue's stepped controls, as pulsar_dsp::fx::GLUE_ATTACKS and GLUE_RATIOS.
 const GLUE_ATTACKS = ['0.1 ms', '0.3 ms', '1 ms', '3 ms', '10 ms', '30 ms'];
 const GLUE_RATIOS = ['2:1', '4:1', '10:1'];
 
+const KEYS = [[0, 'Kicks'], [2, 'Sequencer'], [3, 'Euclidean'], [5, 'Orbit gate'],
+  ...Array.from({ length: 8 }, (_, i) => [17 + i, 'Conductor ' + (i + 1)]),
+  [26, 'Squelch gate'], [27, 'Accent'], [28, 'Slide'], [30, 'Nova gate'],
+  ...['P16', 'V9'].flatMap((box, j) => ['BD', 'SD', 'CP', 'CH', 'OH', 'Acc'].map((n, i) => [31 + j * 6 + i, box + ' ' + n])),
+  [43, 'Bar'], [44, 'Section'], [65, 'AND'], [66, 'OR'], [67, 'XOR'], [71, 'Switch B']];
+const slot = () => ({ present: false, on: true, sustain: .4, attack: 4, release: .4, mix: 1, level: .5 });
+const board = () => ({ drive: 0, key: 0, order: [0, 1, 2, 3], slots: Array.from({ length: 4 }, slot) });
+const packed = order => order.reduce((bits, id, i) => bits | (id << (2 * i)), 0);
 const defaults = () => ({
   strips: {
-    p16: { pan: 0.5, eq: [0.5, 0.5, 0.5], echo: 0, hall: 0.1, solo: false, duck: 0, duckTime: 0.35 },
-    v9: { pan: 0.5, eq: [0.5, 0.5, 0.5], echo: 0, hall: 0.08, solo: false, duck: 0, duckTime: 0.35 },
-    sq: { pan: 0.5, eq: [0.5, 0.5, 0.5], echo: 0.2, hall: 0, solo: false, duck: 0, duckTime: 0.35 },
-    nv: { pan: 0.5, eq: [0.5, 0.5, 0.5], echo: 0.15, hall: 0.35, solo: false, duck: 0, duckTime: 0.35 },
-    mod: { pan: 0.5, eq: [0.5, 0.5, 0.5], echo: 0, hall: 0, solo: false, duck: 0, duckTime: 0.35 },
-    mod2: { pan: 0.5, eq: [0.5, 0.5, 0.5], echo: 0, hall: 0.2, solo: false, duck: 0, duckTime: 0.35 },
-    ob: { pan: 0.5, eq: [0.5, 0.5, 0.5], echo: 0.25, hall: 0.3, solo: false, duck: 0, duckTime: 0.35 },
+    p16: { ...board(), pan: 0.5, eq: [0.5, 0.5, 0.5], echo: 0, hall: 0.1, solo: false, duck: 0, duckTime: 0.35 },
+    v9: { ...board(), pan: 0.5, eq: [0.5, 0.5, 0.5], echo: 0, hall: 0.08, solo: false, duck: 0, duckTime: 0.35 },
+    sq: { ...board(), pan: 0.5, eq: [0.5, 0.5, 0.5], echo: 0.2, hall: 0, solo: false, duck: 0, duckTime: 0.35 },
+    nv: { ...board(), pan: 0.5, eq: [0.5, 0.5, 0.5], echo: 0.15, hall: 0.35, solo: false, duck: 0, duckTime: 0.35 },
+    mod: { ...board(), pan: 0.5, eq: [0.5, 0.5, 0.5], echo: 0, hall: 0, solo: false, duck: 0, duckTime: 0.35 },
+    mod2: { ...board(), pan: 0.5, eq: [0.5, 0.5, 0.5], echo: 0, hall: 0.2, solo: false, duck: 0, duckTime: 0.35 },
+    ob: { ...board(), pan: 0.5, eq: [0.5, 0.5, 0.5], echo: 0.25, hall: 0.3, solo: false, duck: 0, duckTime: 0.35 },
   },
   echo: { on: true, time: 2, feedback: 0.45, tone: 0.5, wow: 0.3, ret: 0.6 },
   hall: { on: true, size: 0.6, damp: 0.5, ret: 0.5 },
@@ -35,8 +43,16 @@ export function createMixer(engine, units, master, save) {
   const s = (key, id, v) => engine.param(UNIT[key], id, v);
 
   // ---- engine sync ----
+  const pushSlot = (key, id) => {
+    const p = st.strips[key].slots[id];
+    [+(p.present && p.on), p.sustain, p.attack, p.release, p.mix, p.level].forEach((v, j) => s(key, MIX.insert + id * 6 + j, v));
+  };
   const pushStrip = (key) => {
     const x = st.strips[key];
+    s(key, MIX.key, x.key);
+    s(key, MIX.drive, x.drive);
+    s(key, MIX.order, packed(x.order));
+    x.slots.forEach((_, id) => pushSlot(key, id));
     s(key, MIX.pan, x.pan);
     x.eq.forEach((v, i) => s(key, MIX.eqLow + i, v));
     s(key, MIX.sendEcho, x.echo);
@@ -65,9 +81,12 @@ export function createMixer(engine, units, master, save) {
     el.className = 'strip ' + u.key;
     el.setAttribute('aria-label', u.name + ' channel');
     el.style.setProperty('--led', getComputedStyle(u.el).getPropertyValue('--led'));
-    el.innerHTML = `<h3></h3><div class="eqk"></div><div class="sendk"></div><div class="pank"></div><div class="duckk"></div>
+    el.innerHTML = `<h3></h3><button class="sm inserts">Inserts</button><div class="eqk"></div><div class="sendk"></div><div class="pank"></div><div class="duckk"></div>
       <div class="fadebay"></div><div class="ms"><button class="sm" data-k="mute">M</button><button class="sm" data-k="solo">S</button></div>`;
     el.querySelector('h3').textContent = u.name;
+    const button = el.querySelector('.inserts');
+    button.onclick = () => showBoard(selected === u.key ? null : u.key);
+    button.dataset.strip = u.key;
     const eq = el.querySelector('.eqk'), sends = el.querySelector('.sendk'), pan = el.querySelector('.pank');
     const dbf = (v) => { const d = Math.round((v - 0.5) * 24); return (d > 0 ? '+' : '') + d + ' dB'; };
     ['High', 'Mid', 'Low'].forEach((n, j) => { const i = 2 - j; knob(eq, n, () => x.eq[i], (v) => { x.eq[i] = v; s(u.key, MIX.eqLow + i, v); }, dbf, 0, 1, save); });
@@ -78,9 +97,15 @@ export function createMixer(engine, units, master, save) {
     // Duck: the kick (Pulsar-16 or Vector-9) pushes this channel down, then
     // it recovers: the pumping bass and pads of acid house.
     const duck = el.querySelector('.duckk');
-    duck.title = 'Duck: each kick pushes this channel down, then it comes back';
+    duck.title = 'Each trigger pushes this channel down, then it comes back';
     knob(duck, 'Duck', () => x.duck, (v) => { x.duck = v; s(u.key, MIX.duck, v); }, (v) => (v < 0.01 ? 'Off' : '−' + Math.round(v * 24) + ' dB'), 0, 1, save);
     knob(duck, 'Time', () => x.duckTime, (v) => { x.duckTime = v; s(u.key, MIX.duckTime, v); }, (v) => Math.round(40 + v * 560) + ' ms', 0, 1, save);
+    const source = document.createElement('select');
+    source.setAttribute('aria-label', u.name + ' Duck source');
+    KEYS.forEach(([id, name]) => source.add(new Option(name, id)));
+    source.value = x.key;
+    source.onchange = () => { x.key = +source.value; s(u.key, MIX.key, x.key); save(); };
+    duck.append(source);
     const bay = el.querySelector('.fadebay');
     u.updFader = fader(bay, 'Level', () => u.vol, (v) => { u.vol = v; u.onLevel(); u.updVol && u.updVol(); }, pct, save);
     bay.appendChild(meterEl(u.key));
@@ -139,8 +164,71 @@ export function createMixer(engine, units, master, save) {
     return el;
   }
 
+  let selected = null;
+  function showBoard(key) {
+    selected = key;
+    const row = host.querySelector('.inboard');
+    row.replaceChildren();
+    for (const b of host.querySelectorAll('.inserts')) {
+      const k = b.dataset.strip;
+      b.setAttribute('aria-pressed', k === key);
+      b.textContent = 'Inserts · ' + st.strips[k].slots.filter(p => p.present).length;
+    }
+    row.hidden = !key;
+    if (!key) return;
+    const x = st.strips[key];
+    const input = document.createElement('div');
+    input.className = 'lab';
+    input.textContent = byKey[key].name;
+    knob(input, 'Drive', () => x.drive, v => { x.drive = v; s(key, MIX.drive, v); }, pct, 0, 1, save);
+    row.append(input);
+    x.order.forEach((id, i) => {
+      const p = x.slots[id], base = MIX.insert + 6 * id;
+      const cell = document.createElement('div');
+      row.append(cell);
+      const bar = document.createElement('div');
+      bar.className = 'slotbar';
+      bar.textContent = String(i + 1);
+      cell.append(bar);
+      const action = (label, title, fn, disabled = false) => {
+        const b = document.createElement('button');
+        b.className = 'sm';
+        b.textContent = label;
+        b.title = title;
+        b.disabled = disabled;
+        b.onclick = () => { fn(); showBoard(key); save(); };
+        bar.append(b);
+      };
+      if (!p.present) {
+        action('+ Squeeze', 'Add compressor', () => { p.present = true; pushSlot(key, id); });
+        return;
+      }
+      const move = j => {
+        [x.order[i], x.order[j]] = [x.order[j], x.order[i]];
+        s(key, MIX.order, packed(x.order));
+      };
+      action('←', 'Move earlier', () => move(i - 1), i === 0);
+      action('→', 'Move later', () => move(i + 1), i === 3);
+      action('Remove', 'Clear slot', () => { x.slots[id] = slot(); s(key, base, 0); });
+      const control = (field, index, label, fmt) => ({
+        label, fmt, get: () => p[field], set: v => { p[field] = v; s(key, base + index, v); },
+      });
+      cell.append(pedal({
+        name: 'SQUEEZE', sub: 'Channel compressor · 4:1', color: '#186d70', gr: 'slot' + id,
+        on: () => p.on, setOn: v => { p.on = v; s(key, base, +v); },
+        knobs: [
+          control('sustain', 1, 'Sustain', v => '−' + Math.round(24 * v) + ' dB'),
+          { ...control('attack', 2, 'Attack', v => GLUE_ATTACKS[Math.round(v)]), max: 5, step: 1 },
+          control('release', 3, 'Release', v => Math.round(50 + 550 * v) + ' ms'),
+          control('mix', 4, 'Mix', pct),
+          control('level', 5, 'Level', v => (24 * v - 12).toFixed(1) + ' dB'),
+        ],
+      }));
+    });
+  }
+
   function render() {
-    host.innerHTML = `<div class="mixwrap"><div class="strips"></div><section class="masterstrip" aria-label="Master"><h3>MASTER</h3><div class="fadebay"></div>
+    host.innerHTML = `<div class="board inboard" hidden></div><div class="mixwrap"><div class="strips"></div><section class="masterstrip" aria-label="Master"><h3>MASTER</h3><div class="fadebay"></div>
       <div class="loud" title="Loudness of the master after Wall (BS.1770 / EBU R128), measured since Start">
         <div class="lbar" aria-hidden="true"><i></i><b></b></div>
         <dl><dt>M</dt><dd data-l="m">—</dd><dt>S</dt><dd data-l="s">—</dd><dt>I</dt><dd data-l="i">—</dd><dt>TP</dt><dd data-l="tp">—</dd><dt>LRA</dt><dd data-l="lra">—</dd></dl>
@@ -150,6 +238,7 @@ export function createMixer(engine, units, master, save) {
       <div class="pgroup"><p class="lab">Master pedals · on the whole mix, in this order</p><div class="pedals" data-r="master"></div></div></div>`;
     const strips = host.querySelector('.strips');
     units.forEach((u) => strips.appendChild(strip(u)));
+    showBoard(selected);
     const mb = host.querySelector('.masterstrip .fadebay');
     master.updFader = fader(mb, 'Master', master.get, (v) => { master.set(v); }, pct, save);
     mb.appendChild(meterEl('master'));
@@ -220,7 +309,11 @@ export function createMixer(engine, units, master, save) {
   }
   engine.onMeters = (all) => {
     const m = all.slice(0, all.length - LOUD);
-    byKey.mod?.monitor(m, units.length * 2 + 4);
+    const offset = units.length * 2 + 4;
+    byKey.mod?.monitor(m, offset + units.length * 4);
+    if (selected) st.strips[selected].slots.forEach((p, id) => {
+      if (p.present) meters['slot' + id].style.width = clamp(m[offset + UNIT[selected] * 4 + id] / 12, 0, 1) * 100 + '%';
+    });
     if (host.hidden) return;
     showLoudness(all.slice(all.length - LOUD));
     const set = (id, l, r) => {
@@ -243,8 +336,23 @@ export function createMixer(engine, units, master, save) {
     render, push,
     state: () => st,
     restore: (o) => {
+      const fresh = defaults();
+      for (const [k, x] of Object.entries(fresh.strips)) {
+        const src = o?.strips?.[k];
+        merge(x, src);
+        x.eq = x.eq.map((d, i) => num(src?.eq?.[i], d, 0, 1));
+        x.drive = clamp(x.drive, 0, 1);
+        if (!KEYS.some(([id]) => id === x.key)) x.key = 0;
+        const order = src?.order;
+        if (Array.isArray(order) && order.length === 4 && x.order.every(id => order.includes(id))) x.order = order.slice();
+        x.slots.forEach((p, id) => {
+          merge(p, src?.slots?.[id]);
+          for (const field of ['sustain', 'release', 'mix', 'level']) p[field] = clamp(p[field], 0, 1);
+          p.attack = clamp(Math.round(p.attack), 0, 5);
+        });
+        st.strips[k] = x;
+      }
       if (!o) return;
-      for (const k of Object.keys(st.strips)) if (o.strips && o.strips[k]) merge(st.strips[k], o.strips[k]);
       for (const k of ['echo', 'hall', 'glue', 'wall']) merge(st[k], o[k]);
       // Stepped controls: whole positions only.
       st.glue.attack = clamp(Math.round(st.glue.attack), 0, GLUE_ATTACKS.length - 1);

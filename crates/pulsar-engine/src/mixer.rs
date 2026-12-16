@@ -10,8 +10,8 @@ use core::f32::consts::{FRAC_1_SQRT_2, SQRT_2};
 
 pub const STRIPS: usize = 7;
 /// Meter slots: L/R per strip, then master L/R, compressor and limiter
-/// gain reduction (dB).
-pub const AUDIO_METERS: usize = STRIPS * 2 + 4;
+/// gain reduction (dB), then four insert reductions per strip.
+pub const AUDIO_METERS: usize = STRIPS * 2 + 4 + STRIPS * crate::inserts::SLOTS;
 /// Loudness of the master, after Wall: momentary, short-term and integrated
 /// LUFS, true peak dBTP and loudness range LU. Last in the report.
 pub const LOUDNESS: usize = 5;
@@ -35,6 +35,9 @@ pub struct Strip {
     pub pan: f32,
     pub send_a: f32,
     pub send_b: f32,
+    pub(crate) board: crate::inserts::Board,
+    key: usize,
+    high: bool,
     eq: Eq3,
     gain: Smoothed,
     pan_l: Smoothed,
@@ -60,6 +63,9 @@ impl Strip {
             pan: 0.5,
             send_a: 0.0,
             send_b: 0.0,
+            board: crate::inserts::Board::new(),
+            key: 0,
+            high: false,
             eq: Eq3::new(),
             gain: Smoothed::new(1.0),
             pan_l: Smoothed::new(FRAC_1_SQRT_2),
@@ -81,6 +87,7 @@ impl Strip {
         self.set_duck_time(self.duck_time);
         self.duck_env = 0.0;
         self.duck_rise = 0;
+        self.board.prepare(sr);
         self.eq.prepare(sr);
         self.gain.prepare(sr, 0.01);
         self.pan_l.prepare(sr, 0.01);
@@ -103,6 +110,14 @@ impl Strip {
         let (pl, pr) = Self::pan_gains(self.pan);
         self.pan_l.set(pl);
         self.pan_r.set(pr);
+    }
+
+    pub(crate) fn set_key(&mut self, v: f32) {
+        let key = clamp(v, 0., crate::modular::OUTS as f32) as usize;
+        if key != self.key {
+            self.key = key;
+            self.high = false;
+        }
     }
 
     /// Duck depth, 0..1 = 0..24 dB (0 = off).
@@ -144,6 +159,7 @@ impl Strip {
     #[inline]
     fn tick(&mut self, l: f32, r: f32, audible: bool) -> (f32, f32, f32, f32) {
         self.gain.set(if audible { fader_gain(self.level) } else { 0.0 });
+        let (l, r) = self.board.tick(l, r);
         let (l, r) = self.eq.tick(l, r);
         let g = self.gain.tick() * self.duck_gain();
         // Equal-power pan is 1/√2 at centre, so rescale to unity there.
@@ -156,7 +172,14 @@ impl Strip {
     }
 }
 
+#[derive(Clone, Copy)]
+pub struct Stem {
+    pub strip: usize,
+    pub dry: bool,
+}
+
 pub struct Mixer {
+    pub stem: Option<Stem>,
     pub strips: [Strip; STRIPS],
     pub echo: TapeEcho,
     pub echo_on: bool,
@@ -189,6 +212,7 @@ pub struct Mixer {
 impl Mixer {
     pub const fn new() -> Self {
         Self {
+            stem: None,
             strips: [Strip::new(0.8), Strip::new(0.8), Strip::new(0.7), Strip::new(0.6), Strip::new(0.6), Strip::new(0.6), Strip::new(0.6)],
             echo: TapeEcho::new(),
             echo_on: true,
@@ -223,6 +247,7 @@ impl Mixer {
     /// `p` must be valid for writes and properly aligned.
     pub unsafe fn init_at(p: *mut Self) {
         use core::ptr::addr_of_mut;
+        addr_of_mut!((*p).stem).write(None);
         TapeEcho::init_at(addr_of_mut!((*p).echo));
         Hall::init_at(addr_of_mut!((*p).hall));
         addr_of_mut!((*p).strips).write([Strip::new(0.8), Strip::new(0.8), Strip::new(0.7), Strip::new(0.6), Strip::new(0.6), Strip::new(0.6), Strip::new(0.6)]);
@@ -284,8 +309,20 @@ impl Mixer {
             return;
         }
         for (i, s) in self.strips.iter_mut().enumerate() {
-            if i != from {
+            if i != from && s.key == 0 {
                 s.duck();
+            }
+        }
+    }
+
+    pub(crate) fn case_keys(&mut self, case: Option<&crate::modular::Case>) {
+        for s in &mut self.strips {
+            if s.key != 0 {
+                let high = case.is_some_and(|c| c.gate(s.key));
+                if high && !s.high {
+                    s.duck();
+                }
+                s.high = high;
             }
         }
     }
@@ -305,8 +342,15 @@ impl Mixer {
     pub fn tick(&mut self, inputs: [(f32, f32); STRIPS]) -> (f32, f32) {
         let any_solo = self.strips.iter().any(|s| s.solo);
         let (mut l, mut r, mut a, mut b) = (0.0, 0.0, 0.0, 0.0);
-        for (s, (il, ir)) in self.strips.iter_mut().zip(inputs) {
+        for (i, (s, (il, ir))) in self.strips.iter_mut().zip(inputs).enumerate() {
+            // Isolate here, after all voices and trigger sources have run.
+            if self.stem.is_some_and(|route| route.strip != i) {
+                continue;
+            }
             let audible = !s.muted && !s.section_muted && (!any_solo || s.solo);
+            if self.stem.is_some_and(|route| route.dry) {
+                return if audible { (il, ir) } else { (0., 0.) };
+            }
             let (ol, or, sa, sb) = s.tick(il, ir, audible);
             l += ol;
             r += or;
@@ -341,6 +385,8 @@ impl Mixer {
     /// Peaks since the last call, then reset: see `METERS` for the layout.
     pub fn take_meters(&mut self) -> &mut [f32; METERS] {
         for (i, s) in self.strips.iter_mut().enumerate() {
+            let start = STRIPS * 2 + 4 + i * crate::inserts::SLOTS;
+            self.meter_out[start..start + crate::inserts::SLOTS].copy_from_slice(&s.board.reductions());
             self.meter_out[i * 2] = s.meter[0].take();
             self.meter_out[i * 2 + 1] = s.meter[1].take();
         }

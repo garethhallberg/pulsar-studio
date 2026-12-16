@@ -22,6 +22,10 @@ use std::path::Path;
 use crate::{new_engine, Call};
 use pulsar_dsp::loudness::{LoudnessMeter, SILENT_LUFS};
 use pulsar_engine::{param, unit};
+pub use pulsar_engine::mixer::Stem;
+pub const STEM_NAMES: [&str; pulsar_engine::mixer::STRIPS] = [
+    "01 Pulsar-16", "02 Vector-9", "03 Squelch-03", "04 Nova-6", "05 Orbit-1", "06 Modular 1", "07 Modular 2",
+];
 
 #[derive(Clone, Copy, Debug)]
 pub struct Spec {
@@ -38,6 +42,7 @@ pub struct Spec {
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Summary {
+    pub truncated: bool,
     pub frames: usize,
     pub seconds: f64,
     /// Seconds after the last bar that were kept as tail.
@@ -81,7 +86,7 @@ const TAKE_AHEAD: f64 = 32.0;
 /// steps since start), in any order. `progress` gets 0..1 now and then.
 pub fn render(calls: &[Call], take: &[(f64, Call)], spec: Spec, mut progress: impl FnMut(f32)) -> (Vec<f32>, Summary) {
     let Some(target) = spec.target_lufs else {
-        return render_pass(calls, take, spec, None, &mut progress);
+        return render_pass(calls, take, spec, None, None, &mut progress);
     };
     let mut push = 0.0f32;
     let mut best: Option<(Vec<f32>, Summary)> = None;
@@ -89,13 +94,13 @@ pub fn render(calls: &[Call], take: &[(f64, Call)], spec: Spec, mut progress: im
     let mut last: Option<(f32, f32)> = None; // (push, loudness) of the pass before
     while passes < PASSES {
         let base = passes as f32;
-        let (out, s) = render_pass(calls, take, spec, Some(push), &mut |p| progress(((base + p) / PASSES as f32).min(0.99)));
+        let (out, s) = render_pass(calls, take, spec, None, Some(push), &mut |p| progress(((base + p) / PASSES as f32).min(0.99)));
         passes += 1;
         let miss = target - s.lufs;
         if best.as_ref().is_none_or(|(_, b)| (target - b.lufs).abs() > miss.abs()) {
             best = Some((out, s));
         }
-        if s.lufs <= SILENT_LUFS + 1.0 || miss.abs() <= CLOSE_LU {
+        if s.truncated || s.lufs <= SILENT_LUFS + 1.0 || miss.abs() <= CLOSE_LU {
             break;
         }
         // Limiting makes each dB of push worth less than a dB of loudness.
@@ -122,14 +127,20 @@ pub fn render(calls: &[Call], take: &[(f64, Call)], spec: Spec, mut progress: im
     (out, Summary { passes, ..s })
 }
 
+/// Stems share a fixed tail and never chase a loudness target separately.
+pub fn render_stem(calls: &[Call], take: &[(f64, Call)], spec: Spec, stem: Stem, mut progress: impl FnMut(f32)) -> (Vec<f32>, Summary) {
+    render_pass(calls, take, spec, Some(stem), None, &mut progress)
+}
+
 /// One render. `push_db`: force Wall on at -1 dBTP with this gain into it.
-fn render_pass(calls: &[Call], take: &[(f64, Call)], spec: Spec, push_db: Option<f32>, progress: &mut dyn FnMut(f32)) -> (Vec<f32>, Summary) {
+fn render_pass(calls: &[Call], take: &[(f64, Call)], spec: Spec, stem: Option<Stem>, push_db: Option<f32>, progress: &mut dyn FnMut(f32)) -> (Vec<f32>, Summary) {
     let mut take: Vec<(f64, Call)> = take.iter().copied().filter(|(at, c)| at.is_finite() && *at >= 0.0 && !matches!(c, Call::Start | Call::Stop)).collect();
     take.sort_by(|a, b| a.0.total_cmp(&b.0));
     let mut next = 0;
     let sr = spec.sample_rate as f32;
     let mut e = new_engine();
     e.prepare(sr);
+    e.mix.stem = stem;
     for c in calls {
         // The calls set the studio up; transport calls in them are ignored.
         if !matches!(c, Call::Start | Call::Stop) {
@@ -179,21 +190,22 @@ fn render_pass(calls: &[Call], take: &[(f64, Call)], spec: Spec, push_db: Option
     // The frame where the engine stopped is the first of the tail; Wall's
     // look-ahead delays the audio by `latency` frames, so the bars end that
     // much later in `out`. They're trimmed off the start below.
-    let latency = e.mix.wall.latency();
+    let truncated = e.is_playing();
+    let latency = if stem.is_some_and(|s| s.dry) { 0 } else { e.mix.wall.latency() };
     let body = (out.len() / 2).saturating_sub(1) + latency;
 
     // The tail: render until it has been quiet for a while, or the limit.
     let max_tail = (spec.max_tail.max(0.0) * sr) as usize;
     let quiet_needed = (QUIET_SECS * sr) as usize;
     let (mut tail, mut quiet) = (0usize, 0usize);
-    while tail < max_tail {
+    while !truncated && tail < max_tail + latency {
         e.process(&mut l, &mut r);
         max_reduction = max_reduction.max(e.mix.wall.take_max_reduction());
         let loud = l.iter().chain(r.iter()).any(|x| x.abs() > SILENCE);
         quiet = if loud { 0 } else { quiet + BLOCK };
         push(&mut out, &l, &r, BLOCK);
         tail += BLOCK;
-        if quiet >= quiet_needed {
+        if stem.is_none() && quiet >= quiet_needed {
             break;
         }
     }
@@ -205,7 +217,7 @@ fn render_pass(calls: &[Call], take: &[(f64, Call)], spec: Spec, push_db: Option
     // Trim trailing silence back to the last sound plus a little air.
     let air = (0.05 * sr) as usize;
     let last_loud = out.chunks(2).rposition(|f| f[0].abs() > SILENCE || f[1].abs() > SILENCE).map_or(body, |i| i + 1);
-    let frames = (last_loud + air).max(body).min(out.len() / 2);
+    let frames = if stem.is_some() { body + max_tail } else { (last_loud + air).max(body) }.min(out.len() / 2);
     out.truncate(frames * 2);
     progress(1.0);
 
@@ -216,6 +228,7 @@ fn render_pass(calls: &[Call], take: &[(f64, Call)], spec: Spec, push_db: Option
         meter.feed(f[0], f[1]);
     }
     let summary = Summary {
+        truncated,
         frames,
         seconds: frames as f64 / sr as f64,
         tail: (frames - body) as f64 / sr as f64,
@@ -298,6 +311,22 @@ mod tests {
         }
         c.push(p("start", &[]));
         c
+    }
+
+    #[test]
+    fn stems_isolate_and_align_without_shifting_the_downbeat() {
+        let spec = Spec { sample_rate: 44100, bars: 1, bits: 24, max_tail: 0.05, target_lufs: None };
+        let mut calls = groove();
+        let stem = |calls: &[Call], strip, dry| render_stem(calls, &[], spec, Stem { strip, dry }, |_| {}).0;
+        let dry = stem(&calls, 1, true);
+        let wet = stem(&calls, 1, false);
+        assert_eq!(wet.len(), dry.len());
+        assert!(dry[..400].iter().any(|x| x.abs() > 0.01));
+        assert_eq!(&wet[..10000], &render(&calls, &[], spec, |_| {}).0[..10000]);
+        assert!(stem(&calls, 0, false).iter().all(|x| *x == 0.));
+        calls.push(Call::SetParam { unit: 1, id: param::DRIVE, value: 1. });
+        assert_eq!(dry, stem(&calls, 1, true));
+        assert_ne!(wet[..1000], stem(&calls, 1, false)[..1000]);
     }
 
     #[test]

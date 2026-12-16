@@ -339,6 +339,10 @@ impl Case {
         }
     }
 
+    pub(crate) fn gate(&self, jack: usize) -> bool {
+        self.bank.is_some() && self.volts[jack] >= 1.
+    }
+
     /// One sample: the two case outputs, left at 0 when unpatched.
     pub fn tick(&mut self, orbit: &Orbit, studio: &Studio, beat: f64, pulse: Option<u64>, samples: f64) -> (f32, f32) {
         let Some(bank) = self.bank else {
@@ -423,12 +427,12 @@ impl Case {
         v[47] = quantise(x[21], self.root, self.scale);
         self.glide[0] = slew(self.glide[0], x[22], generation[1].tick(), generation[2].tick(), self.sr);
         v[48] = self.glide[0] as f32;
+        v[4] = (orbit.pitch() - 48.) / 12.;
+        v[5] = if orbit.is_gated() { 5. } else { 0. };
         if self.inputs == [0; INS] {
             return (0., 0.);
         }
 
-        v[4] = (orbit.pitch() - 48.) / 12.;
-        v[5] = if orbit.is_gated() { 5. } else { 0. };
         let count = if self.expanded { 2 } else { 0 };
         // Share the processors while preserving the original socket and knob ids.
         let mut k = [0.; KNOBS];

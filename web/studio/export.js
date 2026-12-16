@@ -56,6 +56,7 @@ export function createExport(studio) {
           <input type="number" name="bars" min="1" max="512" value="${prefs.bars}" aria-label="Bars"> bars of ${esc(modeText)} <small data-r="barsecs"></small></label>
       </fieldset>
       <fieldset class="row"><legend>Format</legend>
+        <label><select name="mode" aria-label="Output"><option value="mix">Stereo mix</option><option value="mastered">Stems · mastered</option><option value="dry">Stems · dry</option></select></label>
         <label>WAV <select name="bits"><option value="24" ${prefs.bits == 24 ? 'selected' : ''}>24-bit</option><option value="16" ${prefs.bits == 16 ? 'selected' : ''}>16-bit (dithered)</option></select></label>
         <label><select name="rate"><option value="48000" ${prefs.rate == 48000 ? 'selected' : ''}>48 kHz</option><option value="44100" ${prefs.rate == 44100 ? 'selected' : ''}>44.1 kHz</option></select></label>
       </fieldset>
@@ -66,21 +67,38 @@ export function createExport(studio) {
       </fieldset>
       ${studio.take().length ? `<p class="takenote">Includes your take (${studio.take().length} moves), so knob rides and live notes are in the file. Turn Play take off to leave it out.</p>` : ''}
       <label class="check"><input type="checkbox" name="tail" ${prefs.tail ? 'checked' : ''}> Let echo and reverb ring out at the end (up to 10 s)</label>
+      <label class="check" hidden data-r="long"><input type="checkbox" name="allowLong"> At the slowest tempo this could exceed one hour. Continue knowing that an overlong render will stop without saving.</label>
       <div class="prog" hidden><i></i><span>Rendering…</span></div>
       <p class="done" hidden></p>
       <menu><button value="cancel" class="sm" data-a="cancel">Cancel</button><button class="sm go" data-a="go">Export…</button></menu>
     </form>`;
     const f = dlg.querySelector('form');
+    f.addEventListener('input', e => {
+      if (e.target !== f.allowLong) {
+        f.allowLong.checked = false;
+        f.querySelector('[data-r=long]').hidden = true;
+      }
+    });
     const barsecs = () => { dlg.querySelector('[data-r=barsecs]').textContent = `about ${mmss(secs(+f.bars.value || 1))}`; };
     f.bars.addEventListener('input', () => { barsecs(); f.querySelector('input[value=bars]').checked = true; });
     barsecs();
     const loudhint = () => {
-      const custom = f.loud.value === 'custom';
+      const stems = f.mode.value !== 'mix';
+      f.loud.disabled = stems;
+      f.lufs.disabled = stems || f.loud.value !== 'custom';
+      const custom = !stems && f.loud.value === 'custom';
       dlg.querySelector('.own').hidden = !custom;
+      if (stems) {
+        dlg.querySelector('[data-r=loudhint]').textContent = 'Seven aligned WAVs in a new folder. ' + (f.mode.value === 'dry'
+          ? 'Instrument outputs before effects, pan and faders. Mutes and solos still apply.'
+          : 'Each strip through its sends and the master separately. Compression can make their sum differ from the mix.');
+        return;
+      }
       dlg.querySelector('[data-r=loudhint]').textContent = f.loud.value === 'mixed'
         ? 'Exactly as you hear it, through Glue and Wall as set.'
         : 'Turned up or down to this loudness, with Wall holding true peaks under −1 dBTP. It renders two to four times to land on it.';
     };
+    f.mode.addEventListener('change', loudhint);
     f.loud.addEventListener('change', loudhint);
     loudhint();
     f.addEventListener('submit', (e) => {
@@ -96,9 +114,25 @@ export function createExport(studio) {
     const what = f.what.value === 'song' ? 'song' : 'bars';
     const lufs = Math.max(-30, Math.min(-5, Number.isFinite(+f.lufs.value) ? +f.lufs.value : -12));
     prefs = { what, bars: Math.max(1, Math.min(512, Math.round(+f.bars.value || 8))), bits: +f.bits.value, rate: +f.rate.value, tail: f.tail.checked, loud: f.loud.value, lufs };
-    const targetLufs = prefs.loud === 'mixed' ? null : prefs.loud === 'custom' ? lufs : +prefs.loud;
+    const mode = f.mode.value;
+    const targetLufs = mode !== 'mix' || prefs.loud === 'mixed' ? null : prefs.loud === 'custom' ? lufs : +prefs.loud;
     try { localStorage.setItem('pulsarExport', JSON.stringify(prefs)); } catch (e) { /* fine */ }
     const bars = what === 'song' ? info.bars : prefs.bars;
+    const calls = studio.calls(), take = studio.take();
+    // A section or take can change tempo. Warn on the longest possible run.
+    let slowest = info.tempo;
+    const consider = (name, a) => {
+      if ((name === 'set_section' || (name === 'set_param' && a[0] === 255 && a[1] === 0)) && a[2] > 0)
+        slowest = Math.min(slowest, a[2]);
+    };
+    calls.forEach(([name, a]) => consider(name, a));
+    take.forEach(([, name, a]) => consider(name, a));
+    const long = bars * 240 > 3600 * slowest;
+    f.querySelector('[data-r=long]').hidden = !long;
+    if (long && !f.allowLong.checked) {
+      f.allowLong.focus();
+      return;
+    }
     const prog = dlg.querySelector('.prog'), bar = prog.querySelector('i'), done = dlg.querySelector('.done');
     const buttons = dlg.querySelectorAll('menu button');
     busy = true;
@@ -110,12 +144,12 @@ export function createExport(studio) {
     });
     try {
       const r = await TAURI.core.invoke('export_audio', {
-        req: { name: studio.docName(), calls: studio.calls(), take: studio.take(), bars, sampleRate: prefs.rate, bits: prefs.bits, maxTail: prefs.tail ? 10 : 0.05, targetLufs },
+        req: { mode, name: studio.docName(), calls, take, bars, sampleRate: prefs.rate, bits: prefs.bits, maxTail: prefs.tail ? 10 : 0.05, targetLufs },
       });
       if (r) {
         dlg.dataset.path = r.path;
         const file = r.path.split('/').pop();
-        done.innerHTML = `Saved <b>${esc(file)}</b> · ${mmss(r.seconds)}${r.tail > 0.2 ? ` (with ${r.tail.toFixed(1)} s of tail)` : ''}`
+        done.innerHTML = mode !== 'mix' ? `Saved seven ${mode} stems in <b>${esc(file)}</b> · ${mmss(r.seconds)} each` : `Saved <b>${esc(file)}</b> · ${mmss(r.seconds)}${r.tail > 0.2 ? ` (with ${r.tail.toFixed(1)} s of tail)` : ''}`
           + `<br><b>${lv(r.lufs)} LUFS</b> integrated · true peak ${lv(r.truePeakDb)} dBTP · range ${r.rangeLu.toFixed(1)} LU · loudest 3 s ${lv(r.maxShortLufs)} LUFS`
           + summaryNote(r);
         done.hidden = false;

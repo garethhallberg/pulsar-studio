@@ -495,6 +495,14 @@ h2,h3,tr{break-inside:avoid}
 <li>Each pedal's <strong>Level</strong> sets how loud its effect comes back.</li>
 <li>Press a pedal's <strong>footswitch</strong> to bypass it, and again to bring it back. Its LED shows when it's on.</li>
 </ol>
+<h3>Put Squeeze on the acid line</h3>
+<ol>
+<li>Loop a Squelch-03 pattern with a few accents. Open <strong>Mixer</strong> and press <strong>Inserts</strong> on Squelch-03. The board opens above the strips. Start with <strong>Drive</strong> at zero.</li>
+<li>Press <strong>+ Squeeze</strong> in slot 1. Set <strong>Attack</strong> to <strong>10 ms</strong>, <strong>Release</strong> to about <strong>150 ms</strong> and <strong>Mix</strong> to <strong>100%</strong>. Turn <strong>Sustain</strong> towards <strong>−16 dB</strong> until the reduction bar moves on the accents.</li>
+<li>Listen for the first click of each note. Try <strong>0.3 ms</strong> to soften it, then <strong>10 ms</strong> to bring it back. Shorten <strong>Release</strong> if the next note still sounds tucked away.</li>
+<li>Back <strong>Mix</strong> down to about <strong>60%</strong> to let the original accents through. Use <strong>Level</strong> to match the loudness when you stomp the footswitch off and on. Listen for more body between the accents.</li>
+<li>Try a little <strong>Drive</strong> to roughen the sound going into the pedal. Each strip has four slots before EQ. The arrows move a pedal with its settings. <strong>Remove</strong> clears it. Press <strong>Inserts</strong> again to fold the board away.</li>
+</ol>
 <h3>Glue and limit the master</h3>
 <ol>
 <li>The <strong>Glue</strong> pedal is a bus compressor that pulls the boxes together. Turn <strong>Squash</strong> up until its meter shows 2 to 4 dB of gain reduction on the loudest hits.
@@ -513,6 +521,8 @@ h2,h3,tr{break-inside:avoid}
 <li>Try it on Nova-6's pads too, with a longer <strong>Time</strong> (300–400 ms), so the chords swell back between beats.</li>
 <li>Leave Duck off on the drum strips themselves. A muted kick doesn't duck anything, so muting the drums in a breakdown stops the pumping too.</li>
 </ol>
+<h3>Change what triggers Duck</h3>
+<p>Under <strong>Duck</strong> and <strong>Time</strong>, change <strong>Kicks</strong> to <strong>P16 SD</strong>. Put a snare on beats 2 and 4 and listen for the bass dipping only there. Try <strong>Euclidean</strong> with three hits in eight steps for a moving pulse, or <strong>Conductor 1</strong> for a rhythm you have programmed in the case. A rising gate starts one dip even if the gate stays high. The case must be playing in that section. Studio In follows the triggers even if you mute the drum strip. Choose <strong>Kicks</strong> again for the usual behaviour.</p>
 <h3>Read the loudness meter</h3>
 <p>Under the master fader is a loudness meter, measured after Wall. The bar shows the last 3 seconds, and the white mark the last 0.4 seconds. The numbers:</p>
 <ul>
@@ -660,7 +670,7 @@ h2,h3,tr{break-inside:avoid}
 <li>Choose <strong>what to render</strong>:
    - <strong>The song, once through:</strong> available in Song mode with a song order. It shows the bars and roughly how long.
    - <strong>N bars:</strong> of whatever the current mode plays. Pattern mode loops the panel banks, Song mode plays from the top, and Live mode loops the cued section. Use this for a loop or a short preview.</li>
-<li>Choose the <strong>format</strong>: <strong>24-bit</strong> for keeping and mastering, or <strong>16-bit (dithered)</strong> for CDs and some players; <strong>48 kHz</strong> or <strong>44.1 kHz</strong>.</li>
+<li>Leave <strong>Stereo mix</strong> selected and choose <strong>24-bit</strong> for keeping and mastering, or <strong>16-bit (dithered)</strong> for CDs and some players; <strong>48 kHz</strong> or <strong>44.1 kHz</strong>.</li>
 <li>Choose the <strong>loudness</strong>:
    - <strong>As mixed</strong>: exactly as you hear it.
    - <strong>Streaming · −14 LUFS</strong>, <strong>Balanced · −11 LUFS</strong>, <strong>Club · −8 LUFS</strong>, or <strong>Your own</strong> number: Pulsar renders the song, measures it, turns it up or down and renders again (two to four times) until it lands on that loudness, with Wall holding true peaks under −1 dBTP.</li>
@@ -668,6 +678,12 @@ h2,h3,tr{break-inside:avoid}
 <li>Press <strong>Export…</strong>, choose a name and place (it starts in \~/Music/Pulsar/Exports), and watch the progress bar.</li>
 <li>When it's done, the window shows the length and the measurements: integrated loudness, true peak, loudness range and the loudest 3 seconds. A note follows if the target was out of reach or Wall had to work hard. Press <strong>Show in Finder</strong> to find the file.</li>
 </ol>
+<p>For separate tracks choose <strong>Stems · dry</strong> or <strong>Stems · mastered</strong> and give the new folder a name. Each of the seven stereo WAVs starts at the same downbeat and keeps the same tail length. Import them all at bar 1. Check mutes and solos first, as silent strips give you silent files.</p>
+<ul>
+<li><strong>Dry</strong> takes the instrument before Drive, inserts, EQ, Duck, pan and fader. Start here for a fresh mix.</li>
+<li><strong>Mastered</strong> keeps the strip, its sends and the master settings. Glue and Wall react to each strip separately, so adding the files together can sound different from the stereo mix. Loudness targets apply only to the stereo mix.</li>
+</ul>
+<p>There is a one-hour limit before the tail. If the slowest tempo could take you over, Pulsar warns you. Choose fewer bars to shorten the export.</p>
 <p>The export renders faster than real time in the background, so you can keep the track playing while it works. It always ends exactly at the end of the last bar, before the tail.</p>
 <p><strong>Tips:</strong></p>
 <ul>

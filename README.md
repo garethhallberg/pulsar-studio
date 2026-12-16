@@ -82,7 +82,9 @@ feedback; **Hall**, a Freeverb-style stereo reverb); and a master chain of
 a kick-safe detector high-pass and a parallel Mix) and **Wall** (look-ahead
 true-peak limiter, −1 dBTP by default). A BS.1770 / EBU R128 loudness meter
 reads the master after Wall, Export Audio can master to a loudness target,
-and every strip has kick-keyed **Duck**; see [docs/mastering.md](docs/mastering.md).
+and every strip has **Duck** keyed by kicks or case gates, **Drive** and
+four reorderable **Squeeze** inserts. Export a stereo mix or seven aligned
+dry or mastered stems. See [docs/mastering.md](docs/mastering.md).
 
 ### Banks, sections and songs
 

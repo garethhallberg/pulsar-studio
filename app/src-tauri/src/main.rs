@@ -65,6 +65,8 @@ fn in_recent(app: &AppHandle, path: &Path) -> bool {
 #[derive(Serialize, Clone)]
 #[serde(tag = "t")]
 enum StatusEvent {
+    #[serde(rename = "output")]
+    OutputChanged,
     #[serde(rename = "step")]
     Step { n: i64, pb: u32, sp: i32, q: i32, bpm: f32, at: f64, pos: f64 },
     #[serde(rename = "meters")]
@@ -75,6 +77,7 @@ impl From<Status> for StatusEvent {
     fn from(s: Status) -> Self {
         match s {
             Status::Step { n, pb, sp, q, bpm, at, pos } => StatusEvent::Step { n, pb, sp, q, bpm, at, pos },
+            Status::OutputChanged => StatusEvent::OutputChanged,
             Status::Meters(m) => StatusEvent::Meters { m: m.to_vec() },
         }
     }
@@ -111,11 +114,12 @@ struct SongDoc {
 #[tauri::command]
 fn engine_info(audio: State<Audio>) -> Result<EngineInfo, String> {
     let n = audio.0.as_ref().map_err(|e| e.clone())?;
+    let info = n.info();
     Ok(EngineInfo {
-        device: n.info.device.clone(),
-        sample_rate: n.info.sample_rate,
-        channels: n.info.channels,
-        buffer_frames: n.info.buffer_frames,
+        device: info.device,
+        sample_rate: info.sample_rate,
+        channels: info.channels,
+        buffer_frames: info.buffer_frames,
     })
 }
 
@@ -321,9 +325,20 @@ fn close_app(app: AppHandle) {
 
 // ---- mixdown ----
 
+#[derive(Clone, Copy, Default, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+enum ExportMode {
+    #[default]
+    Mix,
+    Dry,
+    Mastered,
+}
+
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct ExportRequest {
+    #[serde(default)]
+    mode: ExportMode,
     name: String,
     /// The studio as engine calls, as the UI sends them to the live engine.
     calls: Vec<(String, Vec<f64>)>,
@@ -362,15 +377,22 @@ async fn export_audio(app: AppHandle, req: ExportRequest) -> Result<Option<Expor
     let dir = songs_dir(&app).join("Exports");
     let _ = fs::create_dir_all(&dir);
     let a = app.clone();
+    let mode = req.mode;
     let file = format!("{}.wav", if req.name.trim().is_empty() { "Untitled" } else { req.name.trim() });
     let picked = tauri::async_runtime::spawn_blocking(move || {
+        if mode != ExportMode::Mix {
+            return a.dialog().file().set_title("Name a new folder for the seven stems").set_directory(dir)
+                .set_file_name(format!("{} Stems", file.trim_end_matches(".wav"))).blocking_save_file();
+        }
         a.dialog().file().set_title("Export Audio").set_directory(dir).set_file_name(file).add_filter("WAV audio", &["wav"]).blocking_save_file()
     })
     .await
     .map_err(|e| e.to_string())?;
     let Some(fp) = picked else { return Ok(None) };
     let mut path = fp.into_path().map_err(|e| e.to_string())?;
-    if path.extension().and_then(|x| x.to_str()).map(|x| x.to_ascii_lowercase()) != Some("wav".into()) {
+    if mode != ExportMode::Mix {
+        fs::create_dir(&path).map_err(|e| format!("Choose a new folder name. {e}"))?;
+    } else if path.extension().and_then(|x| x.to_str()).map(|x| x.to_ascii_lowercase()) != Some("wav".into()) {
         let name = path.file_name().and_then(|f| f.to_str()).unwrap_or("Untitled").to_string();
         path.set_file_name(format!("{name}.wav"));
     }
@@ -380,18 +402,34 @@ async fn export_audio(app: AppHandle, req: ExportRequest) -> Result<Option<Expor
     let take: Vec<(f64, Call)> = req.take.iter().filter_map(|(at, f, a)| Call::parse(f, a).map(|c| (*at, c))).collect();
     let spec = mixdown::Spec {
         sample_rate: req.sample_rate.clamp(22_050, 192_000),
-        bars: req.bars.clamp(1, 2048),
+        bars: req.bars.clamp(1, 4096),
         bits: if req.bits == 16 { 16 } else { 24 },
         max_tail: req.max_tail.clamp(0.0, 30.0),
-        target_lufs: req.target_lufs.filter(|t| t.is_finite()).map(|t| t.clamp(-30.0, -5.0)),
+        target_lufs: req.target_lufs.filter(|t| mode == ExportMode::Mix && t.is_finite()).map(|t| t.clamp(-30.0, -5.0)),
     };
     let h = app.clone();
     let out = path.clone();
     tauri::async_runtime::spawn_blocking(move || {
-        let (samples, s) = mixdown::render(&calls, &take, spec, |p| {
-            let _ = h.emit("pulsar://export", p);
-        });
-        mixdown::write_wav(&out, &samples, spec.sample_rate, spec.bits).map_err(|e| format!("Couldn't write {}: {e}", out.display()))?;
+        let count = if mode == ExportMode::Mix { 1 } else { mixdown::STEM_NAMES.len() };
+        let mut last = None;
+        for (strip, name) in mixdown::STEM_NAMES.iter().take(count).enumerate() {
+            let progress = |p| {
+                let _ = h.emit("pulsar://export", (strip as f32 + p) / count as f32);
+            };
+            let (samples, summary) = if mode == ExportMode::Mix {
+                mixdown::render(&calls, &take, spec, progress)
+            } else {
+                let stem = mixdown::Stem { strip, dry: mode == ExportMode::Dry };
+                mixdown::render_stem(&calls, &take, spec, stem, progress)
+            };
+            if summary.truncated {
+                return Err("The song exceeds one hour. Export fewer bars.".into());
+            }
+            let file = if mode == ExportMode::Mix { out.clone() } else { out.join(format!("{name}.wav")) };
+            mixdown::write_wav(&file, &samples, spec.sample_rate, spec.bits).map_err(|e| format!("Couldn't write {}: {e}", file.display()))?;
+            last = Some(summary);
+        }
+        let s = last.expect("at least one output");
         Ok::<_, String>(ExportDone {
             path: out.display().to_string(),
             seconds: s.seconds,

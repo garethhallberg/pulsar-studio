@@ -222,4 +222,50 @@ test('esc makes text safe for HTML', () => {
   assert.equal(esc(`<img src=x onerror="a('b')">&`), '&lt;img src=x onerror=&quot;a(&#39;b&#39;)&quot;&gt;&amp;');
 });
 
+import { createMixer } from '../web/studio/mixer.js';
+import { MIX } from '../web/studio/engine.js';
+
+test('insert order round trips, ignores hostile fields and resets for old songs', () => {
+  globalThis.document = { getElementById: () => null };
+  const calls = [];
+  const mixer = createMixer({ param: (...args) => calls.push(args) }, [{ key: 'sq' }]);
+  delete globalThis.document;
+  const sq = { order: [1, 0, 2, 3], drive: .2, key: 31, slots: [{ present: true, mix: .6, attack: 3 }] };
+  mixer.restore(fromFile(toFile('test', { ...state, mixer: { strips: { sq } } })).state.mixer);
+  mixer.push();
+  for (const [param, v] of [[MIX.order, 225], [MIX.key, 31], [MIX.insert, 1], [MIX.insert + 4, .6]])
+    assert.deepEqual(calls.find(c => c[1] === param), [2, param, v]);
+  mixer.restore({ strips: { sq: { key: 999, order: [0, 0, 2, 3], slots: [{ on: 'x', attack: -20, mix: Infinity }] } } });
+  const x = mixer.state().strips.sq;
+  assert.deepEqual(x.order, [0, 1, 2, 3]);
+  assert.deepEqual([x.key, x.slots[0].on, x.slots[0].attack, x.slots[0].mix], [0, true, 0, 1]);
+  mixer.restore(state.mixer);
+  assert.ok(mixer.state().strips.sq.slots.every(p => !p.present));
+});
+
+// Exercise the same close event that the Mac host emits on Dock Quit.
+{
+  let menu, recording = true, edited = false, closed = false, prompts = 0;
+  globalThis.document = { getElementById: () => null, body: { classList: { add() {} } } };
+  globalThis.window = { __TAURI__: {
+    event: { listen: (_, fn) => { menu = fn; } },
+    core: { invoke: async command => {
+      if (command === 'ask_unsaved') { prompts++; return 'cancel'; }
+      if (command === 'close_app') closed = true;
+    } },
+  } };
+  const { createDoc } = await import('../web/studio/doc.js');
+  createDoc({
+    snapshot: () => ({ edited }), recording: () => recording,
+    stop: () => { recording = false; edited = true; },
+  });
+  const close = () => menu({ payload: { id: 'close' } });
+  await Promise.all([close(), close()]);
+  test('close finalises the take, prompts once and respects Cancel', () => {
+    assert.deepEqual([recording, edited, prompts, closed], [false, true, 1, false]);
+  });
+  delete globalThis.window;
+  delete globalThis.document;
+}
+
 console.log(`${n} songfile tests passed`);

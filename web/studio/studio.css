@@ -422,3 +422,13 @@ dialog.export .takenote{margin:0;padding:8px 10px;border-radius:5px;background:#
 .case section.utility:has(.ports button:nth-child(5)){flex-basis:238px}
 .case section.utility:has(.ports button:nth-child(6)){flex-basis:282px}
 .utility .controls>output{min-width:10ch;white-space:nowrap}
+
+.duckk select{width:116px;font-size:12px}
+.inboard.board{margin:0 0 12px;gap:14px;align-items:flex-start}
+.inboard[hidden]{display:none}
+.inboard>.lab{text-align:center;display:grid;justify-items:center;gap:12px}
+.inboard>div:not(.lab){width:250px}
+.slotbar{display:flex;align-items:center;gap:6px;padding:6px 10px;background:#111a;border-radius:6px;margin-bottom:6px}
+.slotbar button:last-child{margin-left:auto}
+.inserts[aria-pressed=true]{background:var(--led);color:#171719}
+label.check[data-r=long][hidden]{display:none}

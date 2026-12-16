@@ -4,11 +4,10 @@ Planned 16 December 2026. The aim: recordings and exports from Pulsar that
 sound finished and sit at the right loudness for where they're going
 (streaming, Bandcamp, a club), measured rather than guessed.
 
-**Status:** steps 1 to 3 built 16 December 2026: the loudness meter (live on
-the Mixer's master strip and in every export's summary), Wall as a
+**Status:** steps 1 to 4 built 16 December 2026: the loudness meter (live on
+the Mixer's master strip and in the stereo export summary), Wall as a
 look-ahead true-peak limiter, the export's loudness target, and the new
-Glue. Of step 4, **Duck** is built; the Squeeze pedal is next and needs
-insert slots on the strips first. The routine for using them is
+Glue. Each strip now has Duck, Drive and four slots for Squeeze. The routine for using them is
 [Tutorial 32](tutorials.md#tutorial-32-finish-a-track-loud-enough-not-crushed).
 
 ## Where it starts
@@ -122,7 +121,7 @@ Kick-safe (default on), 36 Mix (default 100%), 37 Auto release (default
 off). Older songs open with those defaults, which differ from the old
 Glue only by the soft knee and Kick-safe.
 
-### 4. Squeeze, a compressor pedal per channel, with Duck (Duck built)
+### 4. Squeeze, a compressor pedal per channel, with Duck
 
 **Duck, as built (16 December 2026):** every strip has **Duck** (depth,
 0–24 dB, param 47) and **Time** (recovery 40–600 ms, param 48). Each kick on
@@ -130,22 +129,24 @@ Pulsar-16 or Vector-9 (voice 0, from the pattern or tapped live) calls
 `Mixer::kick(strip)`, and every *other* strip with Duck set dips over 3 ms
 (no click) and recovers with its Time. A muted or soloed-out drum box
 doesn't duck anything. It is keyed from triggers, not audio, so it is
-sample-exact and costs nothing when off. Not yet: keying from Studio In or a
-modular gate.
+sample-exact and costs nothing when off. Param 49 selects the key. Zero keeps this kick behaviour.
+Other choices use the rising edge at 1 V of a case jack, including Studio
+In, Euclidean and Conductor gates. These follow the patch independently
+of the drum fader and mute.
 
-**Squeeze, still to build:**
+**Squeeze** uses Glue at 4:1 with a full-range detector. Sustain sets the
+threshold from 0 to −24 dB. Attack has Glue's six positions and Release
+runs from 50 to 600 ms. Level trims the compressed signal by ±12 dB
+before the parallel Mix. The footswitch fades that blend to dry.
 
-A stompbox on each strip: Sustain (threshold), Attack, Release, Mix
-(parallel), level. A **Duck** switch keys it from the kick (Pulsar-16 or
-Vector-9 bass drum, or any Studio In trigger) so the bass or pads dip on
-every beat: the pumping sound of acid house and Hi-NRG. It belongs with the
-insert pedalboards in [future development](future-dev.md) and can be the
-first pedal on them.
+**Stems** render one channel at a time with the other voices and triggers
+running. The dry tap is before strip processing. The mastered tap includes
+the sends and the same master settings for each pass. Both honour mutes
+and solos, align the downbeat and keep a common tail.
 
 ### Later
 
-Stems per channel (each strip rendered through the same master chain
-settings, or dry), a mastering EQ, and a mid/side option on Glue.
+Consider a mastering EQ and a mid/side option on Glue.
 
 ## Rules
 

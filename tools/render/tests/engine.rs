@@ -1282,7 +1282,7 @@ fn glue_controls_reach_the_compressor() {
 /// drum strip muted, nothing dips.
 #[test]
 fn kicks_duck_other_strips() {
-    let dip = |depth: f32, mute_kick: bool| {
+    let dip = |depth: f32, mute_kick: bool, key: f32| {
         let mut e = engine();
         e.set_param(unit::GLOBAL, param::WALL_ON, 0.0);
         e.set_param(unit::GLOBAL, param::GLUE_ON, 0.0);
@@ -1293,6 +1293,7 @@ fn kicks_duck_other_strips() {
         // The kick is heard by nobody (fader at 0) but still ducks.
         e.set_param(unit::P16, param::LEVEL, 0.0);
         e.set_param(unit::P16, param::MUTE, if mute_kick { 1.0 } else { 0.0 });
+        e.set_param(unit::OB, param::DUCK_KEY, key);
         e.set_param(unit::OB, param::DUCK_DEPTH, depth);
         e.set_param(unit::OB, param::DUCK_TIME, 0.15);
         e.start();
@@ -1305,8 +1306,10 @@ fn kicks_duck_other_strips() {
         let before = rms(&l[kick + 4 * s - ms(25.0)..kick + 4 * s - ms(5.0)]);
         20.0 * (after / before).log10()
     };
-    let ducked = dip(0.5, false);
+    let ducked = dip(0.5, false, 0.);
+    assert!(dip(0.5, false, 31.) < -8., "Studio In BD");
+    assert!(dip(0.5, false, 32.).abs() < 0.5, "no SD, independent of kicks");
     assert!(ducked < -8.0 && ducked > -13.0, "12 dB duck: {ducked:.1} dB");
-    assert!(dip(0.0, false).abs() < 0.5, "no duck");
-    assert!(dip(0.5, true).abs() < 0.5, "muted kick doesn't duck");
+    assert!(dip(0.0, false, 0.).abs() < 0.5, "no duck");
+    assert!(dip(0.5, true, 0.).abs() < 0.5, "muted kick doesn't duck");
 }

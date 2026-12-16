@@ -10,6 +10,7 @@
 #![no_std]
 
 pub mod calls;
+mod inserts;
 pub mod mixer;
 pub mod modular;
 mod conductor;
@@ -57,6 +58,11 @@ pub mod param {
     pub const DUCK_DEPTH: u32 = 47;
     /// Duck: how long it takes to come back, 0..1 = 40..600 ms.
     pub const DUCK_TIME: u32 = 48;
+    pub const DUCK_KEY: u32 = 49;
+    pub const DRIVE: u32 = 400;
+    pub const ORDER: u32 = 401;
+    pub const INSERT: u32 = 402;
+    pub const INSERT_LAST: u32 = INSERT + crate::inserts::WIDTH * crate::inserts::SLOTS as u32 - 1;
     pub const MOD_KNOB: u32 = 50;
     pub const MOD_INPUT: u32 = 80;
     pub const MOD_STEP: u32 = 100;
@@ -307,7 +313,7 @@ impl Engine {
             return;
         }
         // Mixer strip ids
-        if (u as usize) < mixer::STRIPS && (id < 2 || (param::PAN..=param::DUCK_TIME).contains(&id)) {
+        if (u as usize) < mixer::STRIPS && (id < 2 || (param::PAN..=param::DUCK_KEY).contains(&id) || (param::DRIVE..=param::INSERT_LAST).contains(&id)) {
             let st = &mut self.mix.strips[u as usize];
             match id {
                 param::LEVEL => st.level = clamp(v, 0.0, 1.0),
@@ -321,6 +327,8 @@ impl Engine {
                 param::SOLO => st.solo = v >= 0.5,
                 param::DUCK_DEPTH => st.set_duck_depth(v),
                 param::DUCK_TIME => st.set_duck_time(v),
+                param::DUCK_KEY => st.set_key(v),
+                param::DRIVE..=param::INSERT_LAST => st.board.set(id, v),
                 _ => {}
             }
             return;
@@ -654,6 +662,7 @@ impl Engine {
     pub fn start(&mut self) {
         // A new play is a new loudness measurement.
         self.mix.loudness.reset();
+        self.mix.case_keys(None);
         self.timed.clear();
         self.clock.start();
         self.case.reset();
@@ -785,6 +794,7 @@ impl Engine {
             } else {
                 (0.0, 0.0)
             };
+            self.mix.case_keys(self.clock.is_playing().then_some(&self.case));
             (*l, *r) = self.mix.tick([(d1, d1), (d2, d2), (b, b), c, (o, o), (m1, m1), (m2, m2)]);
         }
     }

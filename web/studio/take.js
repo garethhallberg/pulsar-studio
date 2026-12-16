@@ -8,7 +8,7 @@
 // they land on the exact sample. Pattern edits are not part of a take: they
 // change the song itself.
 
-import { UNIT, MOD } from './engine.js';
+import { UNIT, MOD, CALL_NAMES } from './engine.js';
 
 const PERF = new Set(['set_param', 'select_bank', 'set_mode', 'trigger_section', 'chord_note_on', 'chord_note_off', 'drum_trigger', 'orbit_key_on', 'orbit_key_off']);
 // Modular sequencer cells share the parameter API with the patch controls.
@@ -18,11 +18,6 @@ const performanceCall = (f, a) => PERF.has(f) &&
 const NOTES = new Set(['chord_note_on', 'chord_note_off', 'drum_trigger', 'orbit_key_on', 'orbit_key_off']);
 /** Note-on calls and the call that lets go of each. */
 const OFF = { chord_note_on: 'chord_note_off', orbit_key_on: 'orbit_key_off' };
-/** How far ahead of the playhead to queue take events, in 16th steps. */
-const AHEAD = 8;
-/** At most this many events per send, so the engine's queue never overflows. */
-const BATCH = 256;
-
 const fmt = (steps, bpm) => {
   const s = Math.max(0, steps) * 15 / (bpm || 120);
   return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -37,7 +32,7 @@ export function createTake(studio) {
   const host = document.getElementById('take');
   // take: { initial: [[f, ...args]], events: [[pos, f, ...args]], end: pos } or null
   // (flat rows, so a song file shows one per line)
-  let take = null, on = true, armed = false, recording = false, playing = false, next = 0;
+  let take = null, on = true, armed = false, recording = false, playing = false;
   let rec = null;
 
   // ---- recording ----
@@ -64,7 +59,14 @@ export function createTake(studio) {
   /** Call right after the transport starts (after 'start' was sent). */
   function afterStart() {
     if (armed) { recording = true; armed = false; render(); return; }
-    if (take && on) { playing = true; next = 0; feed(0); render(); }
+    if (take && on) {
+      playing = true;
+      // One batch with Start. The native callback refills the timed queue
+      // even while the window has no animation frames.
+      const rows = take.events.flatMap(([at, f, ...a]) => [at, CALL_NAMES.indexOf(f), a.length, ...a]);
+      engine.queueTake(rows);
+      render();
+    }
   }
   /** Call after the transport stops. */
   function afterStop() {
@@ -91,19 +93,7 @@ export function createTake(studio) {
     render();
   }
 
-  /** Keep the engine's queue topped up while a take plays. */
-  function feed(pos) {
-    if (!playing || !take) return;
-    const ev = take.events;
-    let sent = 0;
-    while (next < ev.length && ev[next][0] < pos + AHEAD && sent < BATCH) {
-      const [at, f, ...a] = ev[next];
-      engine.schedule(at, f, a);
-      next++; sent++;
-    }
-  }
   function tick() {
-    if (playing) feed(Math.max(0, engine.position()));
     if (recording && host) {
       const t = host.querySelector('[data-r=time]');
       if (t) t.textContent = `● ${fmt(engine.position(), studio.tempo())} · ${rec.events.length} moves`;
