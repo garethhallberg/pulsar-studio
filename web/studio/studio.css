@@ -175,6 +175,8 @@ h1{margin:20px 0 4px;font:700 clamp(30px,5vw,46px)/1.05 "Archivo Narrow";text-wr
 .pedal .pk{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 4px;padding:6px 4px;background:#0003;border-radius:6px}
 .pedal .kn{width:48px;color:#fff}.pedal .knob{width:34px;height:34px;--k1:#e8e8e8;--k2:#777;--kp:#111}
 .pedal .kn output{color:#fff}
+.pedal .ptog{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
+.pedal .ptog .sm{min-height:30px;padding:2px 8px;font-size:13px}
 .plabel{text-align:center;line-height:1.05}.plabel b{display:block;font:700 22px/1 "Archivo Narrow";letter-spacing:.08em}.plabel span{font-size:12px;opacity:.85}
 .pled{display:flex;align-items:center;justify-content:center;gap:10px;min-height:14px}
 .pled i{width:10px;height:10px;border-radius:50%;background:#ff3a2a;box-shadow:0 0 10px #ff3a2a}

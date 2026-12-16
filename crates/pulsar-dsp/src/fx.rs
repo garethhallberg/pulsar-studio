@@ -2,9 +2,10 @@
 //! limiter and meters. All stereo-capable, allocation-free and sized for
 //! sample rates up to 96 kHz.
 
-use crate::math::{clamp, expf, one_pole_coef, powf, tanhf, PI};
+use crate::math::{clamp, expf, one_pole_coef, powf, tanf, tanhf, PI};
 use libm::{cosf, log10f, sinf, sqrtf};
 
+use crate::smooth::Smoothed;
 use crate::loudness::{os_coefficients, Oversample4, OS_DELAY, OS_TAPS};
 
 #[inline]
@@ -429,35 +430,156 @@ impl Default for Hall {
 // Bus compressor and limiter
 // ---------------------------------------------------------------------------
 
-/// Stereo-linked feed-forward compressor with auto make-up, for gluing the
-/// mix. `squash` sets the threshold (0 = off, 1 = -24 dB) at 4:1.
+/// Attack times Glue offers, in seconds (a stepped control, like a bus
+/// compressor's): 0.1, 0.3, 1, 3, 10 and 30 ms.
+pub const GLUE_ATTACKS: [f32; 6] = [0.0001, 0.0003, 0.001, 0.003, 0.01, 0.03];
+/// Ratios Glue offers.
+pub const GLUE_RATIOS: [f32; 3] = [2.0, 4.0, 10.0];
+/// Soft-knee width, dB.
+const GLUE_KNEE: f32 = 6.0;
+/// The detector's high-pass, Hz: below this the kick doesn't drive Glue.
+const GLUE_HPF_HZ: f32 = 100.0;
+
+/// High-pass biquad for Glue's detector (Butterworth, transposed form II).
+#[derive(Clone, Copy)]
+struct Hp2 {
+    b: [f32; 3],
+    a: [f32; 2],
+    z: [f32; 2],
+}
+
+impl Hp2 {
+    const fn new() -> Self {
+        Self { b: [1.0, 0.0, 0.0], a: [0.0, 0.0], z: [0.0; 2] }
+    }
+
+    fn set(&mut self, hz: f32, sr: f32) {
+        let k = tanf(PI * hz / sr);
+        let q = core::f32::consts::FRAC_1_SQRT_2;
+        let n = 1.0 / (1.0 + k / q + k * k);
+        self.b = [n, -2.0 * n, n];
+        self.a = [2.0 * (k * k - 1.0) * n, (1.0 - k / q + k * k) * n];
+    }
+
+    #[inline]
+    fn tick(&mut self, x: f32) -> f32 {
+        let y = self.b[0] * x + self.z[0];
+        self.z[0] = self.b[1] * x - self.a[0] * y + self.z[1];
+        self.z[1] = self.b[2] * x - self.a[1] * y;
+        y
+    }
+}
+
+/// Stereo-linked bus compressor for gluing the mix.
+///
+/// The gain is worked out from the level each sample (a soft knee 6 dB
+/// wide around the threshold, then the ratio), then smoothed: it rises with
+/// the attack time and falls with the release, so the attack really is the
+/// time it takes to clamp down. Optional parts:
+///
+/// - **Detector high-pass** (100 Hz, on by default): the kick and sub
+///   still pass through untouched, but can't pump the whole mix.
+/// - **Auto release**: a fast release (80 ms) for single hits and a slow
+///   one (1.2 s) that builds up under sustained loudness, so it recovers
+///   quickly from a snare but doesn't breathe on a held chord.
+/// - **Mix**: blend the compressed signal with the dry one (parallel
+///   compression: punch with the weight kept).
+///
+/// `squash` sets the threshold (0 = 0 dB, 1 = −24 dB); make-up gain is
+/// automatic (half the reduction a full-scale signal would get).
 pub struct Glue {
     sr: f32,
+    squash: f32,
+    release_knob: f32,
     threshold: f32,
     ratio: f32,
-    env_db: f32,
+    attack_i: usize,
     attack: f32,
     release: f32,
-    makeup: f32,
+    auto: bool,
+    fast_release: f32,
+    slow_attack: f32,
+    slow_release: f32,
+    hpf_on: bool,
+    hp: [Hp2; 2],
+    gr_fast: f32,
+    gr_slow: f32,
     gr_db: f32,
+    makeup: f32,
+    mix: Smoothed,
 }
 
 impl Glue {
     pub const fn new() -> Self {
-        Self { sr: 48_000.0, threshold: -12.0, ratio: 4.0, env_db: -120.0, attack: 0.0, release: 0.0, makeup: 1.0, gr_db: 0.0 }
+        Self {
+            sr: 48_000.0,
+            squash: 0.4,
+            release_knob: 0.4,
+            threshold: -9.6,
+            ratio: 4.0,
+            attack_i: 4,
+            attack: 0.0,
+            release: 0.0,
+            auto: false,
+            fast_release: 0.0,
+            slow_attack: 0.0,
+            slow_release: 0.0,
+            hpf_on: true,
+            hp: [Hp2::new(); 2],
+            gr_fast: 0.0,
+            gr_slow: 0.0,
+            gr_db: 0.0,
+            makeup: 1.0,
+            mix: Smoothed::new(1.0),
+        }
     }
 
     pub fn prepare(&mut self, sr: f32) {
         self.sr = sr;
-        self.attack = one_pole_coef(0.01, sr);
-        self.set(0.4, 0.4);
+        self.attack = one_pole_coef(GLUE_ATTACKS[self.attack_i], sr);
+        self.fast_release = one_pole_coef(0.08, sr);
+        self.slow_attack = one_pole_coef(0.3, sr);
+        self.slow_release = one_pole_coef(1.2, sr);
+        for h in self.hp.iter_mut() {
+            h.set(GLUE_HPF_HZ, sr);
+        }
+        self.mix.prepare(sr, 0.02);
+        self.set(self.squash, self.release_knob);
     }
 
-    /// `squash` 0..1, `release` 0..1 (50 ms .. 600 ms).
+    /// `squash` 0..1 (threshold 0 .. −24 dB), `release` 0..1 (50 ms .. 600 ms).
     pub fn set(&mut self, squash: f32, release: f32) {
-        self.threshold = -24.0 * clamp(squash, 0.0, 1.0);
-        self.release = one_pole_coef(0.05 + clamp(release, 0.0, 1.0) * 0.55, self.sr);
+        self.squash = clamp(squash, 0.0, 1.0);
+        self.release_knob = clamp(release, 0.0, 1.0);
+        self.threshold = -24.0 * self.squash;
+        self.release = one_pole_coef(0.05 + self.release_knob * 0.55, self.sr);
         self.makeup = db_to_gain(-self.threshold * (1.0 - 1.0 / self.ratio) * 0.5);
+    }
+
+    /// Attack, as an index into `GLUE_ATTACKS`.
+    pub fn set_attack(&mut self, i: f32) {
+        self.attack_i = (clamp(i, 0.0, (GLUE_ATTACKS.len() - 1) as f32) + 0.5) as usize;
+        self.attack = one_pole_coef(GLUE_ATTACKS[self.attack_i], self.sr);
+    }
+
+    /// Ratio, as an index into `GLUE_RATIOS`.
+    pub fn set_ratio(&mut self, i: f32) {
+        let i = (clamp(i, 0.0, (GLUE_RATIOS.len() - 1) as f32) + 0.5) as usize;
+        self.ratio = GLUE_RATIOS[i];
+        self.set(self.squash, self.release_knob);
+    }
+
+    pub fn set_hpf(&mut self, on: bool) {
+        self.hpf_on = on;
+    }
+
+    pub fn set_auto(&mut self, on: bool) {
+        self.auto = on;
+    }
+
+    /// Wet/dry, 0..1 (1 = fully compressed).
+    pub fn set_mix(&mut self, v: f32) {
+        self.mix.set(clamp(v, 0.0, 1.0));
     }
 
     /// Gain reduction in dB (positive), for the meter.
@@ -465,15 +587,42 @@ impl Glue {
         self.gr_db
     }
 
+    /// Static curve: reduction in dB for a level `over` dB above threshold.
+    #[inline]
+    fn curve(&self, over: f32) -> f32 {
+        let slope = 1.0 - 1.0 / self.ratio;
+        let w = GLUE_KNEE;
+        if over <= -w / 2.0 {
+            0.0
+        } else if over >= w / 2.0 {
+            over * slope
+        } else {
+            let t = over + w / 2.0;
+            slope * t * t / (2.0 * w)
+        }
+    }
+
     #[inline]
     pub fn tick(&mut self, l: f32, r: f32) -> (f32, f32) {
-        let level = gain_to_db(l.abs().max(r.abs()));
-        let coef = if level > self.env_db { self.attack } else { self.release };
-        self.env_db += (level - self.env_db) * coef;
-        let over = self.env_db - self.threshold;
-        self.gr_db = if over > 0.0 { over * (1.0 - 1.0 / self.ratio) } else { 0.0 };
+        let (dl, dr) = if self.hpf_on { (self.hp[0].tick(l), self.hp[1].tick(r)) } else { (l, r) };
+        let level = gain_to_db(dl.abs().max(dr.abs()));
+        let want = self.curve(level - self.threshold);
+
+        let rel = if self.auto { self.fast_release } else { self.release };
+        let c = if want > self.gr_fast { self.attack } else { rel };
+        self.gr_fast += (want - self.gr_fast) * c;
+        self.gr_db = if self.auto {
+            let c = if want > self.gr_slow { self.slow_attack } else { self.slow_release };
+            self.gr_slow += (want - self.gr_slow) * c;
+            self.gr_fast.max(self.gr_slow)
+        } else {
+            self.gr_fast
+        };
+
         let g = db_to_gain(-self.gr_db) * self.makeup;
-        (l * g, r * g)
+        let m = self.mix.tick();
+        let wet = g * m + (1.0 - m);
+        (l * wet, r * wet)
     }
 }
 
@@ -828,5 +977,137 @@ mod wall_tests {
         let gr = w.take_max_reduction();
         // 0.5 pushed 12 dB is +6 dBFS; to -1 dBTP is about 7 dB.
         assert!((gr - 7.0).abs() < 0.3, "reduction {gr}");
+    }
+}
+
+#[cfg(test)]
+mod glue_tests {
+    extern crate std;
+    use super::*;
+    use std::vec::Vec;
+
+    const SR: f32 = 48_000.0;
+
+    fn glue(squash: f32, ratio: f32, attack: f32, hpf: bool) -> Glue {
+        let mut g = Glue::new();
+        g.prepare(SR);
+        g.set(squash, 0.4);
+        g.set_ratio(ratio);
+        g.set_attack(attack);
+        g.set_hpf(hpf);
+        g
+    }
+
+    /// A square wave keeps |x| constant, so the detector sees one level.
+    fn square(n: usize, amp: f32) -> Vec<f32> {
+        (0..n).map(|i| if (i / 50) % 2 == 0 { amp } else { -amp }).collect()
+    }
+
+    fn run(g: &mut Glue, x: &[f32]) -> Vec<f32> {
+        x.iter().map(|&s| g.tick(s, s).0).collect()
+    }
+
+    /// Settled reduction follows the curve: above the knee, (level −
+    /// threshold) × (1 − 1/ratio); at the threshold, a quarter of the knee
+    /// width × the slope (soft knee); well below, none.
+    #[test]
+    fn static_curve_and_knee() {
+        for (ri, ratio) in GLUE_RATIOS.iter().enumerate() {
+            let slope = 1.0 - 1.0 / ratio;
+            // squash 0.5: threshold -12 dB. Square at -6.02 dBFS: 5.98 dB over.
+            let mut g = glue(0.5, ri as f32, 0.0, false);
+            run(&mut g, &square(48_000, 0.5));
+            assert!((g.reduction() - 5.98 * slope).abs() < 0.05, "ratio {ratio}: {}", g.reduction());
+            // At the threshold, inside the 6 dB knee: slope × 3² / 12.
+            let mut g = glue(0.5, ri as f32, 0.0, false);
+            run(&mut g, &square(48_000, db_to_gain(-12.0)));
+            assert!((g.reduction() - 0.75 * slope).abs() < 0.05, "knee, ratio {ratio}: {}", g.reduction());
+        }
+        let mut g = glue(0.5, 1.0, 0.0, false);
+        let out = run(&mut g, &square(48_000, 0.05)); // -26 dBFS
+        assert!(g.reduction() < 1e-3);
+        // Below threshold only the make-up gain applies: 12 × 0.75 / 2 = 4.5 dB.
+        assert!((out[40_000].abs() / 0.05 - db_to_gain(4.5)).abs() < 1e-3);
+    }
+
+    /// The attack setting is how long it takes to clamp down: from 0.1 ms
+    /// to 30 ms, measured as the time to 63% of the final reduction.
+    #[test]
+    fn attack_times() {
+        for (i, secs) in GLUE_ATTACKS.iter().enumerate() {
+            let mut g = glue(0.5, 1.0, i as f32, false);
+            run(&mut g, &std::vec![0.0; 1000]);
+            let x = square(48_000, 0.5);
+            let mut gr = Vec::new();
+            for &s in &x {
+                g.tick(s, s);
+                gr.push(g.reduction());
+            }
+            let fin = *gr.last().unwrap();
+            let t = gr.iter().position(|&v| v >= fin * 0.632).unwrap() as f32 / SR;
+            assert!((t / secs - 1.0).abs() < 0.35 || (t - secs).abs() < 2.0 / SR, "attack {secs}: took {t}");
+        }
+    }
+
+    /// With the detector high-pass on, a loud bass line barely moves Glue,
+    /// so the hats and pads over it don't pump; off, it clamps down hard.
+    #[test]
+    fn detector_high_pass_ignores_the_bass() {
+        let x: Vec<f32> = (0..48_000)
+            .map(|i| {
+                let t = i as f32 / SR;
+                0.8 * libm::sinf(2.0 * PI * 45.0 * t) + 0.05 * libm::sinf(2.0 * PI * 3000.0 * t)
+            })
+            .collect();
+        let mut on = glue(0.6, 1.0, 3.0, true);
+        let mut off = glue(0.6, 1.0, 3.0, false);
+        let (mut max_on, mut max_off) = (0.0f32, 0.0f32);
+        for &s in &x[24_000..] {
+            on.tick(s, s);
+            off.tick(s, s);
+            max_on = max_on.max(on.reduction());
+            max_off = max_off.max(off.reduction());
+        }
+        assert!(max_off > 8.0, "off: {max_off}");
+        assert!(max_on < max_off * 0.25, "on: {max_on} vs off {max_off}");
+    }
+
+    /// Mix 0 is the dry signal exactly; halfway is the average of dry and
+    /// fully compressed.
+    #[test]
+    fn mix_is_parallel_compression() {
+        let x = square(48_000, 0.5);
+        let mut wet = glue(0.5, 1.0, 0.0, false);
+        let w = run(&mut wet, &x);
+        let mut dry = glue(0.5, 1.0, 0.0, false);
+        dry.set_mix(0.0);
+        let d = run(&mut dry, &x);
+        let mut half = glue(0.5, 1.0, 0.0, false);
+        half.set_mix(0.5);
+        let h = run(&mut half, &x);
+        for i in 40_000..40_100 {
+            assert!((d[i] - x[i]).abs() < 1e-6);
+            assert!((h[i] - (w[i] + x[i]) / 2.0).abs() < 1e-4);
+        }
+    }
+
+    /// Auto release: after a short hit it lets go fast, after a long loud
+    /// passage it lets go slowly (it doesn't breathe on sustained sound).
+    #[test]
+    fn auto_release_is_program_dependent() {
+        let recovery = |loud_secs: f32| {
+            let mut g = glue(0.6, 1.0, 1.0, false);
+            g.set_auto(true);
+            run(&mut g, &square((loud_secs * SR) as usize, 0.7));
+            let mut n = 0;
+            while g.reduction() > 1.0 && n < 10 * 48_000 {
+                g.tick(0.001, 0.001);
+                n += 1;
+            }
+            n as f32 / SR
+        };
+        let (hit, held) = (recovery(0.05), recovery(4.0));
+        assert!(hit < 0.4, "after a hit: {hit} s");
+        assert!(held > 3.0 * hit, "after a held passage: {held} s vs {hit} s");
     }
 }

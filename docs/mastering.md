@@ -4,10 +4,11 @@ Planned 16 December 2026. The aim: recordings and exports from Pulsar that
 sound finished and sit at the right loudness for where they're going
 (streaming, Bandcamp, a club), measured rather than guessed.
 
-**Status:** steps 1 and 2 built 16 December 2026: the loudness meter (live on
+**Status:** steps 1 to 3 built 16 December 2026: the loudness meter (live on
 the Mixer's master strip and in every export's summary), Wall as a
-look-ahead true-peak limiter, and the export's loudness target. Steps 3 and
-4 are next.
+look-ahead true-peak limiter, the export's loudness target, and the new
+Glue. Step 4 (the Squeeze pedal) is next. The routine for using them is
+[Tutorial 32](tutorials.md#tutorial-32-finish-a-track-loud-enough-not-crushed).
 
 ## Where it starts
 
@@ -99,13 +100,26 @@ mixdown, so both report the same numbers.
 and DJ releases usually sit much louder (around −8 LUFS integrated). Pick
 the target for where the track is going; the same mix can be exported twice.
 
-### 3. A better Glue (next)
+### 3. A better Glue (built)
 
 Attack 0.1 / 0.3 / 1 / 3 / 10 / 30 ms, ratio 2 / 4 / 10:1, soft knee,
 automatic release option, a high-pass on the detector (about 100 Hz,
 switchable) so the kick doesn't pump the whole mix, and a Mix knob for
 parallel compression. Same parameter ids where they exist; new ones
 appended.
+
+As built (`pulsar_dsp::fx::Glue`): the static curve (6 dB soft knee) is
+worked out from the detector level each sample and the gain reduction is
+smoothed with the attack and release, so Attack really is the time to
+clamp down. Auto release runs two smoothers, 80 ms and a slow 1.2 s one
+that only builds under sustained loudness (300 ms attack), and uses
+whichever reduces more. The detector high-pass is a 100 Hz Butterworth;
+the audio path itself is untouched. Mix blends wet and dry with no delay
+between them. Squash and Release keep their ids (31, 32) and ranges; new
+ids 33 Attack (index, default 10 ms), 34 Ratio (index, default 4:1), 35
+Kick-safe (default on), 36 Mix (default 100%), 37 Auto release (default
+off). Older songs open with those defaults, which differ from the old
+Glue only by the soft knee and Kick-safe.
 
 ### 4. Squeeze, a compressor pedal per channel, with Duck (next)
 

@@ -68,7 +68,8 @@ export function restoreBanks(u, s, field, fix) {
 const clip = {};
 
 /** Drag-up/down rotary knob with arrow-key control. Calls save() after changes. */
-export function knob(host, label, get, set, fmt, min, max, save) {
+/** A knob. `step` > 0 makes it click between whole steps (keys move a step). */
+export function knob(host, label, get, set, fmt, min, max, save, step = 0) {
   const w = document.createElement('div');
   w.className = 'kn';
   w.innerHTML = `<div class="knob" role="slider" tabindex="0"></div><output></output><span></span>`;
@@ -84,12 +85,16 @@ export function knob(host, label, get, set, fmt, min, max, save) {
     k.setAttribute('aria-valuenow', v);
     k.setAttribute('aria-valuetext', fmt(v));
   };
-  const put = (v) => { set(clamp(v, min, max)); upd(); save && save(); };
+  const put = (v) => {
+    const s = step > 0 ? min + Math.round((v - min) / step) * step : v;
+    if (step > 0 && s === get()) return;
+    set(clamp(s, min, max)); upd(); save && save();
+  };
   let y0 = 0, v0 = 0;
   k.addEventListener('pointerdown', (e) => { k.setPointerCapture(e.pointerId); y0 = e.clientY; v0 = get(); });
   k.addEventListener('pointermove', (e) => { if (k.hasPointerCapture(e.pointerId)) put(v0 + (y0 - e.clientY) / 160 * (max - min)); });
   k.addEventListener('keydown', (e) => {
-    const s = (max - min) / 50;
+    const s = step > 0 ? step : (max - min) / 50;
     if (e.key === 'ArrowUp' || e.key === 'ArrowRight') { put(get() + s); e.preventDefault(); }
     if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') { put(get() - s); e.preventDefault(); }
   });

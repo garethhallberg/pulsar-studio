@@ -24,7 +24,8 @@ export const MIX = { pan: 40, eqLow: 41, eqMid: 42, eqHigh: 43, sendEcho: 44, se
 export const FX = {
   echoOn: 10, echoSteps: 11, echoFeedback: 12, echoTone: 13, echoWow: 14, echoReturn: 15,
   hallOn: 20, hallSize: 21, hallDamp: 22, hallReturn: 23,
-  glueOn: 30, glueSquash: 31, glueRelease: 32, wallOn: 40, wallCeiling: 41,
+  glueOn: 30, glueSquash: 31, glueRelease: 32, glueAttack: 33, glueRatio: 34, glueHpf: 35, glueMix: 36, glueAuto: 37,
+  wallOn: 40, wallCeiling: 41,
 };
 
 export const NV = {

@@ -85,11 +85,12 @@ h2,h3,tr{break-inside:avoid}
 <a href="#tutorial-28-one-more-turn-how-a-groove-evolves"><b>28</b>One More Turn, how a groove evolves</a>
 <a href="#tutorial-29-ghost-circuit-a-beat-that-plays-two-voices"><b>29</b>Ghost Circuit, a beat that plays two voices</a>
 <a href="#tutorial-30-glass-harbour-a-melody-in-the-spaces"><b>30</b>Glass Harbour, a melody in the spaces</a>
-<a href="#tutorial-31-night-crossing-a-changing-tune-inside-a-fixed-groove"><b>31</b>Night Crossing, a changing tune inside a fixed groove</a></nav>
+<a href="#tutorial-31-night-crossing-a-changing-tune-inside-a-fixed-groove"><b>31</b>Night Crossing, a changing tune inside a fixed groove</a>
+<a href="#tutorial-32-finish-a-track-loud-enough-not-crushed"><b>32</b>Finish a track: loud enough, not crushed</a></nav>
 </aside>
 <main id="guide">
 <h1>Studio tutorials</h1>
-<p>31 hands-on lessons. For the modular case, jump to <a href="#tutorial-16-your-first-patch">Your first patch</a>, <a href="#tutorial-17-conducting-a-sequence">Conductor-8</a>, <a href="#tutorial-18-read-the-oscilloscope">the oscilloscope</a>, <a href="#tutorial-19-a-whole-track-boxes-and-case-together">a whole track</a> or <a href="#tutorial-20-catch-a-voltage">making melodies from noise</a>. For four more whole tracks with playable songs, start with <a href="#tutorial-28-one-more-turn-how-a-groove-evolves">One More Turn</a>.</p>
+<p>32 hands-on lessons. For the modular case, jump to <a href="#tutorial-16-your-first-patch">Your first patch</a>, <a href="#tutorial-17-conducting-a-sequence">Conductor-8</a>, <a href="#tutorial-18-read-the-oscilloscope">the oscilloscope</a>, <a href="#tutorial-19-a-whole-track-boxes-and-case-together">a whole track</a> or <a href="#tutorial-20-catch-a-voltage">making melodies from noise</a>. For four more whole tracks with playable songs, start with <a href="#tutorial-28-one-more-turn-how-a-groove-evolves">One More Turn</a>.</p>
 <section id="before-you-start"><h2><small>•</small>Before you start</h2>
 <p>Tutorials 1 to 4 start from a new, empty song and build one instrument's part each, about ten minutes apiece: an 808 beat, a 909 groove on top, an acid bass line and chords. Tutorials 5 to 9 turn that loop into a finished song: variations in banks, a mix, an arrangement, a live performance and a WAV. Tutorials 10 and 11 put it all together, arranging a complete acid house track and a complete electro track from scratch. Tutorial 12 records a performance as a take. Tutorials 13 to 15 bring in Orbit-1, the fifth box: a lead line with its arpeggiator, its sounds built from a blank panel, and a whole track played live through key transpose. Do them in order; each builds on the one before.</p>
 <p><strong>Start from a blank slate.</strong> In the Mac app choose File › New Song (⌘N). The rack patterns are empty and Modular has a starter sequence with no cables, the tempo is 120 BPM and swing is 0%. If you have unsaved work, Pulsar asks first.</p>
@@ -496,10 +497,23 @@ h2,h3,tr{break-inside:avoid}
 </ol>
 <h3>Glue and limit the master</h3>
 <ol>
-<li>The <strong>Glue</strong> pedal is a bus compressor that pulls the boxes together. Turn <strong>Squash</strong> up until its meter shows 2 to 4 dB of gain reduction on the loudest hits. <strong>Release</strong> sets how quickly it lets go: faster pumps more.</li>
-<li>The <strong>Wall</strong> pedal is a limiter that stops the mix going over its <strong>Ceiling</strong>. Leave the ceiling at about −0.3 dB. If its meter shows more than a few dB of reduction, turn the faders down instead.</li>
+<li>The <strong>Glue</strong> pedal is a bus compressor that pulls the boxes together. Turn <strong>Squash</strong> up until its meter shows 2 to 4 dB of gain reduction on the loudest hits.
+   - <strong>Attack</strong> is how quickly it clamps down. At <strong>10 ms</strong> the click of each kick and snare gets through before it does, which keeps the punch. At <strong>0.1 ms to 1 ms</strong> it flattens the hits; at <strong>30 ms</strong> it only reacts to sustained loudness.
+   - <strong>Ratio</strong>: <strong>2:1</strong> is gentle glue, <strong>4:1</strong> is firm, <strong>10:1</strong> is close to limiting.
+   - <strong>Release</strong> is how quickly it lets go: faster pumps more. <strong>Auto release</strong> lets go quickly after a single hit but slowly under a long, loud passage, so it doesn't breathe on held chords.
+   - <strong>Mix</strong> blends the squashed sound with the dry one. Around <strong>50–70%</strong> you get the density of compression with the hits still punching (parallel compression).
+   - <strong>Kick-safe</strong> (on by default) stops the kick and bass driving Glue, so they don't make the hats and pads pump.</li>
+<li>The <strong>Wall</strong> pedal is a true-peak limiter. It keeps the mix under its <strong>Ceiling</strong>, including the peaks between samples that only show up once the file is converted. Leave the ceiling at <strong>−1 dBTP</strong>. If its meter shows more than a few dB of reduction, turn the faders or the Master down instead.</li>
 <li>Stomp Glue off and on to hear what it adds.</li>
 </ol>
+<h3>Read the loudness meter</h3>
+<p>Under the master fader is a loudness meter, measured after Wall. The bar shows the last 3 seconds, and the white mark the last 0.4 seconds. The numbers:</p>
+<ul>
+<li><strong>M</strong>, <strong>S</strong>: momentary (0.4 s) and short-term (3 s) loudness, in LUFS. Closer to zero is louder.</li>
+<li><strong>I</strong>: the whole play since you pressed Start (integrated loudness). Play the song through to read it.</li>
+<li><strong>TP</strong>: the highest true peak since Start, in dBTP. It turns red above −1.</li>
+<li><strong>LRA</strong>: how much the loudness varies, in LU. A track with breakdowns and drops reads higher than a steady loop.</li>
+</ul>
 <p>The mix is saved with the song, so every song keeps its own balance.</p></section>
 <section id="tutorial-7-the-song-view-from-loop-to-song"><h2><small>07</small>The Song view, from loop to song</h2>
 <p>You turn your banks into sections (intro, groove, break, drop), put them in order, and play the whole song.</p>
@@ -640,14 +654,17 @@ h2,h3,tr{break-inside:avoid}
    - <strong>The song, once through:</strong> available in Song mode with a song order. It shows the bars and roughly how long.
    - <strong>N bars:</strong> of whatever the current mode plays. Pattern mode loops the panel banks, Song mode plays from the top, and Live mode loops the cued section. Use this for a loop or a short preview.</li>
 <li>Choose the <strong>format</strong>: <strong>24-bit</strong> for keeping and mastering, or <strong>16-bit (dithered)</strong> for CDs and some players; <strong>48 kHz</strong> or <strong>44.1 kHz</strong>.</li>
+<li>Choose the <strong>loudness</strong>:
+   - <strong>As mixed</strong>: exactly as you hear it.
+   - <strong>Streaming · −14 LUFS</strong>, <strong>Balanced · −11 LUFS</strong>, <strong>Club · −8 LUFS</strong>, or <strong>Your own</strong> number: Pulsar renders the song, measures it, turns it up or down and renders again (two to four times) until it lands on that loudness, with Wall holding true peaks under −1 dBTP.</li>
 <li>Leave <strong>Let echo and reverb ring out</strong> on, so the end isn't chopped off. Pulsar keeps rendering after the last bar until the echoes and reverb die away (up to 10 seconds), then trims the silence.</li>
 <li>Press <strong>Export…</strong>, choose a name and place (it starts in \~/Music/Pulsar/Exports), and watch the progress bar.</li>
-<li>When it's done, the window shows the length and the <strong>peak</strong> level. Press <strong>Show in Finder</strong> to find the file.</li>
+<li>When it's done, the window shows the length and the measurements: integrated loudness, true peak, loudness range and the loudest 3 seconds. A note follows if the target was out of reach or Wall had to work hard. Press <strong>Show in Finder</strong> to find the file.</li>
 </ol>
 <p>The export renders faster than real time in the background, so you can keep the track playing while it works. It always ends exactly at the end of the last bar, before the tail.</p>
 <p><strong>Tips:</strong></p>
 <ul>
-<li>A peak near 0 dBFS is fine; the Wall limiter keeps it from going over. A much lower peak, such as −12 dBFS, means you can raise the faders or the master before exporting.</li>
+<li>Streaming services play everything at about −14 LUFS, so a louder master gets turned down there and only loses punch. Export <strong>Streaming −14</strong> for them; <strong>Balanced</strong> or <strong>Club</strong> for Bandcamp and DJs. Tutorial 32 has the whole routine.</li>
 <li>Export a few bars of a single box by soloing it on the Mixer first: what you hear is what gets exported.</li>
 </ul></section>
 <section id="tutorial-10-arrange-an-acid-house-track"><h2><small>10</small>Arrange an acid house track</h2>
@@ -2826,6 +2843,40 @@ h2,h3,tr{break-inside:avoid}
 <li>In Dawn at <strong>2:22</strong>, bring the range back towards zero. The two voices settle on C an octave apart.</li>
 </ol>
 <p>Stop at <strong>2:40</strong>. Press Start to hear the take and export <strong>The song, once through</strong>. For another version, turn Play take off, restore Range to <strong>±0.75 V</strong> and try Seed <strong>38</strong>. Listen for the same three attacks, the same replies and a different tune.</p></section>
+<section id="tutorial-32-finish-a-track-loud-enough-not-crushed"><h2><small>32</small>Finish a track: loud enough, not crushed</h2>
+<p>You take a finished song and make its exports sound their best: a mix that isn't leaning on the limiter, Glue set to hold it together without pumping, and files at the right loudness for where they're going. Use any song with a song order; the example <strong>Acid house</strong> works well.</p>
+<h3>1. Give Wall room</h3>
+<ol>
+<li>Open the <strong>Mixer</strong> and press <strong>Start</strong> in Song mode. Watch Wall's gain-reduction bar and the <strong>TP</strong> reading under the master fader.</li>
+<li>If Wall is taking off more than 2 or 3 dB at the loudest moments, pull the <strong>Master</strong> fader down until it barely moves, often to about <strong>60%</strong>. You are now hearing the mix itself, not the limiter.</li>
+<li>Check the strips: the loudest box (often the kick or the 303) sets how loud everything else can be. Bring it down a little rather than pushing the rest up.</li>
+</ol>
+<h3>2. Set Glue</h3>
+<ol>
+<li>On <strong>Glue</strong>, start from <strong>Ratio 2:1</strong>, <strong>Attack 10 ms</strong>, <strong>Kick-safe</strong> on and <strong>Mix 100%</strong>.</li>
+<li>Raise <strong>Squash</strong> until Glue's meter shows <strong>2 to 3 dB</strong> on the busiest bars. The track should sound more of a piece, not smaller.</li>
+<li>Try <strong>Auto release</strong> on. On a track with long chords or a breakdown it usually breathes less than a fixed release.</li>
+<li>For more density with the punch kept, turn <strong>Squash</strong> further (4 to 6 dB) and <strong>Mix</strong> down to about <strong>60%</strong>.</li>
+<li>Compare fairly: stomp Glue off and on while watching <strong>S</strong>. Compression makes things louder, and louder always sounds better at first, so judge with S about the same both ways (nudge the Master if not).</li>
+</ol>
+<h3>3. Read the whole song</h3>
+<ol>
+<li>Press <strong>Stop</strong>, then <strong>Start</strong>, and let the song play through. <strong>I</strong> is its integrated loudness, <strong>LRA</strong> its range.</li>
+<li>An LRA of <strong>5 to 9 LU</strong> is typical for dance music with breakdowns; much lower means the song never drops back, much higher means the quiet parts may get lost on a phone speaker.</li>
+</ol>
+<h3>4. Export for where it's going</h3>
+<ol>
+<li><strong>File › Export Audio…</strong>, <strong>The song, once through</strong>, <strong>24-bit</strong>.</li>
+<li>Export once <strong>As mixed</strong> for your archive. This is the mix exactly as you hear it.</li>
+<li>Export again at the loudness the place wants:
+   - <strong>Streaming · −14 LUFS</strong> for Spotify, Apple Music and YouTube. They turn louder tracks down to about −14 anyway.
+   - <strong>Balanced · −11 LUFS</strong> for Bandcamp and downloads.
+   - <strong>Club · −8 LUFS</strong> for DJs, if the mix can take it.</li>
+<li>Read the summary. "Turned up 2.3 dB; Wall took off up to 3.1 dB" is a healthy master. Two notes mean something to fix:
+   - <strong>Out of reach</strong>: the mix can't get that loud at −1 dBTP without crushing. Louder needs a fuller mix (more going on between the hits), not more limiting. Choose a lower target.
+   - <strong>Wall took off more than 6 dB</strong>: the hits will lose punch. Lower the target, or go back to step 2 and let Glue do more of the work (a little more Squash, Mix lower).</li>
+</ol>
+<p>Name the files so you know which is which, such as <strong>Acid house (streaming).wav</strong> and <strong>Acid house (club).wav</strong>.</p></section>
 </main>
 </div>
 <a class="top" href="#contents">↑ Contents</a>

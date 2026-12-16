@@ -1242,3 +1242,37 @@ fn master_loudness_is_reported_and_reset_on_start() {
     render(&mut e, 0.2, SR);
     assert_eq!(loudness(&mut e)[2], pulsar_dsp::loudness::SILENT_LUFS, "integrated starts again");
 }
+
+/// Glue's new controls reach it through the engine: a harder ratio and a
+/// faster attack squash more, and the detector high-pass lets a bass-heavy
+/// part through with less reduction.
+#[test]
+fn glue_controls_reach_the_compressor() {
+    let gr = |set: &[(u32, f32)]| {
+        let mut e = engine();
+        mute_all_but(&mut e, unit::SQ);
+        for i in 0..16 {
+            e.set_bass_step(0, i, pulsar_seq::NoteStep { note: 0, octave: -1, accent: true, slide: false, gate: true });
+        }
+        e.set_param(unit::GLOBAL, param::WALL_ON, 0.0);
+        e.set_param(unit::GLOBAL, param::GLUE_SQUASH, 1.0);
+        for &(id, v) in set {
+            e.set_param(unit::GLOBAL, id, v);
+        }
+        e.start();
+        let mut most = 0.0f32;
+        for _ in 0..40 {
+            render(&mut e, 0.05, SR);
+            most = most.max(e.take_meters()[pulsar_engine::mixer::STRIPS * 2 + 2]);
+        }
+        most
+    };
+    let base = [(param::GLUE_HPF, 0.0)];
+    let (r2, r10) = (gr(&[base[0], (param::GLUE_RATIO, 0.0)]), gr(&[base[0], (param::GLUE_RATIO, 2.0)]));
+    assert!(r10 > r2 * 1.3, "ratio 10 {r10} vs 2 {r2}");
+    let (slow, fast) = (gr(&[base[0], (param::GLUE_ATTACK, 5.0)]), gr(&[base[0], (param::GLUE_ATTACK, 0.0)]));
+    assert!(fast > slow, "fast attack {fast} vs slow {slow}");
+    let hpf = gr(&[(param::GLUE_HPF, 1.0)]);
+    let no_hpf = gr(&base);
+    assert!(hpf < no_hpf, "detector high-pass {hpf} vs off {no_hpf}");
+}

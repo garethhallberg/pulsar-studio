@@ -78,8 +78,11 @@ They feed a **mixer** (`pulsar-engine::mixer`): a strip per unit with 3-band EQ,
 constant-power pan, fader, mute, solo, two post-fader sends and a peak meter;
 two send pedals (**Tape Echo**, tempo-synced with wow, flutter and saturating
 feedback; **Hall**, a Freeverb-style stereo reverb); and a master chain of
-**Glue** (4:1 bus compressor with auto make-up) and **Wall** (peak limiter with
-a soft ceiling).
+**Glue** (bus compressor: stepped attack and ratio, soft knee, auto release,
+a kick-safe detector high-pass and a parallel Mix) and **Wall** (look-ahead
+true-peak limiter, −1 dBTP by default). A BS.1770 / EBU R128 loudness meter
+reads the master after Wall, and Export Audio can master to a loudness
+target; see [docs/mastering.md](docs/mastering.md).
 
 ### Banks, sections and songs
 

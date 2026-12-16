@@ -155,6 +155,16 @@ pub mod param {
     pub const GLUE_ON: u32 = 30;
     pub const GLUE_SQUASH: u32 = 31;
     pub const GLUE_RELEASE: u32 = 32;
+    /// Index into `pulsar_dsp::fx::GLUE_ATTACKS` (0.1 .. 30 ms; 4 = 10 ms).
+    pub const GLUE_ATTACK: u32 = 33;
+    /// Index into `GLUE_RATIOS` (2, 4, 10:1).
+    pub const GLUE_RATIO: u32 = 34;
+    /// Detector high-pass at 100 Hz, on/off.
+    pub const GLUE_HPF: u32 = 35;
+    /// Wet/dry 0..1 (parallel compression).
+    pub const GLUE_MIX: u32 = 36;
+    /// Automatic (program-dependent) release, on/off.
+    pub const GLUE_AUTO: u32 = 37;
     pub const WALL_ON: u32 = 40;
     pub const WALL_CEILING: u32 = 41;
     /// Gain into Wall in dB (-24..24). Set by the export's loudness target;
@@ -277,6 +287,11 @@ impl Engine {
                 param::GLUE_ON => m.glue_on = on,
                 param::GLUE_SQUASH => m.set_glue(Some(v), None),
                 param::GLUE_RELEASE => m.set_glue(None, Some(v)),
+                param::GLUE_ATTACK => m.glue.set_attack(v),
+                param::GLUE_RATIO => m.glue.set_ratio(v),
+                param::GLUE_HPF => m.glue.set_hpf(on),
+                param::GLUE_MIX => m.glue.set_mix(v),
+                param::GLUE_AUTO => m.glue.set_auto(on),
                 param::WALL_ON => m.wall_on = on,
                 param::WALL_CEILING => m.wall.set_ceiling(v),
                 param::WALL_PUSH => m.wall.set_push(v),

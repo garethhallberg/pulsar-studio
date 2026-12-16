@@ -7,6 +7,9 @@ import { UNIT, P, MIX, FX } from './engine.js';
 import { knob, fader, pct, clamp, merge } from './ui.js';
 
 const ECHO_TIMES = [[1, '1/16'], [2, '1/8'], [3, '3/16'], [4, '1/4'], [6, '3/8'], [8, '1/2']];
+// Glue's stepped controls, as pulsar_dsp::fx::GLUE_ATTACKS and GLUE_RATIOS.
+const GLUE_ATTACKS = ['0.1 ms', '0.3 ms', '1 ms', '3 ms', '10 ms', '30 ms'];
+const GLUE_RATIOS = ['2:1', '4:1', '10:1'];
 
 const defaults = () => ({
   strips: {
@@ -20,7 +23,7 @@ const defaults = () => ({
   },
   echo: { on: true, time: 2, feedback: 0.45, tone: 0.5, wow: 0.3, ret: 0.6 },
   hall: { on: true, size: 0.6, damp: 0.5, ret: 0.5 },
-  glue: { on: true, squash: 0.35, release: 0.4 },
+  glue: { on: true, squash: 0.35, release: 0.4, attack: 4, ratio: 1, hpf: true, mix: 1, auto: false },
   wall: { on: true, ceiling: -1 },
 });
 
@@ -46,6 +49,7 @@ export function createMixer(engine, units, master, save) {
     g(FX.echoTone, echo.tone); g(FX.echoWow, echo.wow); g(FX.echoReturn, echo.ret);
     g(FX.hallOn, hall.on ? 1 : 0); g(FX.hallSize, hall.size); g(FX.hallDamp, hall.damp); g(FX.hallReturn, hall.ret);
     g(FX.glueOn, glue.on ? 1 : 0); g(FX.glueSquash, glue.squash); g(FX.glueRelease, glue.release);
+    g(FX.glueAttack, glue.attack); g(FX.glueRatio, glue.ratio); g(FX.glueHpf, glue.hpf ? 1 : 0); g(FX.glueMix, glue.mix); g(FX.glueAuto, glue.auto ? 1 : 0);
     g(FX.wallOn, wall.on ? 1 : 0); g(FX.wallCeiling, wall.ceiling);
   };
   const push = () => { units.forEach((u) => pushStrip(u.key)); pushFx(); };
@@ -99,15 +103,26 @@ export function createMixer(engine, units, master, save) {
     return el;
   }
 
-  function pedal({ name, sub, color, knobs, on, setOn, gr }) {
+  function pedal({ name, sub, color, knobs, toggles = [], on, setOn, gr }) {
     const el = document.createElement('section');
     el.className = 'pedal';
     el.style.setProperty('--pc', color);
-    el.innerHTML = `<div class="pk"></div><div class="plabel"><b></b><span></span></div><div class="pled"><i></i>${gr ? '<em class="gr"><b></b></em>' : ''}</div><button class="fsw" aria-pressed="false"></button>`;
+    el.innerHTML = `<div class="pk"></div>${toggles.length ? '<div class="ptog"></div>' : ''}<div class="plabel"><b></b><span></span></div><div class="pled"><i></i>${gr ? '<em class="gr"><b></b></em>' : ''}</div><button class="fsw" aria-pressed="false"></button>`;
     el.querySelector('.plabel b').textContent = name;
     el.querySelector('.plabel span').textContent = sub;
     const k = el.querySelector('.pk');
-    knobs.forEach((d) => knob(k, d.label, d.get, d.set, d.fmt, d.min ?? 0, d.max ?? 1, save));
+    const upds = knobs.map((d) => knob(k, d.label, d.get, d.set, d.fmt, d.min ?? 0, d.max ?? 1, save, d.step ?? 0));
+    // Small switches under the knobs; a switch can change what a knob shows.
+    toggles.forEach((t) => {
+      const b = document.createElement('button');
+      b.className = 'sm';
+      b.textContent = t.label;
+      b.title = t.title || '';
+      const show = () => b.setAttribute('aria-pressed', t.get());
+      b.addEventListener('click', () => { t.set(!t.get()); show(); upds.forEach((u) => u()); save(); });
+      show();
+      el.querySelector('.ptog').appendChild(b);
+    });
     const foot = el.querySelector('.fsw');
     foot.setAttribute('aria-label', name + ' on/off');
     const draw = () => { foot.setAttribute('aria-pressed', on()); el.classList.toggle('bypassed', !on()); };
@@ -155,11 +170,18 @@ export function createMixer(engine, units, master, save) {
       ],
     }));
     mp.appendChild(pedal({
-      name: 'GLUE', sub: 'Bus compressor 4:1', color: '#b8641e', gr: 'glue',
+      name: 'GLUE', sub: 'Bus compressor', color: '#b8641e', gr: 'glue',
       on: () => glue.on, setOn: (v) => { glue.on = v; g(FX.glueOn, v ? 1 : 0); },
       knobs: [
-        { label: 'Squash', get: () => glue.squash, set: (v) => { glue.squash = v; g(FX.glueSquash, v); }, fmt: (v) => '-' + Math.round(v * 24) + ' dB' },
-        { label: 'Release', get: () => glue.release, set: (v) => { glue.release = v; g(FX.glueRelease, v); }, fmt: (v) => Math.round(50 + v * 550) + ' ms' },
+        { label: 'Squash', get: () => glue.squash, set: (v) => { glue.squash = v; g(FX.glueSquash, v); }, fmt: (v) => '−' + Math.round(v * 24) + ' dB' },
+        { label: 'Attack', get: () => glue.attack, set: (v) => { glue.attack = v; g(FX.glueAttack, v); }, fmt: (v) => GLUE_ATTACKS[Math.round(v)], min: 0, max: 5, step: 1 },
+        { label: 'Ratio', get: () => glue.ratio, set: (v) => { glue.ratio = v; g(FX.glueRatio, v); }, fmt: (v) => GLUE_RATIOS[Math.round(v)], min: 0, max: 2, step: 1 },
+        { label: 'Release', get: () => glue.release, set: (v) => { glue.release = v; g(FX.glueRelease, v); }, fmt: (v) => (glue.auto ? 'Auto' : Math.round(50 + v * 550) + ' ms') },
+        { label: 'Mix', get: () => glue.mix, set: (v) => { glue.mix = v; g(FX.glueMix, v); }, fmt: pct },
+      ],
+      toggles: [
+        { label: 'Kick-safe', title: "The detector ignores everything below 100 Hz, so the kick and bass don't pump the mix", get: () => glue.hpf, set: (v) => { glue.hpf = v; g(FX.glueHpf, v ? 1 : 0); } },
+        { label: 'Auto release', title: 'Fast after single hits, slow under sustained loudness', get: () => glue.auto, set: (v) => { glue.auto = v; g(FX.glueAuto, v ? 1 : 0); } },
       ],
     }));
     mp.appendChild(pedal({
@@ -217,6 +239,10 @@ export function createMixer(engine, units, master, save) {
       if (!o) return;
       for (const k of Object.keys(st.strips)) if (o.strips && o.strips[k]) merge(st.strips[k], o.strips[k]);
       for (const k of ['echo', 'hall', 'glue', 'wall']) merge(st[k], o[k]);
+      // Stepped controls: whole positions only.
+      st.glue.attack = clamp(Math.round(st.glue.attack), 0, GLUE_ATTACKS.length - 1);
+      st.glue.ratio = clamp(Math.round(st.glue.ratio), 0, GLUE_RATIOS.length - 1);
+      st.glue.mix = clamp(st.glue.mix, 0, 1);
       st.echo.time = clamp(Math.round(st.echo.time), 0, ECHO_TIMES.length - 1);
     },
     sync: () => { units.forEach((u) => { u.updFader && u.updFader(); u.onVolChange && u.onVolChange(); }); master.updFader && master.updFader(); },
