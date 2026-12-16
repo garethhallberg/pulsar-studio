@@ -3,6 +3,7 @@
 //! chain (glue compressor and limiter), with meters for the UI.
 
 use pulsar_dsp::fx::{Eq3, Glue, Hall, PeakMeter, TapeEcho, Wall};
+use pulsar_dsp::loudness::LoudnessMeter;
 use pulsar_dsp::math::{clamp, sinf, PI};
 use pulsar_dsp::smooth::Smoothed;
 use core::f32::consts::{FRAC_1_SQRT_2, SQRT_2};
@@ -11,8 +12,12 @@ pub const STRIPS: usize = 7;
 /// Meter slots: L/R per strip, then master L/R, compressor and limiter
 /// gain reduction (dB).
 pub const AUDIO_METERS: usize = STRIPS * 2 + 4;
-/// Append jack voltages, both playheads and the scope to the existing reports.
-pub const METERS: usize = AUDIO_METERS + crate::conductor::REPORT;
+/// Loudness of the master, after Wall: momentary, short-term and integrated
+/// LUFS, true peak dBTP and loudness range LU. Last in the report.
+pub const LOUDNESS: usize = 5;
+/// Audio meters, then the case's report (jack voltages, both playheads and
+/// the scope), then loudness.
+pub const METERS: usize = AUDIO_METERS + crate::conductor::REPORT + LOUDNESS;
 
 /// Fader position 0..1 to gain: 0.8 is unity, 1.0 is about +4 dB.
 #[inline]
@@ -122,6 +127,8 @@ pub struct Mixer {
     glue_release: f32,
     pub wall: Wall,
     pub wall_on: bool,
+    /// Measures the master after Wall; reset on Start.
+    pub loudness: LoudnessMeter,
     pub master: Smoothed,
     echo_mix: Smoothed,
     hall_mix: Smoothed,
@@ -150,6 +157,7 @@ impl Mixer {
             glue_release: 0.4,
             wall: Wall::new(),
             wall_on: true,
+            loudness: LoudnessMeter::new(),
             master: Smoothed::new(0.85),
             echo_mix: Smoothed::new(0.6),
             hall_mix: Smoothed::new(0.5),
@@ -183,6 +191,7 @@ impl Mixer {
         addr_of_mut!((*p).glue_release).write(0.4);
         addr_of_mut!((*p).wall).write(Wall::new());
         addr_of_mut!((*p).wall_on).write(true);
+        addr_of_mut!((*p).loudness).write(LoudnessMeter::new());
         addr_of_mut!((*p).master).write(Smoothed::new(0.85));
         addr_of_mut!((*p).echo_mix).write(Smoothed::new(0.6));
         addr_of_mut!((*p).hall_mix).write(Smoothed::new(0.5));
@@ -200,6 +209,7 @@ impl Mixer {
         self.glue.prepare(sr);
         self.glue.set(self.glue_squash, self.glue_release);
         self.wall.prepare(sr);
+        self.loudness.prepare(sr);
         self.master.prepare(sr, 0.01);
         self.echo_mix.prepare(sr, 0.02);
         self.hall_mix.prepare(sr, 0.02);
@@ -254,13 +264,10 @@ impl Mixer {
         if self.glue_on {
             (l, r) = self.glue.tick(l, r);
         }
-        if self.wall_on {
-            (l, r) = self.wall.tick(l, r);
-        } else {
-            // Even with the limiter off, never pass hard digital overs.
-            l = pulsar_dsp::math::tanhf(l);
-            r = pulsar_dsp::math::tanhf(r);
-        }
+        // Wall always runs, so switching it never shifts the timing; off, it
+        // only clamps overs at 0 dBFS.
+        (l, r) = self.wall.tick(l, r, self.wall_on);
+        self.loudness.feed(l, r);
         self.meters[0].feed(l);
         self.meters[1].feed(r);
         (l, r)
@@ -276,6 +283,8 @@ impl Mixer {
         self.meter_out[STRIPS * 2 + 1] = self.meters[1].take();
         self.meter_out[STRIPS * 2 + 2] = if self.glue_on { self.glue.reduction() } else { 0.0 };
         self.meter_out[STRIPS * 2 + 3] = if self.wall_on { self.wall.reduction() } else { 0.0 };
+        let lo = &self.loudness;
+        self.meter_out[METERS - LOUDNESS..].copy_from_slice(&[lo.momentary(), lo.short_term(), lo.integrated(), lo.true_peak_db(), lo.range()]);
         &mut self.meter_out
     }
 }

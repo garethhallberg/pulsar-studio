@@ -21,7 +21,7 @@ const defaults = () => ({
   echo: { on: true, time: 2, feedback: 0.45, tone: 0.5, wow: 0.3, ret: 0.6 },
   hall: { on: true, size: 0.6, damp: 0.5, ret: 0.5 },
   glue: { on: true, squash: 0.35, release: 0.4 },
-  wall: { on: true, ceiling: -0.3 },
+  wall: { on: true, ceiling: -1 },
 });
 
 export function createMixer(engine, units, master, save) {
@@ -118,7 +118,12 @@ export function createMixer(engine, units, master, save) {
   }
 
   function render() {
-    host.innerHTML = `<div class="mixwrap"><div class="strips"></div><section class="masterstrip" aria-label="Master"><h3>MASTER</h3><div class="fadebay"></div></section></div>
+    host.innerHTML = `<div class="mixwrap"><div class="strips"></div><section class="masterstrip" aria-label="Master"><h3>MASTER</h3><div class="fadebay"></div>
+      <div class="loud" title="Loudness of the master after Wall (BS.1770 / EBU R128), measured since Start">
+        <div class="lbar" aria-hidden="true"><i></i><b></b></div>
+        <dl><dt>M</dt><dd data-l="m">—</dd><dt>S</dt><dd data-l="s">—</dd><dt>I</dt><dd data-l="i">—</dd><dt>TP</dt><dd data-l="tp">—</dd><dt>LRA</dt><dd data-l="lra">—</dd></dl>
+        <small>LUFS · since Start</small>
+      </div></section></div>
       <div class="board"><div class="pgroup"><p class="lab">Send pedals · each channel's Echo and Hall knobs feed these</p><div class="pedals" data-r="sends"></div></div>
       <div class="pgroup"><p class="lab">Master pedals · on the whole mix, in this order</p><div class="pedals" data-r="master"></div></div></div>`;
     const strips = host.querySelector('.strips');
@@ -158,18 +163,37 @@ export function createMixer(engine, units, master, save) {
       ],
     }));
     mp.appendChild(pedal({
-      name: 'WALL', sub: 'Limiter', color: '#9a2b2b', gr: 'wall',
+      name: 'WALL', sub: 'True-peak limiter', color: '#9a2b2b', gr: 'wall',
       on: () => wall.on, setOn: (v) => { wall.on = v; g(FX.wallOn, v ? 1 : 0); },
-      knobs: [{ label: 'Ceiling', get: () => wall.ceiling, set: (v) => { wall.ceiling = v; g(FX.wallCeiling, v); }, fmt: (v) => v.toFixed(1) + ' dB', min: -12, max: 0 }],
+      knobs: [{ label: 'Ceiling', get: () => wall.ceiling, set: (v) => { wall.ceiling = v; g(FX.wallCeiling, v); }, fmt: (v) => v.toFixed(1) + ' dBTP', min: -12, max: 0 }],
     }));
   }
 
   // ---- meters ----
   const held = {};
   const toH = (p) => clamp((20 * Math.log10(Math.max(p, 1e-6)) + 60) / 63, 0, 1);
-  engine.onMeters = (m) => {
+  // Loudness, last in the report: momentary, short-term, integrated (LUFS),
+  // true peak (dBTP), range (LU). Numbers change 5 times a second so they
+  // can be read; the bar follows every report.
+  const LOUD = 5;
+  const lfmt = (v) => (v <= -199 ? '—' : v.toFixed(1).replace('-', '−'));
+  const lpos = (v) => clamp((v + 40) / 40, 0, 1) * 100 + '%'; // -40 .. 0 LUFS
+  let lcount = 0;
+  function showLoudness([mo, st, it, tp, lra]) {
+    const box = host.querySelector('.loud');
+    if (!box) return;
+    box.querySelector('.lbar i').style.width = lpos(st);
+    box.querySelector('.lbar b').style.left = lpos(mo);
+    if (lcount++ % 6) return;
+    const set = (k, v) => { box.querySelector(`[data-l=${k}]`).textContent = v; };
+    set('m', lfmt(mo)); set('s', lfmt(st)); set('i', lfmt(it)); set('tp', lfmt(tp)); set('lra', it <= -199 ? '—' : lra.toFixed(1));
+    box.classList.toggle('over', tp > -1);
+  }
+  engine.onMeters = (all) => {
+    const m = all.slice(0, all.length - LOUD);
     byKey.mod?.monitor(m, units.length * 2 + 4);
     if (host.hidden) return;
+    showLoudness(all.slice(all.length - LOUD));
     const set = (id, l, r) => {
       const el = meters[id];
       if (!el) return;

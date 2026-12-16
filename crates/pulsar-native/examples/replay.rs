@@ -15,7 +15,7 @@ fn main() {
     }
     if let (Some(wav), Some(bars)) = (std::env::args().nth(2), std::env::args().nth(3)) {
         let parsed: Vec<_> = calls.iter().filter_map(|(n, a)| pulsar_native::Call::parse(n, a)).collect();
-        let spec = pulsar_native::mixdown::Spec { sample_rate: 48_000, bars: bars.parse().unwrap(), bits: 24, max_tail: 10.0 };
+        let spec = pulsar_native::mixdown::Spec { sample_rate: 48_000, bars: bars.parse().unwrap(), bits: 24, max_tail: 10.0, target_lufs: None };
         let t = std::time::Instant::now();
         let (out, s) = pulsar_native::mixdown::render(&parsed, &[], spec, |_| {});
         let took = t.elapsed().as_secs_f64();

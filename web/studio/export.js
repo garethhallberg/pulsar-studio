@@ -6,6 +6,17 @@
 const TAURI = typeof window !== 'undefined' && window.__TAURI__ && window.__TAURI__.core ? window.__TAURI__ : null;
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const mmss = (s) => { const t = Math.round(s); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+/** A level for display: one decimal, a real minus sign, "—" for silence. */
+const lv = (v) => (!Number.isFinite(v) || v <= -199 ? '—' : v.toFixed(1).replace('-', '−'));
+const LOUDNESS = [
+  ['mixed', 'As mixed'],
+  ['-14', 'Streaming · −14 LUFS'],
+  ['-11', 'Balanced · −11 LUFS'],
+  ['-8', 'Club · −8 LUFS'],
+  ['custom', 'Your own'],
+];
+/** Limiting beyond this at the loudest moment costs punch: say so. */
+const HEAVY_DB = 6;
 
 /**
  * studio: { calls(), songInfo() → { mode, bars, tempo }, docName() }
@@ -15,8 +26,19 @@ export function createExport(studio) {
   const dlg = document.createElement('dialog');
   dlg.className = 'export';
   document.body.append(dlg);
-  let prefs = { what: 'song', bars: 8, bits: 24, rate: 48000, tail: true };
-  try { Object.assign(prefs, JSON.parse(localStorage.getItem('pulsarExport') || '{}')); } catch (e) { /* fine */ }
+  let prefs = { what: 'song', bars: 8, bits: 24, rate: 48000, tail: true, loud: 'mixed', lufs: -12 };
+  try {
+    const p = JSON.parse(localStorage.getItem('pulsarExport') || '{}');
+    if (p && typeof p === 'object') {
+      if (p.what === 'song' || p.what === 'bars') prefs.what = p.what;
+      if (Number.isFinite(p.bars)) prefs.bars = Math.max(1, Math.min(512, Math.round(p.bars)));
+      if (p.bits === 16 || p.bits === 24) prefs.bits = p.bits;
+      if (p.rate === 44100 || p.rate === 48000) prefs.rate = p.rate;
+      prefs.tail = p.tail !== false;
+      if (LOUDNESS.some(([v]) => v === p.loud)) prefs.loud = p.loud;
+      if (Number.isFinite(p.lufs)) prefs.lufs = Math.max(-30, Math.min(-5, p.lufs));
+    }
+  } catch (e) { /* fine */ }
   let busy = false;
 
   function form() {
@@ -37,6 +59,11 @@ export function createExport(studio) {
         <label>WAV <select name="bits"><option value="24" ${prefs.bits == 24 ? 'selected' : ''}>24-bit</option><option value="16" ${prefs.bits == 16 ? 'selected' : ''}>16-bit (dithered)</option></select></label>
         <label><select name="rate"><option value="48000" ${prefs.rate == 48000 ? 'selected' : ''}>48 kHz</option><option value="44100" ${prefs.rate == 44100 ? 'selected' : ''}>44.1 kHz</option></select></label>
       </fieldset>
+      <fieldset><legend>Loudness</legend>
+        <label><select name="loud">${LOUDNESS.map(([v, t]) => `<option value="${v}" ${prefs.loud === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
+          <span class="own" ${prefs.loud === 'custom' ? '' : 'hidden'}><input type="number" name="lufs" min="-30" max="-5" step="0.5" value="${prefs.lufs}" aria-label="Target loudness in LUFS"> LUFS</span></label>
+        <small data-r="loudhint"></small>
+      </fieldset>
       ${studio.take().length ? `<p class="takenote">Includes your take (${studio.take().length} moves), so knob rides and live notes are in the file. Turn Play take off to leave it out.</p>` : ''}
       <label class="check"><input type="checkbox" name="tail" ${prefs.tail ? 'checked' : ''}> Let echo and reverb ring out at the end (up to 10 s)</label>
       <div class="prog" hidden><i></i><span>Rendering…</span></div>
@@ -47,6 +74,15 @@ export function createExport(studio) {
     const barsecs = () => { dlg.querySelector('[data-r=barsecs]').textContent = `about ${mmss(secs(+f.bars.value || 1))}`; };
     f.bars.addEventListener('input', () => { barsecs(); f.querySelector('input[value=bars]').checked = true; });
     barsecs();
+    const loudhint = () => {
+      const custom = f.loud.value === 'custom';
+      dlg.querySelector('.own').hidden = !custom;
+      dlg.querySelector('[data-r=loudhint]').textContent = f.loud.value === 'mixed'
+        ? 'Exactly as you hear it, through Glue and Wall as set.'
+        : 'Turned up or down to this loudness, with Wall holding true peaks under −1 dBTP. It renders two to four times to land on it.';
+    };
+    f.loud.addEventListener('change', loudhint);
+    loudhint();
     f.addEventListener('submit', (e) => {
       const b = e.submitter && e.submitter.dataset.a;
       if (b === 'cancel' || b === 'close') { if (busy) e.preventDefault(); return; }
@@ -58,7 +94,9 @@ export function createExport(studio) {
 
   async function run(f, info) {
     const what = f.what.value === 'song' ? 'song' : 'bars';
-    prefs = { what, bars: Math.max(1, Math.min(512, Math.round(+f.bars.value || 8))), bits: +f.bits.value, rate: +f.rate.value, tail: f.tail.checked };
+    const lufs = Math.max(-30, Math.min(-5, Number.isFinite(+f.lufs.value) ? +f.lufs.value : -12));
+    prefs = { what, bars: Math.max(1, Math.min(512, Math.round(+f.bars.value || 8))), bits: +f.bits.value, rate: +f.rate.value, tail: f.tail.checked, loud: f.loud.value, lufs };
+    const targetLufs = prefs.loud === 'mixed' ? null : prefs.loud === 'custom' ? lufs : +prefs.loud;
     try { localStorage.setItem('pulsarExport', JSON.stringify(prefs)); } catch (e) { /* fine */ }
     const bars = what === 'song' ? info.bars : prefs.bars;
     const prog = dlg.querySelector('.prog'), bar = prog.querySelector('i'), done = dlg.querySelector('.done');
@@ -72,12 +110,14 @@ export function createExport(studio) {
     });
     try {
       const r = await TAURI.core.invoke('export_audio', {
-        req: { name: studio.docName(), calls: studio.calls(), take: studio.take(), bars, sampleRate: prefs.rate, bits: prefs.bits, maxTail: prefs.tail ? 10 : 0.05 },
+        req: { name: studio.docName(), calls: studio.calls(), take: studio.take(), bars, sampleRate: prefs.rate, bits: prefs.bits, maxTail: prefs.tail ? 10 : 0.05, targetLufs },
       });
       if (r) {
         dlg.dataset.path = r.path;
         const file = r.path.split('/').pop();
-        done.innerHTML = `Saved <b>${esc(file)}</b> · ${mmss(r.seconds)}${r.tail > 0.2 ? ` (with ${r.tail.toFixed(1)} s of tail)` : ''} · peak ${r.peakDb.toFixed(1)} dBFS`;
+        done.innerHTML = `Saved <b>${esc(file)}</b> · ${mmss(r.seconds)}${r.tail > 0.2 ? ` (with ${r.tail.toFixed(1)} s of tail)` : ''}`
+          + `<br><b>${lv(r.lufs)} LUFS</b> integrated · true peak ${lv(r.truePeakDb)} dBTP · range ${r.rangeLu.toFixed(1)} LU · loudest 3 s ${lv(r.maxShortLufs)} LUFS`
+          + summaryNote(r);
         done.hidden = false;
         dlg.querySelector('menu').innerHTML = '<button class="sm" data-a="reveal">Show in Finder</button><button value="close" class="sm go" data-a="close">Done</button>';
       }
@@ -90,6 +130,20 @@ export function createExport(studio) {
       prog.hidden = true;
       dlg.querySelectorAll('menu button').forEach((b) => (b.disabled = false));
     }
+  }
+
+  /** What the numbers mean, when there's something worth saying. */
+  function summaryNote(r) {
+    const notes = [];
+    if (r.targetLufs != null && r.lufs < r.targetLufs - 0.3) {
+      notes.push(`${lv(r.targetLufs)} LUFS was out of reach: this mix only gets to ${lv(r.lufs)} LUFS at −1 dBTP before more gain just crushes it. Louder needs a fuller mix (more going on between the hits), not more limiting.`);
+    }
+    if (r.maxReductionDb > HEAVY_DB) {
+      notes.push(`Wall took off up to ${r.maxReductionDb.toFixed(1)} dB at the loudest moment, so hits lose some punch. A lower target, or taming the loudest box in the mix, keeps more.`);
+    } else if (r.targetLufs != null) {
+      notes.push(`${r.pushDb >= 0 ? 'Turned up' : 'Turned down'} ${Math.abs(r.pushDb).toFixed(1)} dB; Wall took off up to ${r.maxReductionDb.toFixed(1)} dB.`);
+    }
+    return notes.map((n) => `<small>${esc(n)}</small>`).join('');
   }
 
   dlg.addEventListener('cancel', (e) => { if (busy) e.preventDefault(); });

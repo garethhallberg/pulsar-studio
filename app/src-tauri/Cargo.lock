@@ -2359,6 +2359,7 @@ name = "pulsar-native"
 version = "0.1.0"
 dependencies = [
  "cpal",
+ "pulsar-dsp",
  "pulsar-engine",
  "pulsar-seq",
  "rtrb",

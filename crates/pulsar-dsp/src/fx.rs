@@ -5,6 +5,8 @@
 use crate::math::{clamp, expf, one_pole_coef, powf, tanhf, PI};
 use libm::{cosf, log10f, sinf, sqrtf};
 
+use crate::loudness::{os_coefficients, Oversample4, OS_DELAY, OS_TAPS};
+
 #[inline]
 pub fn db_to_gain(db: f32) -> f32 {
     powf(10.0, db / 20.0)
@@ -481,47 +483,188 @@ impl Default for Glue {
     }
 }
 
-/// Peak limiter: instant attack, smooth release, then a soft ceiling so
-/// nothing leaves the master above the set level.
+/// Longest look-ahead and delay, in samples (1.5 ms at 192 kHz plus the
+/// oversampler's delay, with room to spare).
+const WALL_MAX: usize = 512;
+
+/// True-peak limiter with look-ahead.
+///
+/// The audio is delayed by `latency()` samples (1.5 ms plus the true-peak
+/// detector's delay) so the gain can come down smoothly *before* a peak
+/// arrives. Peaks are found on the 4× oversampled signal, so the output's
+/// true peak stays under the ceiling, not just its samples.
+///
+/// The gain path: the gain each sample needs (ceiling / true peak), which
+/// may drop at once but rises with a release of 60–200 ms (slower after
+/// sustained limiting, so it doesn't pump); then the lowest of those over
+/// the look-ahead window; then a moving average over the same window, which
+/// ramps the gain down linearly and reaches the needed value exactly as the
+/// peak passes.
+///
+/// With `limit` off it still delays (so switching it never shifts the
+/// timing or clicks) and only a hard clamp at 0 dBFS remains, which music
+/// never reaches.
 pub struct Wall {
-    gain: f32,
-    release: f32,
+    coef: [[f32; OS_TAPS]; 4],
+    os: [Oversample4; 2],
     ceiling: f32,
-    gr_db: f32,
+    push: f32,
+    /// Look-ahead in samples.
+    n: usize,
+    delay: [[f32; WALL_MAX]; 2],
+    dpos: usize,
+    env: f32,
+    rel_fast: f32,
+    rel_slow: f32,
+    busy: f32,
+    busy_coef: f32,
+    // Running minimum over the window: a monotonic queue in a ring.
+    q_val: [f32; WALL_MAX],
+    q_idx: [u32; WALL_MAX],
+    q_head: usize,
+    q_len: usize,
+    t: u32,
+    // Moving average of the minimum.
+    boxbuf: [f32; WALL_MAX],
+    box_pos: usize,
+    box_sum: f64,
+    gain: f32,
+    min_gain: f32,
 }
 
 impl Wall {
     pub const fn new() -> Self {
-        Self { gain: 1.0, release: 0.0, ceiling: 0.97, gr_db: 0.0 }
+        Self {
+            coef: [[0.0; OS_TAPS]; 4],
+            os: [Oversample4::new(); 2],
+            ceiling: 0.891_250_9, // -1 dBTP
+            push: 1.0,
+            n: 72,
+            delay: [[0.0; WALL_MAX]; 2],
+            dpos: 0,
+            env: 1.0,
+            rel_fast: 0.0,
+            rel_slow: 0.0,
+            busy: 0.0,
+            busy_coef: 0.0,
+            q_val: [0.0; WALL_MAX],
+            q_idx: [0; WALL_MAX],
+            q_head: 0,
+            q_len: 0,
+            t: 0,
+            boxbuf: [1.0; WALL_MAX],
+            box_pos: 0,
+            box_sum: 72.0,
+            gain: 1.0,
+            min_gain: 1.0,
+        }
     }
 
     pub fn prepare(&mut self, sr: f32) {
-        self.release = one_pole_coef(0.08, sr);
-        self.gain = 1.0;
+        self.coef = os_coefficients();
+        self.n = (libm::roundf(0.0015 * sr) as usize).clamp(1, WALL_MAX - OS_DELAY - 8);
+        self.rel_fast = one_pole_coef(0.06, sr);
+        self.rel_slow = one_pole_coef(0.2, sr);
+        self.busy_coef = one_pole_coef(1.0, sr);
+        self.reset();
     }
 
-    /// Ceiling in dBFS (-12 .. 0).
+    /// Clear the delay line and the gain state.
+    pub fn reset(&mut self) {
+        self.os = [Oversample4::new(); 2];
+        self.delay = [[0.0; WALL_MAX]; 2];
+        self.dpos = 0;
+        self.env = 1.0;
+        self.busy = 0.0;
+        self.q_head = 0;
+        self.q_len = 0;
+        self.t = 0;
+        self.boxbuf = [1.0; WALL_MAX];
+        self.box_pos = 0;
+        self.box_sum = self.n as f64;
+        self.gain = 1.0;
+        self.min_gain = 1.0;
+    }
+
+    /// Ceiling in dBTP (-12 .. 0).
     pub fn set_ceiling(&mut self, db: f32) {
         self.ceiling = db_to_gain(clamp(db, -12.0, 0.0));
     }
 
+    /// Gain into the limiter in dB (-24 .. +24): the export's loudness
+    /// target sets it; it isn't saved in songs.
+    pub fn set_push(&mut self, db: f32) {
+        self.push = db_to_gain(clamp(db, -24.0, 24.0));
+    }
+
+    /// Samples the audio is delayed by.
+    pub fn latency(&self) -> usize {
+        self.n + OS_DELAY - 1
+    }
+
+    /// Gain reduction now, dB (positive).
     pub fn reduction(&self) -> f32 {
-        self.gr_db
+        -gain_to_db(self.gain)
+    }
+
+    /// Most gain reduction since the last call, dB (positive); then resets.
+    pub fn take_max_reduction(&mut self) -> f32 {
+        let r = -gain_to_db(self.min_gain);
+        self.min_gain = 1.0;
+        r
     }
 
     #[inline]
-    pub fn tick(&mut self, l: f32, r: f32) -> (f32, f32) {
-        let peak = l.abs().max(r.abs());
-        let want = if peak * self.gain > self.ceiling { self.ceiling / peak } else { 1.0 };
-        if want < self.gain {
-            self.gain = want;
+    pub fn tick(&mut self, l: f32, r: f32, limit: bool) -> (f32, f32) {
+        let (l, r) = (l * self.push, r * self.push);
+        let peak = self.os[0].push(l, &self.coef).max(self.os[1].push(r, &self.coef));
+        let need = if limit && peak > self.ceiling { self.ceiling / peak } else { 1.0 };
+
+        // Down at once, up with a release that slows after sustained limiting.
+        if need < self.env {
+            self.env = need;
         } else {
-            self.gain += (want - self.gain) * self.release;
+            let rel = self.rel_fast + (self.rel_slow - self.rel_fast) * self.busy;
+            self.env += (need - self.env) * rel;
         }
-        self.gr_db = -gain_to_db(self.gain);
-        let c = self.ceiling;
-        let soft = |x: f32| c * tanhf(x / c);
-        (soft(l * self.gain), soft(r * self.gain))
+        self.busy += (if self.env < 0.97 { 1.0 } else { 0.0 } - self.busy) * self.busy_coef;
+
+        // Lowest needed gain over the last n + 1 samples.
+        let e = self.env;
+        while self.q_len > 0 && self.q_val[(self.q_head + self.q_len - 1) % WALL_MAX] >= e {
+            self.q_len -= 1;
+        }
+        let back = (self.q_head + self.q_len) % WALL_MAX;
+        self.q_val[back] = e;
+        self.q_idx[back] = self.t;
+        self.q_len += 1;
+        while self.t.wrapping_sub(self.q_idx[self.q_head]) > self.n as u32 {
+            self.q_head = (self.q_head + 1) % WALL_MAX;
+            self.q_len -= 1;
+        }
+        let hold = self.q_val[self.q_head];
+        self.t = self.t.wrapping_add(1);
+
+        // Moving average over n samples: a linear ramp into each peak.
+        self.box_sum += hold as f64 - self.boxbuf[self.box_pos] as f64;
+        self.boxbuf[self.box_pos] = hold;
+        self.box_pos = (self.box_pos + 1) % self.n;
+        let g = ((self.box_sum / self.n as f64) as f32).min(1.0);
+        self.gain = g;
+        if g < self.min_gain {
+            self.min_gain = g;
+        }
+
+        // The audio, delayed to meet its gain: a sample's peaks are judged
+        // OS_DELAY - 1 and OS_DELAY samples after it enters, and the gain
+        // that covers them comes n samples after that.
+        let d = self.latency();
+        self.delay[0][self.dpos] = l;
+        self.delay[1][self.dpos] = r;
+        let rp = (self.dpos + WALL_MAX - d) % WALL_MAX;
+        self.dpos = (self.dpos + 1) % WALL_MAX;
+        let (dl, dr) = (self.delay[0][rp], self.delay[1][rp]);
+        (clamp(dl * g, -1.0, 1.0), clamp(dr * g, -1.0, 1.0))
     }
 }
 
@@ -559,5 +702,131 @@ impl PeakMeter {
 impl Default for PeakMeter {
     fn default() -> Self {
         Self::new()
+    }
+}
+
+#[cfg(test)]
+mod wall_tests {
+    extern crate std;
+    use super::*;
+    use crate::loudness::LoudnessMeter;
+    use std::vec::Vec;
+
+    const SR: f32 = 48_000.0;
+
+    fn wall(ceiling_db: f32) -> Wall {
+        let mut w = Wall::new();
+        w.prepare(SR);
+        w.set_ceiling(ceiling_db);
+        w
+    }
+
+    fn run(w: &mut Wall, x: &[f32], limit: bool) -> Vec<f32> {
+        // Push the input, then enough silence to flush the delay.
+        let mut out = Vec::new();
+        for &s in x.iter().chain(core::iter::repeat_n(&0.0, w.latency() + 8)) {
+            out.push(w.tick(s, s, limit).0);
+        }
+        out
+    }
+
+    fn true_peak_db(x: &[f32]) -> f32 {
+        let mut m = LoudnessMeter::new();
+        m.prepare(SR);
+        for &s in x {
+            m.feed(s, s);
+        }
+        m.true_peak_db()
+    }
+
+    fn noise(n: usize, amp: f32) -> Vec<f32> {
+        let mut seed = 0x1234_5678u32;
+        (0..n)
+            .map(|_| {
+                seed ^= seed << 13;
+                seed ^= seed >> 17;
+                seed ^= seed << 5;
+                amp * (seed as f32 / u32::MAX as f32 * 2.0 - 1.0)
+            })
+            .collect()
+    }
+
+    /// Hostile material, well over the ceiling: the output's true peak (as
+    /// the loudness meter measures it) stays at or under the ceiling.
+    #[test]
+    fn holds_the_true_peak_ceiling() {
+        let n = 48_000;
+        let square: Vec<f32> = (0..n).map(|i| if (i / 60) % 2 == 0 { 2.0 } else { -2.0 }).collect();
+        let quarter: Vec<f32> = (0..n).map(|i| 3.0 * libm::sinf(core::f32::consts::FRAC_PI_2 * i as f32 + 0.785)).collect();
+        let clicks: Vec<f32> = (0..n).map(|i| if i % 997 == 0 { 4.0 } else { 0.01 }).collect();
+        let bursts: Vec<f32> = (0..n).map(|i| if (i / 4000) % 2 == 0 { 0.05 } else { 3.0 * libm::sinf(i as f32 * 0.31) }).collect();
+        for (name, x) in [("square", square), ("quarter-rate sine", quarter), ("clicks", clicks), ("loud noise", noise(n, 4.0)), ("bursts", bursts)] {
+            for ceiling in [-1.0, -0.3, -6.0] {
+                let out = run(&mut wall(ceiling), &x, true);
+                let tp = true_peak_db(&out);
+                assert!(tp <= ceiling + 0.1, "{name} at {ceiling} dBTP: true peak {tp}");
+                assert!(out.iter().all(|s| s.is_finite()));
+            }
+        }
+    }
+
+    /// Below the ceiling it's transparent: the output is the input, delayed
+    /// by exactly `latency()` samples (1.5 ms + the detector's 7).
+    #[test]
+    fn transparent_and_delayed_below_the_ceiling() {
+        let mut w = wall(-1.0);
+        assert_eq!(w.latency(), 72 + 7);
+        let x: Vec<f32> = (0..4000).map(|i| 0.5 * libm::sinf(i as f32 * 0.05)).collect();
+        let out = run(&mut w, &x, true);
+        for (i, &s) in x.iter().enumerate() {
+            assert!((out[i + w.latency()] - s).abs() < 1e-6, "sample {i}");
+        }
+        assert!(w.take_max_reduction() < 1e-4);
+    }
+
+    /// Look-ahead: a sudden loud hit after quiet is turned down before it
+    /// arrives, so the first loud output sample is already under the
+    /// ceiling and the gain was ramping during the quiet samples before it.
+    #[test]
+    fn gain_comes_down_before_the_hit() {
+        let mut w = wall(-1.0);
+        let mut x = std::vec![0.1f32; 2000];
+        x.extend(std::vec![1.8f32; 2000]);
+        let out = run(&mut w, &x, true);
+        let hit = 2000 + w.latency();
+        let ceil = db_to_gain(-1.0);
+        assert!(out[hit] <= ceil + 1e-4, "first loud sample {}", out[hit]);
+        // The quiet samples just before were already turned down...
+        assert!(out[hit - 10] < 0.1 * 0.9, "quiet sample before the hit {}", out[hit - 10]);
+        // ...gradually, not in one step.
+        let steps: Vec<f32> = (hit - 72..hit).map(|i| out[i] / 0.1).collect();
+        for p in steps.windows(2) {
+            assert!(p[0] - p[1] < 0.02, "gain fell too fast: {p:?}");
+        }
+    }
+
+    /// Off: still delayed (so switching never shifts timing), nothing
+    /// changed, except overs are clamped at 0 dBFS.
+    #[test]
+    fn off_is_clean() {
+        let mut w = wall(-6.0);
+        let x = [0.2, 0.9, -0.95, 1.7, -2.0];
+        let out = run(&mut w, &x, false);
+        let d = w.latency();
+        assert_eq!(&out[d..d + 5], &[0.2, 0.9, -0.95, 1.0, -1.0]);
+    }
+
+    /// Push raises the level going in; the ceiling still holds, and the
+    /// gain reduction reported matches.
+    #[test]
+    fn push_and_reduction() {
+        let mut w = wall(-1.0);
+        w.set_push(12.0);
+        let x: Vec<f32> = (0..24_000).map(|i| 0.5 * libm::sinf(i as f32 * 0.0262)).collect(); // 200 Hz, -6 dBFS
+        let out = run(&mut w, &x, true);
+        assert!(true_peak_db(&out) <= -0.9);
+        let gr = w.take_max_reduction();
+        // 0.5 pushed 12 dB is +6 dBFS; to -1 dBTP is about 7 dB.
+        assert!((gr - 7.0).abs() < 0.3, "reduction {gr}");
     }
 }

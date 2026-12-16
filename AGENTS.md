@@ -69,6 +69,16 @@ packing (4 bits per unit, 15 = none), and on the web side `units/<box>.js`,
 still open (it sits out every section). Orbit-1's commit (9122748) is a
 worked example.
 
+**The meter report** (`Engine::take_meters`, `mixer::METERS`) is the audio
+meters (`AUDIO_METERS`), then the case's report (`conductor::REPORT`), then
+five loudness numbers (`LOUDNESS`). Slice each part by its bounds; never
+read "from here to the end". `mixer.js` strips the loudness off before the
+case's scope sees the report.
+
+**Dynamics** are planned and tracked in `docs/mastering.md`. Wall is a
+look-ahead true-peak limiter that always runs (off just stops limiting), so
+the master is delayed by `Wall::latency()`; the mixdown trims that off.
+
 **Takes** record the calls in `PERF` in `web/studio/take.js` at song
 positions. If you add a live-performance call, add it there (and to
 `NOTES`/`OFF` if it's a note).

@@ -143,6 +143,15 @@ h1{margin:20px 0 4px;font:700 clamp(30px,5vw,46px)/1.05 "Archivo Narrow";text-wr
 .strips{display:flex;gap:10px;flex:1}
 .strip,.masterstrip{flex:1;min-width:150px;display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 6px 12px;border-radius:6px;background:linear-gradient(#3a3a3d,#242426);border:1px solid #000;border-top:4px solid var(--led,#efe6cf)}
 .masterstrip{flex:0 0 150px;border-top-color:#efe6cf}
+.loud{width:100%;display:grid;gap:4px;font-size:12px;color:var(--mute)}
+.loud .lbar{position:relative;height:8px;border:1px solid #000;border-radius:3px;background:linear-gradient(90deg,#1b2a10 0 65%,#2c2a10 65% 80%,#341414 80%)}
+.loud .lbar i{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,#6fae1c,#b8ff3a 65%,#ffd23a 80%,#ff5a3a)}
+.loud .lbar b{position:absolute;top:-2px;bottom:-2px;width:2px;left:0;background:#efe6cf}
+.loud dl{display:grid;grid-template-columns:auto 1fr;gap:0 6px;margin:0;align-items:baseline}
+.loud dt{font-weight:700;color:var(--mute)}
+.loud dd{margin:0;text-align:right;font:18px/1.05 VT323,monospace;color:#b8ff3a}
+.loud.over dd[data-l=tp]{color:#ff5a3a}
+.loud small{text-align:center;font-size:11px}
 .strip h3,.masterstrip h3{margin:0;font:700 16px/1 "Archivo Narrow";letter-spacing:.04em;color:#efe6cf}
 .strip .kn{width:54px}.strip .knob{width:38px;height:38px}
 .eqk,.sendk{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 4px}
@@ -273,6 +282,8 @@ dialog.export .prog[hidden]{display:none}
 dialog.export .prog i{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,#6fae1c,#b8ff3a);transition:width .1s linear}
 dialog.export .prog span{position:relative;display:block;text-align:center;font-size:13px;line-height:24px;color:#fff;mix-blend-mode:difference}
 dialog.export .done{margin:0;padding:8px 10px;border-radius:5px;background:#b8ff3a1a;border:1px solid #b8ff3a55}
+dialog.export .done small{display:block;margin-top:4px;color:var(--ink);opacity:.8}
+dialog.export .own[hidden]{display:none}
 dialog.export menu{display:flex;justify-content:flex-end;gap:8px;margin:0;padding:0}
 dialog.export .go{background:#b8ff3a;color:#111;border-color:#000}
 

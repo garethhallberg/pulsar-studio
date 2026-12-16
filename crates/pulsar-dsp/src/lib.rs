@@ -20,6 +20,7 @@ pub mod filter;
 pub mod fx;
 pub mod juno;
 pub mod kits;
+pub mod loudness;
 pub mod math;
 pub mod noise;
 pub mod orbit;

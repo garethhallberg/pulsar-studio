@@ -4,6 +4,11 @@ Planned 16 December 2026. The aim: recordings and exports from Pulsar that
 sound finished and sit at the right loudness for where they're going
 (streaming, Bandcamp, a club), measured rather than guessed.
 
+**Status:** steps 1 and 2 built 16 December 2026: the loudness meter (live on
+the Mixer's master strip and in every export's summary), Wall as a
+look-ahead true-peak limiter, and the export's loudness target. Steps 3 and
+4 are next.
+
 ## Where it starts
 
 The master chain is `strips + sends → master fader → Glue → Wall → out`.
@@ -25,7 +30,7 @@ The master chain is `strips + sends → master fader → Glue → Wall → out`.
 
 ## The plan, in order
 
-### 1. Measure: a loudness meter (build now)
+### 1. Measure: a loudness meter (built)
 
 A `LoudnessMeter` in `pulsar-dsp`, used live by the engine and offline by the
 mixdown, so both report the same numbers.
@@ -42,12 +47,16 @@ mixdown, so both report the same numbers.
 - **Loudness range** (EBU Tech 3342) in the export summary.
 - Shown on the Mixer's master section: momentary and short-term as bars,
   integrated and true peak as numbers, reset on Start.
+- As built: `pulsar_dsp::loudness::LoudnessMeter`. True peak uses a
+  16-tap-per-phase Kaiser-windowed sinc interpolator (`Oversample4`), shared
+  with Wall. The engine reports the five numbers last in the meter report
+  (`mixer::LOUDNESS`), after the case's scope.
 - Checked against EBU Tech 3341 test cases (e.g. a −23 dBFS 1 kHz stereo
   sine reads −23.0 LUFS; a full-scale sine at a quarter of the sample rate,
   sampled 45° off its peaks, has a sample peak of −3 dBFS but a true peak of
   0 dBTP).
 
-### 2. A true-peak limiter and a loudness target (build now)
+### 2. A true-peak limiter and a loudness target (built)
 
 **Wall becomes a look-ahead true-peak limiter.**
 
@@ -73,8 +82,14 @@ mixdown, so both report the same numbers.
   Wall and never saved in songs) and renders again, up to three passes,
   until it lands within 0.2 LU. Wall is switched on with a −1 dBTP ceiling
   for the export.
+- As built, later passes step by the loudness actually gained per dB of
+  push in the previous two (the secant method), up to four passes. When more
+  push stops adding loudness (a sparse mix limited to −1 dBTP only gets so
+  loud), it stops and the summary says the target was out of reach and how
+  loud the mix gets. Exports start on the downbeat: Wall's delay is trimmed
+  off the front.
 - The gain is capped at +18 dB. If hitting the target needs heavy limiting,
-  the summary says so (how much gain reduction at most), because a mix that
+  the summary says so (over 6 dB of gain reduction), because a mix that
   quiet usually wants fixing in the mix, not at the limiter.
 - The summary reports integrated loudness, true peak, loudness range,
   loudest short-term moment and the limiter's most gain reduction.

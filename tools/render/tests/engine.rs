@@ -890,8 +890,10 @@ fn modular_follows_muted_orbit_and_respects_section_mute() {
     assert!(rms(&l[100000..]) < 0.001);
 }
 
+/// The case's part of the meter report (loudness follows it).
 fn modular_report(e: &mut Engine) -> &[f32] {
-    &e.take_meters()[pulsar_engine::mixer::AUDIO_METERS..]
+    use pulsar_engine::mixer::{AUDIO_METERS, LOUDNESS, METERS};
+    &e.take_meters()[AUDIO_METERS..METERS - LOUDNESS]
 }
 
 fn advance_samples(e: &mut Engine, n: usize) {
@@ -1205,4 +1207,38 @@ fn voltage_inverts_before_offset_and_bounds_feedback() {
     e.set_param(unit::MOD, 327, 0.);
     advance_samples(&mut e, 8000);
     assert_eq!(modular_report(&mut e)[69], -10.);
+}
+
+// ---- loudness on the master --------------------------------------------------
+
+fn loudness(e: &mut Engine) -> [f32; 5] {
+    use pulsar_engine::mixer::{LOUDNESS, METERS};
+    let m = e.take_meters();
+    m[METERS - LOUDNESS..].try_into().unwrap()
+}
+
+/// The meter report ends with momentary, short-term and integrated
+/// loudness, true peak and range, measured after Wall; Start begins a new
+/// measurement.
+#[test]
+fn master_loudness_is_reported_and_reset_on_start() {
+    let mut e = engine();
+    for i in 0..16 {
+        e.set_orbit_step(0, i, orbit_note((i % 5) as u8, 0, i % 4 == 0));
+    }
+    e.set_param(unit::GLOBAL, param::WALL_PUSH, 12.0); // drive Wall hard
+    e.start();
+    let (l, _) = render(&mut e, 4.0, SR);
+    let [m, s, i, tp, lra] = loudness(&mut e);
+    for v in [m, s, i] {
+        assert!(v > -40.0 && v < 0.0, "loudness {v}");
+    }
+    // Wall's default ceiling is -1 dBTP, and it holds while driven 12 dB.
+    assert!(tp <= -0.9 && tp > -6.0, "true peak {tp}");
+    assert!(lra >= 0.0);
+    assert!(l.iter().all(|x| x.abs() <= 0.9));
+    e.stop();
+    e.start();
+    render(&mut e, 0.2, SR);
+    assert_eq!(loudness(&mut e)[2], pulsar_dsp::loudness::SILENT_LUFS, "integrated starts again");
 }

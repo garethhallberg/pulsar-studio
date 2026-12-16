@@ -157,6 +157,9 @@ pub mod param {
     pub const GLUE_RELEASE: u32 = 32;
     pub const WALL_ON: u32 = 40;
     pub const WALL_CEILING: u32 = 41;
+    /// Gain into Wall in dB (-24..24). Set by the export's loudness target;
+    /// the UI never sends it and songs don't save it.
+    pub const WALL_PUSH: u32 = 42;
 }
 
 pub struct Engine {
@@ -276,6 +279,7 @@ impl Engine {
                 param::GLUE_RELEASE => m.set_glue(None, Some(v)),
                 param::WALL_ON => m.wall_on = on,
                 param::WALL_CEILING => m.wall.set_ceiling(v),
+                param::WALL_PUSH => m.wall.set_push(v),
                 _ => {}
             }
             return;
@@ -621,6 +625,8 @@ impl Engine {
     }
 
     pub fn start(&mut self) {
+        // A new play is a new loudness measurement.
+        self.mix.loudness.reset();
         self.timed.clear();
         self.clock.start();
         self.case.reset();
@@ -679,7 +685,7 @@ impl Engine {
     /// Peak levels since the last call; layout in `mixer::METERS`.
     pub fn take_meters(&mut self) -> &[f32; METERS] {
         let out = self.mix.take_meters();
-        self.case.report(&mut out[mixer::AUDIO_METERS..], self.clock.is_playing());
+        self.case.report(&mut out[mixer::AUDIO_METERS..mixer::AUDIO_METERS + conductor::REPORT], self.clock.is_playing());
         out
     }
 

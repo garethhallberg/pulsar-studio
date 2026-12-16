@@ -334,6 +334,9 @@ struct ExportRequest {
     sample_rate: u32,
     bits: u16,
     max_tail: f32,
+    /// Integrated loudness to reach, LUFS (`None`: as mixed).
+    #[serde(default)]
+    target_lufs: Option<f32>,
 }
 
 #[derive(Serialize)]
@@ -343,6 +346,13 @@ struct ExportDone {
     seconds: f64,
     tail: f64,
     peak_db: f32,
+    lufs: f32,
+    true_peak_db: f32,
+    range_lu: f32,
+    max_short_lufs: f32,
+    max_reduction_db: f32,
+    push_db: f32,
+    target_lufs: Option<f32>,
 }
 
 /// Choose where to save, then render the song to a WAV, reporting progress
@@ -373,6 +383,7 @@ async fn export_audio(app: AppHandle, req: ExportRequest) -> Result<Option<Expor
         bars: req.bars.clamp(1, 2048),
         bits: if req.bits == 16 { 16 } else { 24 },
         max_tail: req.max_tail.clamp(0.0, 30.0),
+        target_lufs: req.target_lufs.filter(|t| t.is_finite()).map(|t| t.clamp(-30.0, -5.0)),
     };
     let h = app.clone();
     let out = path.clone();
@@ -381,7 +392,19 @@ async fn export_audio(app: AppHandle, req: ExportRequest) -> Result<Option<Expor
             let _ = h.emit("pulsar://export", p);
         });
         mixdown::write_wav(&out, &samples, spec.sample_rate, spec.bits).map_err(|e| format!("Couldn't write {}: {e}", out.display()))?;
-        Ok::<_, String>(ExportDone { path: out.display().to_string(), seconds: s.seconds, tail: s.tail, peak_db: s.peak_db })
+        Ok::<_, String>(ExportDone {
+            path: out.display().to_string(),
+            seconds: s.seconds,
+            tail: s.tail,
+            peak_db: s.peak_db,
+            lufs: s.lufs,
+            true_peak_db: s.true_peak_db,
+            range_lu: s.range_lu,
+            max_short_lufs: s.max_short_lufs,
+            max_reduction_db: s.max_reduction_db,
+            push_db: s.push_db,
+            target_lufs: spec.target_lufs,
+        })
     })
     .await
     .map_err(|e| e.to_string())?

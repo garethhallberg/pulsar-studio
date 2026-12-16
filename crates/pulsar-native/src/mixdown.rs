@@ -9,12 +9,19 @@
 //! A recorded take (calls stamped with song positions) is fed to the
 //! engine's timed queue as rendering goes, so knob rides, mutes and live
 //! notes land exactly where they were played.
+//!
+//! Every export is measured (BS.1770 loudness, true peak, loudness range).
+//! With a loudness target, the song is rendered, measured, and rendered
+//! again with a gain into Wall (switched on at -1 dBTP) until the
+//! integrated loudness lands within 0.2 LU, up to four passes.
 
 use std::fs::File;
 use std::io::{self, BufWriter, Write};
 use std::path::Path;
 
 use crate::{new_engine, Call};
+use pulsar_dsp::loudness::{LoudnessMeter, SILENT_LUFS};
+use pulsar_engine::{param, unit};
 
 #[derive(Clone, Copy, Debug)]
 pub struct Spec {
@@ -25,6 +32,8 @@ pub struct Spec {
     pub bits: u16,
     /// Longest tail to keep after the last bar, in seconds.
     pub max_tail: f32,
+    /// Integrated loudness to reach, LUFS. `None` leaves the mix as it is.
+    pub target_lufs: Option<f32>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -35,7 +44,29 @@ pub struct Summary {
     pub tail: f64,
     /// Highest sample, in dBFS.
     pub peak_db: f32,
+    /// Integrated loudness, LUFS.
+    pub lufs: f32,
+    /// Highest true peak, dBTP.
+    pub true_peak_db: f32,
+    /// Loudness range, LU.
+    pub range_lu: f32,
+    /// Loudest short-term (3 s) moment, LUFS.
+    pub max_short_lufs: f32,
+    /// Most gain reduction Wall applied, dB.
+    pub max_reduction_db: f32,
+    /// Gain into Wall for the loudness target, dB (0 without one).
+    pub push_db: f32,
+    /// Renders it took (1 without a target).
+    pub passes: u32,
 }
+
+/// Passes at most, how close counts as on target (LU), and the most gain
+/// a target may add (dB). A target the mix can't reach (a sparse mix limited
+/// to -1 dBTP only gets so loud) ends at the loudest pass, a short way off;
+/// the caller compares `lufs` with the target to say so.
+const PASSES: u32 = 4;
+const CLOSE_LU: f32 = 0.2;
+const MAX_PUSH_DB: f32 = 18.0;
 
 /// Below this (about -90 dBFS) the tail counts as silent.
 const SILENCE: f32 = 3.2e-5;
@@ -49,6 +80,50 @@ const TAKE_AHEAD: f64 = 32.0;
 /// Render to interleaved stereo. `take` is calls at song positions (16th
 /// steps since start), in any order. `progress` gets 0..1 now and then.
 pub fn render(calls: &[Call], take: &[(f64, Call)], spec: Spec, mut progress: impl FnMut(f32)) -> (Vec<f32>, Summary) {
+    let Some(target) = spec.target_lufs else {
+        return render_pass(calls, take, spec, None, &mut progress);
+    };
+    let mut push = 0.0f32;
+    let mut best: Option<(Vec<f32>, Summary)> = None;
+    let mut passes = 0;
+    let mut last: Option<(f32, f32)> = None; // (push, loudness) of the pass before
+    while passes < PASSES {
+        let base = passes as f32;
+        let (out, s) = render_pass(calls, take, spec, Some(push), &mut |p| progress(((base + p) / PASSES as f32).min(0.99)));
+        passes += 1;
+        let miss = target - s.lufs;
+        if best.as_ref().is_none_or(|(_, b)| (target - b.lufs).abs() > miss.abs()) {
+            best = Some((out, s));
+        }
+        if s.lufs <= SILENT_LUFS + 1.0 || miss.abs() <= CLOSE_LU {
+            break;
+        }
+        // Limiting makes each dB of push worth less than a dB of loudness.
+        // The first step assumes a dB for a dB; after that, the slope seen
+        // between the last two passes (secant method).
+        let slope = match last {
+            Some((p0, l0)) if (push - p0).abs() > 0.01 => ((s.lufs - l0) / (push - p0)).clamp(0.1, 1.0),
+            _ => 1.0,
+        };
+        // Pushing harder no longer makes it louder, only more crushed: as
+        // loud as this mix goes at -1 dBTP. Stop; the summary shows the gap.
+        if slope < 0.15 && last.is_some() {
+            break;
+        }
+        last = Some((push, s.lufs));
+        let next = (push + miss / slope).clamp(-24.0, MAX_PUSH_DB);
+        if (next - push).abs() < 0.01 {
+            break; // at the cap
+        }
+        push = next;
+    }
+    progress(1.0);
+    let (out, s) = best.expect("at least one pass");
+    (out, Summary { passes, ..s })
+}
+
+/// One render. `push_db`: force Wall on at -1 dBTP with this gain into it.
+fn render_pass(calls: &[Call], take: &[(f64, Call)], spec: Spec, push_db: Option<f32>, progress: &mut dyn FnMut(f32)) -> (Vec<f32>, Summary) {
     let mut take: Vec<(f64, Call)> = take.iter().copied().filter(|(at, c)| at.is_finite() && *at >= 0.0 && !matches!(c, Call::Start | Call::Stop)).collect();
     take.sort_by(|a, b| a.0.total_cmp(&b.0));
     let mut next = 0;
@@ -61,6 +136,12 @@ pub fn render(calls: &[Call], take: &[(f64, Call)], spec: Spec, mut progress: im
             c.apply(&mut e);
         }
     }
+    if let Some(db) = push_db {
+        e.set_param(unit::GLOBAL, param::WALL_ON, 1.0);
+        e.set_param(unit::GLOBAL, param::WALL_CEILING, -1.0);
+        e.set_param(unit::GLOBAL, param::WALL_PUSH, db);
+    }
+    let mut max_reduction = 0.0f32;
     let end_step = spec.bars.max(1) as i64 * 16;
     e.stop_at(end_step);
     e.start();
@@ -79,6 +160,7 @@ pub fn render(calls: &[Call], take: &[(f64, Call)], spec: Spec, mut progress: im
         // In the last step, go a frame at a time so the end is exact.
         let n = if e.current_step() >= end_step - 1 { 1 } else { BLOCK };
         e.process(&mut l[..n], &mut r[..n]);
+        max_reduction = max_reduction.max(e.mix.wall.take_max_reduction());
         let ended = !e.is_playing();
         push(&mut out, &l, &r, n);
         if ended {
@@ -94,8 +176,11 @@ pub fn render(calls: &[Call], take: &[(f64, Call)], spec: Spec, mut progress: im
             break;
         }
     }
-    // The frame where the engine stopped is the first of the tail.
-    let body = (out.len() / 2).saturating_sub(1);
+    // The frame where the engine stopped is the first of the tail; Wall's
+    // look-ahead delays the audio by `latency` frames, so the bars end that
+    // much later in `out`. They're trimmed off the start below.
+    let latency = e.mix.wall.latency();
+    let body = (out.len() / 2).saturating_sub(1) + latency;
 
     // The tail: render until it has been quiet for a while, or the limit.
     let max_tail = (spec.max_tail.max(0.0) * sr) as usize;
@@ -103,6 +188,7 @@ pub fn render(calls: &[Call], take: &[(f64, Call)], spec: Spec, mut progress: im
     let (mut tail, mut quiet) = (0usize, 0usize);
     while tail < max_tail {
         e.process(&mut l, &mut r);
+        max_reduction = max_reduction.max(e.mix.wall.take_max_reduction());
         let loud = l.iter().chain(r.iter()).any(|x| x.abs() > SILENCE);
         quiet = if loud { 0 } else { quiet + BLOCK };
         push(&mut out, &l, &r, BLOCK);
@@ -111,6 +197,11 @@ pub fn render(calls: &[Call], take: &[(f64, Call)], spec: Spec, mut progress: im
             break;
         }
     }
+    // Undo Wall's delay, so the export starts on the downbeat and the bars
+    // end exactly where they should (loops line up).
+    let latency = latency.min(out.len() / 2);
+    out.drain(..latency * 2);
+    let body = body - latency;
     // Trim trailing silence back to the last sound plus a little air.
     let air = (0.05 * sr) as usize;
     let last_loud = out.chunks(2).rposition(|f| f[0].abs() > SILENCE || f[1].abs() > SILENCE).map_or(body, |i| i + 1);
@@ -119,11 +210,23 @@ pub fn render(calls: &[Call], take: &[(f64, Call)], spec: Spec, mut progress: im
     progress(1.0);
 
     let peak = out.iter().fold(0f32, |m, x| m.max(x.abs()));
+    let mut meter = LoudnessMeter::new();
+    meter.prepare(sr);
+    for f in out.chunks_exact(2) {
+        meter.feed(f[0], f[1]);
+    }
     let summary = Summary {
         frames,
         seconds: frames as f64 / sr as f64,
         tail: (frames - body) as f64 / sr as f64,
-        peak_db: if peak > 0.0 { 20.0 * peak.log10() } else { -f32::INFINITY },
+        peak_db: if peak > 0.0 { 20.0 * peak.log10() } else { SILENT_LUFS },
+        lufs: meter.integrated(),
+        true_peak_db: meter.true_peak_db(),
+        range_lu: meter.range(),
+        max_short_lufs: meter.max_short_term(),
+        max_reduction_db: max_reduction,
+        push_db: push_db.unwrap_or(0.0),
+        passes: 1,
     };
     (out, summary)
 }
@@ -199,7 +302,7 @@ mod tests {
 
     #[test]
     fn renders_whole_bars_then_a_tail() {
-        let spec = Spec { sample_rate: 48_000, bars: 2, bits: 24, max_tail: 10.0 };
+        let spec = Spec { sample_rate: 48_000, bars: 2, bits: 24, max_tail: 10.0, target_lufs: None };
         let mut prog = vec![];
         let (out, s) = render(&groove(), &[], spec, |p| prog.push(p));
         // 2 bars at 120 BPM = 4 s exactly
@@ -221,7 +324,7 @@ mod tests {
 
     #[test]
     fn tail_is_capped() {
-        let spec = Spec { sample_rate: 48_000, bars: 1, bits: 16, max_tail: 0.1 };
+        let spec = Spec { sample_rate: 48_000, bars: 1, bits: 16, max_tail: 0.1, target_lufs: None };
         let (_, s) = render(&groove(), &[], spec, |_| {});
         assert!(s.tail <= 0.11, "{s:?}");
     }
@@ -230,7 +333,7 @@ mod tests {
     fn take_events_land_in_the_render() {
         // Mute Vector-9 from bar 2 (step 16): bar 1 has kicks, bar 2 is silent.
         let mute = Call::parse("set_param", &[1.0, 1.0, 1.0]).unwrap();
-        let spec = Spec { sample_rate: 48_000, bars: 2, bits: 24, max_tail: 0.0 };
+        let spec = Spec { sample_rate: 48_000, bars: 2, bits: 24, max_tail: 0.0, target_lufs: None };
         let (out, _) = render(&groove(), &[(16.0, mute)], spec, |_| {});
         let rms = |a: f64, b: f64| {
             let x = &out[(a * 48_000.0) as usize * 2..(b * 48_000.0) as usize * 2];
@@ -243,6 +346,49 @@ mod tests {
         let many: Vec<(f64, Call)> = (0..5000).map(|i| (i as f64 * 0.006, Call::parse("set_param", &[1.0, 0.0, 0.8]).unwrap())).collect();
         let (out2, _) = render(&groove(), &many, spec, |_| {});
         assert!(out2.iter().any(|x| x.abs() > 0.1));
+    }
+
+    /// The export starts on the downbeat: Wall's look-ahead delay is
+    /// trimmed off, so the first kick begins in the first few frames.
+    #[test]
+    fn starts_on_the_downbeat() {
+        let spec = Spec { sample_rate: 48_000, bars: 1, bits: 24, max_tail: 0.5, target_lufs: None };
+        let (out, _) = render(&groove(), &[], spec, |_| {});
+        let first = out.chunks(2).position(|f| f[0].abs() > 1e-3).unwrap();
+        assert!(first < 8, "first sound at frame {first}");
+    }
+
+    /// Every export is measured, and a loudness target is reached within
+    /// 0.2 LU (louder or quieter than the mix), with the true peak held at
+    /// -1 dBTP and the push and limiting reported.
+    #[test]
+    fn loudness_target() {
+        let base = Spec { sample_rate: 48_000, bars: 4, bits: 24, max_tail: 1.0, target_lufs: None };
+        let (_, mixed) = render(&groove(), &[], base, |_| {});
+        assert!(mixed.lufs > -40.0 && mixed.lufs < -5.0, "{mixed:?}");
+        assert_eq!((mixed.passes, mixed.push_db), (1, 0.0));
+        for target in [-14.0, -30.0, -9.0] {
+            let mut prog = vec![];
+            let (out, s) = render(&groove(), &[], Spec { target_lufs: Some(target), ..base }, |p| prog.push(p));
+            if target == -9.0 {
+                // Kicks alone, limited to -1 dBTP, top out around -11.4 LUFS:
+                // it stops pushing when more gain stops adding loudness.
+                assert!(s.lufs < -10.5 && s.lufs > -12.5, "{s:?}");
+                assert!(s.push_db < MAX_PUSH_DB, "{s:?}");
+            } else {
+                assert!((s.lufs - target).abs() <= 0.2, "target {target}: {s:?}");
+            }
+            assert!(s.true_peak_db <= -0.9, "target {target}: {s:?}");
+            assert!(s.passes >= 1 && s.passes <= 3);
+            assert!((s.push_db > 0.0) == (target > mixed.lufs), "push the right way: {s:?}");
+            // The summary measures the samples that are written.
+            let mut m = LoudnessMeter::new();
+            m.prepare(48_000.0);
+            out.chunks(2).for_each(|f| m.feed(f[0], f[1]));
+            assert!((m.integrated() - s.lufs).abs() < 1e-3);
+            assert!(prog.windows(2).all(|w| w[1] >= w[0]), "progress only goes up");
+            assert_eq!(*prog.last().unwrap(), 1.0);
+        }
     }
 
     #[test]
