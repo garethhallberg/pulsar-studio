@@ -1542,7 +1542,9 @@ You take a finished song and make its exports sound their best: a mix that isn't
 
 ### 2b. Let the kick through
 
-If the kick and bass fight (the low end sounds blurred or Wall works hardest on the downbeats), turn **Duck** up a little on the bass strip, about **−4 to −6 dB** with **Time 150 ms**. The bass steps aside for each kick, so the track gets cleaner and Wall has less to do at the same loudness.
+If the kick and bass fight (the low end sounds blurred or Wall works hardest on the downbeats), make the bass step aside for each kick. On the Mixer, find the strip of the box playing your bass line: usually **SQUELCH-03** (or **ORBIT-1** or a modular output if that's your bass). Turn its **Duck** to about **−4 to −6 dB** and **Time** to **150 ms**. The track gets cleaner and Wall has less to do at the same loudness.
+
+Leave Duck off on the drum strips (PULSAR-16 and VECTOR-9): the kick is what sets Duck off, and ducking the drums would make the snare and hats pump with it.
 
 ### 3. Read the whole song
 
