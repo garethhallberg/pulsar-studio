@@ -85,6 +85,10 @@ As built (13 December 2026): three play modes — **Pattern** (each box loops it
 - ADSR plus gate mode; portamento (off / on / auto).
 - Variable-length sequencer (up to 64 steps) with rests, ties and live transpose; latchable arpeggiator.
 
+### Dynamics and mastering · 16 December 2026
+
+Recordings and exports should be measured, not guessed. The plan is in [mastering.md](mastering.md): first a BS.1770 loudness meter (momentary, short-term, integrated, true peak) live and in the export summary, and a look-ahead true-peak limiter in place of Wall with an export loudness target (*As mixed*, −14, −11, −8 LUFS or custom); then a better Glue and a per-channel compressor pedal with kick ducking.
+
 ### Native Rust engine
 - All DSP (voices, filters, envelopes, pedals, mixer) and the sequencer clock are written in Rust (`pulsar-dsp`, `pulsar-seq`, `pulsar-engine`, all `no_std`, no allocation in the audio path).
 - **Mac app:** `pulsar-native` runs the engine on Core Audio via `cpal`. Calls are parsed on the UI side into small `Copy` values and applied on the audio thread; `Renderer` is the device-free core used by tests and the `replay` example.

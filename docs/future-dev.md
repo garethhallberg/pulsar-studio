@@ -14,7 +14,7 @@ The [core studio](design.md) and [generative synthesis milestone](modular.md#gen
 - **Sections** — add the agreed per-box restart option. Keep free-running patterns as the default. Explore small independent tempo nudges, longer patterns across the rack, more banks and per-instance section overrides.
 - **Pedalboards** — input drive and four reorderable inserts per strip, with smooth bypass. Candidates include overdrive, fuzz, phaser, flanger, chorus, tremolo, auto-wah, bitcrusher, ring modulation, spring reverb, tape saturation and a stereo widening chorus.
 - **Editing** — studio-wide undo and redo, comparable and restorable song snapshots, take trimming and controls that follow take playback.
-- **Mixdown** — individual stems, master LUFS metering, a loudness target and true-peak limiting. Consider Type 1 MIDI file export if needed.
+- **Mixdown** — planned in [Dynamics and mastering](mastering.md): LUFS metering, a true-peak limiter and an export loudness target first, then a better Glue, a per-channel compressor pedal with ducking, and stems. Consider Type 1 MIDI file export if needed.
 - **Mac app** — output device selection and bundled fonts. Start and Stop already have a Transport menu.
 - **Instruments** — consider a second compact sequenced monosynth, preset rhythm boxes, analogue drums and sample-based Latin percussion.
 
