@@ -5,12 +5,16 @@ It is a **Mac app** (Tauri): the studio UI in a native window, the engine
 running natively on Core Audio. (It began as a browser rack with the engine
 in WebAssembly; that version was retired on 14 December 2026.)
 
-**[Tutorials](docs/tutorials.md)**: thirty-one of them, from a first 808 beat to whole tracks
+**[Tutorials](docs/tutorials.md)**: thirty-two of them, from a first 808 beat to whole tracks
+
+**[Your first cables](docs/first-cables.html)** · [Markdown edition](docs/first-cables.md) — four independent patches from an empty case, with audio comparisons and help tracing silence.
+
+**[Modular workshop](docs/modular-workshop.html)** · [Markdown edition](docs/modular-workshop.md) — learn to write a reply to a riff, arrange [Undertow](songs/Undertow.pulsar.json) and perform [Undertow Hour](songs/Undertow%20Hour.pulsar.json) with the case and Pulsar-16.
 
 More docs: [design and roadmap](docs/design.md) · [modular case](docs/modular.md) · [future development](docs/future-dev.md) ·
 [AGENTS.md](AGENTS.md) (how to build, test and change the code safely)
 
-Open [the offline guide](docs/tutorials.html) in a browser alongside the Mac app. After editing `docs/tutorials.md`, run `python3 tools/tutorials.py` with Python-Markdown installed to refresh it.
+Open [the offline guide](docs/tutorials.html) in a browser alongside the Mac app. After editing a guide in Markdown, run `python3 tools/tutorials.py` with Python-Markdown installed to refresh the offline pages.
 
 ## What's in the rack
 
@@ -22,6 +26,8 @@ Open [the offline guide](docs/tutorials.html) in a browser alongside the Mac app
 | Nova-6 | Juno-style chords | `juno::Juno` (6 voices) + `chorus::Chorus` |
 | Orbit-1 | SH-101-style monosynth | `orbit::Orbit` |
 | Modular | Patchable teaching case | `pulsar_engine::modular` |
+
+On rail 6, Sample A and B play one-shots or loops from your own recordings. Try [Trigger a passing car](docs/first-cables.md#trigger-a-passing-car) or open [Roadside](songs/Roadside.pulsar.json). Each song can carry two 15-second mono clips.
 
 Start with [Your first patch](docs/tutorials.md#tutorial-16-your-first-patch) or open [Seven Steps](songs/Seven%20Steps.pulsar.json) and choose Modular (⌘4). [Tutorial 17](docs/tutorials.md#tutorial-17-conducting-a-sequence) covers Conductor-8 and [Tutorial 18](docs/tutorials.md#tutorial-18-read-the-oscilloscope) covers the scope. [Tutorial 19](docs/tutorials.md#tutorial-19-a-whole-track-boxes-and-case-together) builds a whole track with the boxes and the case together. [Tutorials 20–23](docs/tutorials.md#tutorial-20-catch-a-voltage) turn noise into a melody with **Steps**, **Tuned** and **Glide**.
 
@@ -245,7 +251,7 @@ writes it, rejects foreign or newer files with a clear message, and has a
 place for migrations. Lists of plain values (a row of steps) stay on one
 line, so files diff well in git.
 
-`songs/` has the five grooves and six modular examples. [Tutorials 28–31](docs/tutorials.md#tutorial-28-one-more-turn-how-a-groove-evolves) each include a complete arrangement. Start with [One More Turn](songs/One%20More%20Turn.pulsar.json) to hear how one acid riff can carry a whole track.
+`songs/` has the five grooves and the tutorial songs. [Tutorials 28–31](docs/tutorials.md#tutorial-28-one-more-turn-how-a-groove-evolves) each include a complete arrangement. Start with [One More Turn](songs/One%20More%20Turn.pulsar.json) to hear how one acid riff can carry a whole track.
 
 **A song file is untrusted data**, since songs get shared. Every `restore()`
 takes only the fields a part already has, of the same type, through the

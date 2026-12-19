@@ -13,6 +13,7 @@ pub mod calls;
 mod inserts;
 pub mod mixer;
 pub mod modular;
+pub mod player;
 mod conductor;
 pub mod song;
 pub mod timed;
@@ -76,6 +77,9 @@ pub mod param {
     pub const MOD_EXTRA_INPUT: u32 = 330;
     pub const MOD_VOLTAGE: u32 = 324;
     pub const MOD_UTILITY_INPUT: u32 = 348;
+    pub const MOD_SAMPLE_INPUT: u32 = 356;
+    pub const MOD_SAMPLE_LOOP: u32 = 358;
+    pub const MOD_SAMPLE_FIRE: u32 = 360;
     // drums
     pub const ACCENT_LEVEL: u32 = 3;
     // chord unit sequencing
@@ -727,6 +731,14 @@ impl Engine {
 
     /// Render stereo audio.
     pub fn process(&mut self, left: &mut [f32], right: &mut [f32]) {
+        self.process_with_samples(left, right, [&[], &[]]);
+    }
+
+    pub fn sample_changed(&mut self, slot: usize) {
+        self.case.sample_changed(slot);
+    }
+
+    pub fn process_with_samples(&mut self, left: &mut [f32], right: &mut [f32], pcm: [&[i16]; 2]) {
         let step_samples = self.clock.step_samples();
         self.ob.set_clock(step_samples, self.clock.is_playing());
         self.sync_echo(false);
@@ -790,7 +802,7 @@ impl Engine {
                     nv_note: self.nv.cv_note as f32,
                     nv_gate: self.nv.gate_cv(),
                 };
-                self.case.tick(&self.ob.voice, &studio, beat, pulse, self.clock.step_samples())
+                self.case.tick(&self.ob.voice, &studio, beat, pulse, self.clock.step_samples(), pcm)
             } else {
                 (0.0, 0.0)
             };

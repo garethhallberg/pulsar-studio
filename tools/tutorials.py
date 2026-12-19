@@ -1,4 +1,4 @@
-"""Build docs/tutorials.html from the guide. Requires Python-Markdown."""
+"""Build the offline guides from Markdown. Requires Python-Markdown."""
 from html import escape
 from pathlib import Path
 import re
@@ -6,30 +6,18 @@ import re
 import markdown
 
 docs = Path(__file__).resolve().parents[1] / "docs"
-source = (docs / "tutorials.md").read_text(encoding="utf-8")
-chapters = re.split(r"^## ", source, flags=re.M)[1:]
-links, sections = [], []
-for i, chapter in enumerate(chapters):
-    title, body = chapter.split("\n", 1)
-    anchor = re.sub("[^a-z0-9]+", "-", title.lower()).strip("-")
-    label = escape(re.sub(r"^Tutorial \d+: ", "", title))
-    number = f"{i:02}" if i else "•"
-    links.append(f'<a href="#{anchor}"><b>{number}</b>{label}</a>')
-    content = markdown.markdown(body, extensions=["tables", "sane_lists"])
-    content = content.replace("<table>", '<div class="scroll" tabindex="0"><table>').replace("</table>", "</table></div>")
-    sections.append(f'<section id="{anchor}"><h2><small>{number}</small>{label}</h2>\n{content}</section>')
-
 page = """<!doctype html>
 <html lang="en-GB">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Pulsar Studio · Tutorials</title>
+<title>PAGE_TITLE</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#141619;color:#e6e5df;font:17px/1.65 system-ui,sans-serif}
 .layout{max-width:1250px;margin:auto;display:grid;grid-template-columns:310px minmax(0,1fr)}
 aside{position:sticky;top:0;height:100vh;overflow:auto;background:#1c2025;border-inline:1px solid #32383c;padding:22px 12px}
 .brand{display:flex;gap:12px;align-items:center;padding:6px 12px 18px;font-weight:750;font-size:20px;color:white;text-decoration:none}
+audio{display:block;width:min(100%,420px)}
 svg{width:46px;color:#78e3cd}
 nav a{display:flex;gap:11px;align-items:baseline;padding:9px 10px;border-radius:5px;color:#c3cbd2;text-decoration:none;font-size:14px;line-height:1.4}
 nav b,small{color:#79e3cd;font:600 13px ui-monospace,monospace}
@@ -62,7 +50,7 @@ nav a{break-inside:avoid}
 .top{display:block;position:fixed;bottom:10px;right:12px;padding:7px 13px;background:#273336;border-radius:5px;font-size:14px}
 }
 @media print{
-aside,.top{display:none}
+aside,.top,audio{display:none}
 .layout{display:block}
 main{padding:0}
 body{font-size:11pt}
@@ -78,8 +66,8 @@ h2,h3,tr{break-inside:avoid}
 <nav aria-label="Tutorials">NAVIGATION</nav>
 </aside>
 <main id="guide">
-<h1>Studio tutorials</h1>
-<p>LESSON_COUNT hands-on lessons. For the modular case, jump to <a href="#tutorial-16-your-first-patch">Your first patch</a>, <a href="#tutorial-17-conducting-a-sequence">Conductor-8</a>, <a href="#tutorial-18-read-the-oscilloscope">the oscilloscope</a>, <a href="#tutorial-19-a-whole-track-boxes-and-case-together">a whole track</a> or <a href="#tutorial-20-catch-a-voltage">making melodies from noise</a>. For four more whole tracks with playable songs, start with <a href="#tutorial-28-one-more-turn-how-a-groove-evolves">One More Turn</a>.</p>
+<h1>PAGE_TITLE</h1>
+INTRO
 CHAPTERS
 </main>
 </div>
@@ -106,4 +94,34 @@ markChapter();
 </script>
 </html>
 """
-(docs / "tutorials.html").write_text(page.replace("LESSON_COUNT", str(len(chapters) - 1)).replace("NAVIGATION", "\n".join(links)).replace("CHAPTERS", "\n".join(sections)), encoding="utf-8")
+
+
+def render(text):
+    html = markdown.markdown(text, extensions=["tables", "sane_lists"])
+    return re.sub(r'href="(tutorials|modular-workshop|first-cables)\.md(?=["#])', r'href="\1.html', html)
+
+
+def build(filename, first_number=0):
+    source = (docs / filename).read_text(encoding="utf-8")
+    intro, *chapters = re.split(r"^## ", source, flags=re.M)
+    title, lead = intro.split("\n", 1)
+    heading = escape(title.removeprefix("# "))
+    links, sections = [], []
+    for i, chapter in enumerate(chapters, start=first_number):
+        chapter_title, body = chapter.split("\n", 1)
+        anchor = re.sub("[^a-z0-9]+", "-", chapter_title.lower()).strip("-")
+        label = escape(re.sub(r"^Tutorial \d+: ", "", chapter_title))
+        number = f"{i:02}" if i else "•"
+        links.append(f'<a href="#{anchor}"><b>{number}</b>{label}</a>')
+        content = render(body)
+        content = content.replace("<table>", '<div class="scroll" tabindex="0"><table>').replace("</table>", "</table></div>")
+        sections.append(f'<section id="{anchor}"><h2><small>{number}</small>{label}</h2>\n{content}</section>')
+
+    output = page.replace("PAGE_TITLE", heading).replace("INTRO", render(lead))
+    output = output.replace("NAVIGATION", "\n".join(links)).replace("CHAPTERS", "\n".join(sections))
+    (docs / filename).with_suffix(".html").write_text(output, encoding="utf-8")
+
+
+build("tutorials.md")
+build("modular-workshop.md")
+build("first-cables.md", first_number=1)

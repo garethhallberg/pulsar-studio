@@ -84,9 +84,16 @@ const TAKE_AHEAD: f64 = 32.0;
 
 /// Render to interleaved stereo. `take` is calls at song positions (16th
 /// steps since start), in any order. `progress` gets 0..1 now and then.
-pub fn render(calls: &[Call], take: &[(f64, Call)], spec: Spec, mut progress: impl FnMut(f32)) -> (Vec<f32>, Summary) {
+pub fn render(calls: &[Call], take: &[(f64, Call)], spec: Spec, progress: impl FnMut(f32)) -> (Vec<f32>, Summary) {
+    render_with_samples(calls, take, spec, None, [&[], &[]], progress)
+}
+
+pub fn render_with_samples(calls: &[Call], take: &[(f64, Call)], spec: Spec, stem: Option<Stem>, pcm: [&[i16]; 2], mut progress: impl FnMut(f32)) -> (Vec<f32>, Summary) {
+    if stem.is_some() {
+        return render_pass(calls, take, spec, stem, None, pcm, &mut progress);
+    }
     let Some(target) = spec.target_lufs else {
-        return render_pass(calls, take, spec, None, None, &mut progress);
+        return render_pass(calls, take, spec, None, None, pcm, &mut progress);
     };
     let mut push = 0.0f32;
     let mut best: Option<(Vec<f32>, Summary)> = None;
@@ -94,7 +101,7 @@ pub fn render(calls: &[Call], take: &[(f64, Call)], spec: Spec, mut progress: im
     let mut last: Option<(f32, f32)> = None; // (push, loudness) of the pass before
     while passes < PASSES {
         let base = passes as f32;
-        let (out, s) = render_pass(calls, take, spec, None, Some(push), &mut |p| progress(((base + p) / PASSES as f32).min(0.99)));
+        let (out, s) = render_pass(calls, take, spec, None, Some(push), pcm, &mut |p| progress(((base + p) / PASSES as f32).min(0.99)));
         passes += 1;
         let miss = target - s.lufs;
         if best.as_ref().is_none_or(|(_, b)| (target - b.lufs).abs() > miss.abs()) {
@@ -129,11 +136,11 @@ pub fn render(calls: &[Call], take: &[(f64, Call)], spec: Spec, mut progress: im
 
 /// Stems share a fixed tail and never chase a loudness target separately.
 pub fn render_stem(calls: &[Call], take: &[(f64, Call)], spec: Spec, stem: Stem, mut progress: impl FnMut(f32)) -> (Vec<f32>, Summary) {
-    render_pass(calls, take, spec, Some(stem), None, &mut progress)
+    render_pass(calls, take, spec, Some(stem), None, [&[], &[]], &mut progress)
 }
 
 /// One render. `push_db`: force Wall on at -1 dBTP with this gain into it.
-fn render_pass(calls: &[Call], take: &[(f64, Call)], spec: Spec, stem: Option<Stem>, push_db: Option<f32>, progress: &mut dyn FnMut(f32)) -> (Vec<f32>, Summary) {
+fn render_pass(calls: &[Call], take: &[(f64, Call)], spec: Spec, stem: Option<Stem>, push_db: Option<f32>, pcm: [&[i16]; 2], progress: &mut dyn FnMut(f32)) -> (Vec<f32>, Summary) {
     let mut take: Vec<(f64, Call)> = take.iter().copied().filter(|(at, c)| at.is_finite() && *at >= 0.0 && !matches!(c, Call::Start | Call::Stop)).collect();
     take.sort_by(|a, b| a.0.total_cmp(&b.0));
     let mut next = 0;
@@ -170,7 +177,7 @@ fn render_pass(calls: &[Call], take: &[(f64, Call)], spec: Spec, stem: Option<St
         }
         // In the last step, go a frame at a time so the end is exact.
         let n = if e.current_step() >= end_step - 1 { 1 } else { BLOCK };
-        e.process(&mut l[..n], &mut r[..n]);
+        e.process_with_samples(&mut l[..n], &mut r[..n], pcm);
         max_reduction = max_reduction.max(e.mix.wall.take_max_reduction());
         let ended = !e.is_playing();
         push(&mut out, &l, &r, n);
@@ -199,7 +206,7 @@ fn render_pass(calls: &[Call], take: &[(f64, Call)], spec: Spec, stem: Option<St
     let quiet_needed = (QUIET_SECS * sr) as usize;
     let (mut tail, mut quiet) = (0usize, 0usize);
     while !truncated && tail < max_tail + latency {
-        e.process(&mut l, &mut r);
+        e.process_with_samples(&mut l, &mut r, pcm);
         max_reduction = max_reduction.max(e.mix.wall.take_max_reduction());
         let loud = l.iter().chain(r.iter()).any(|x| x.abs() > SILENCE);
         quiet = if loud { 0 } else { quiet + BLOCK };
@@ -311,6 +318,21 @@ mod tests {
         }
         c.push(p("start", &[]));
         c
+    }
+
+    #[test]
+    fn recorded_sample_hit_lands_on_the_second_modular_stem() {
+        let spec = Spec { sample_rate: 44100, bars: 1, bits: 24, max_tail: 0.05, target_lufs: None };
+        let set = |id, value| Call::SetParam { unit: unit::MOD, id, value };
+        let calls = [set(98, 73.)];
+        let take = [(4., set(param::MOD_SAMPLE_FIRE + 1, 1.))];
+        let pcm: Vec<i16> = (0..2400).map(|i| if i % 100 < 50 { 16000 } else { -16000 }).collect();
+        let run = |stem| render_with_samples(&calls, &take, spec, stem, [&[], &pcm], |_| {}).0;
+        for audio in [run(None), run(Some(Stem { strip: 6, dry: true }))] {
+            assert!(audio[..44000].iter().all(|x| *x == 0.));
+            assert!(audio[44100..45000].iter().any(|x| x.abs() > 0.01));
+        }
+        assert!(run(Some(Stem { strip: 5, dry: true })).iter().all(|x| *x == 0.));
     }
 
     #[test]

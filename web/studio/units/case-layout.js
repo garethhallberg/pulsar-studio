@@ -1,11 +1,13 @@
 // Each panel owns its first socket permanently, even if its title changes.
+const players = ['i49','i50'];
+const layoutVersion = 2;
 export const factory = [
   ['17','i17'],
   ['45','i19','i21','i22'],
   ['i13','i15','6','i0','i1'],
   ['i2','i3','i4','i6','i8','i10','i12'],
   ['4','25','29','31','37','43'],
-  ['i41','i43','i47','i48'],
+  ['i41','i43','i47','i48',...players],
 ];
 const families = [
   ['i47','i48'],
@@ -28,10 +30,16 @@ export function readLayout(raw) {
       }));
     }
   }
-  if (!seen.size) return {rails:factory.map(row=>row.slice()), folded:factory.map(()=>false), zoom:100};
+  if (!seen.size) return {version:layoutVersion, rails:factory.map(row=>row.slice()), folded:factory.map(()=>false), zoom:100};
   const folded = rails.map((_,i)=>raw.folded?.[i]===true);
   const zoom = [60,70,80,90,100,110,120,130,140,150].includes(raw.zoom) ? raw.zoom : 100;
-  return {rails,folded,zoom};
+  // Old songs and autosaves explicitly list the original four utilities.
+  // Mark migrated layouts so deliberately removing both players stays permanent.
+  if (raw.version === undefined && rails[5]?.join(',') === 'i41,i43,i47,i48' &&
+      !players.some(id=>seen.has(id))) {
+    rails[5].push(...players);
+  }
+  return {version:layoutVersion,rails,folded,zoom};
 }
 
 export function movePanel(layout,id,row,before) {
@@ -43,6 +51,21 @@ export function movePanel(layout,id,row,before) {
   const dest=layout.rails[row], index=dest.indexOf(before);
   dest.splice(index<0 ? dest.length : index,0,id);
   layout.folded[row]=false;
+}
+
+// Keep custom positions. Missing players go beside their partner or on rail 6.
+export function showSamples(layout) {
+  const {rails,folded}=layout;
+  const partner=rails.findIndex(row=>players.some(id=>row.includes(id)));
+  const dest=partner<0 ? Math.min(5,rails.length-1) : partner;
+  let changed=false;
+  for (const id of players) {
+    const row=rails.findIndex(ids=>ids.includes(id));
+    if (row<0) {rails[dest].push(id); changed=true;}
+    const r=row<0 ? dest : row;
+    if (folded[r]) {folded[r]=false; changed=true;}
+  }
+  return changed;
 }
 
 export function caseEditor({el,panel,layout,modules,save,draw,copy,connected,remove}) {
@@ -180,6 +203,10 @@ export function caseEditor({el,panel,layout,modules,save,draw,copy,connected,rem
     scale(); draw();
     if (store) save();
   }
+  q('.show-samples').onclick=()=>{
+    if (showSamples(layout)) update();
+    modules.get(players[0]).node.scrollIntoView({block:'nearest'});
+  };
   target.onchange=()=>{destination=+target.value;};
   q('.mount').onclick=()=>{
     const id=list.value;

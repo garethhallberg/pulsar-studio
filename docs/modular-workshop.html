@@ -1,0 +1,583 @@
+<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Modular workshop</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#141619;color:#e6e5df;font:17px/1.65 system-ui,sans-serif}
+.layout{max-width:1250px;margin:auto;display:grid;grid-template-columns:310px minmax(0,1fr)}
+aside{position:sticky;top:0;height:100vh;overflow:auto;background:#1c2025;border-inline:1px solid #32383c;padding:22px 12px}
+.brand{display:flex;gap:12px;align-items:center;padding:6px 12px 18px;font-weight:750;font-size:20px;color:white;text-decoration:none}
+audio{display:block;width:min(100%,420px)}
+svg{width:46px;color:#78e3cd}
+nav a{display:flex;gap:11px;align-items:baseline;padding:9px 10px;border-radius:5px;color:#c3cbd2;text-decoration:none;font-size:14px;line-height:1.4}
+nav b,small{color:#79e3cd;font:600 13px ui-monospace,monospace}
+nav b{min-width:19px}
+nav a:hover,nav a[aria-current]{background:#303b40;color:white}
+main{padding:48px clamp(20px,5vw,72px) 35vh;min-width:0}
+h1,h2,h3{line-height:1.18;letter-spacing:-.03em;text-wrap:balance;color:#fff}
+h1{font-size:clamp(36px,5vw,56px);margin:0 0 10px}
+h2{display:flex;gap:16px;align-items:baseline;font-size:clamp(28px,3vw,38px);margin:0 0 24px}
+small{font-size:20px}
+h3{font-size:24px;margin:40px 0 14px}
+strong{color:#ffcf82}
+a{color:#79e3cd;text-underline-offset:4px}
+section{border-top:1px solid #41464d;margin-top:44px;padding-top:32px;scroll-margin-top:16px}
+li{padding-left:5px;margin:9px 0}
+li::marker{color:#79e3cd;font-weight:bold}
+ol,ul{padding-left:1.5em}
+.scroll{overflow:auto;margin:24px 0}
+table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;vertical-align:top;padding:9px 12px;border-bottom:1px solid #41464d}
+th{background:#273336;color:#9ff3dd}
+tr:nth-child(even){background:#1c2025}
+.top{display:none}
+@media(max-width:840px){
+.layout{display:flex;flex-direction:column}
+aside{position:static;height:auto;width:100%}
+main{padding-top:26px}
+nav{columns:2 235px}
+nav a{break-inside:avoid}
+.top{display:block;position:fixed;bottom:10px;right:12px;padding:7px 13px;background:#273336;border-radius:5px;font-size:14px}
+}
+@media print{
+aside,.top,audio{display:none}
+.layout{display:block}
+main{padding:0}
+body{font-size:11pt}
+*{color:black!important;background:white!important}
+section{break-before:page;margin:0}
+h2,h3,tr{break-inside:avoid}
+.scroll{overflow:visible}
+}
+</style>
+<div class="layout">
+<aside id="contents">
+<a class="brand" href="#guide"><svg viewBox="0 0 48 34" aria-hidden="true"><path d="M0 18H10L15 7L22 29L28 3L34 18H48" fill="none" stroke="currentColor" stroke-width="3"/></svg>Pulsar Studio</a>
+<nav aria-label="Tutorials"><a href="#listen-before-patching"><b>•</b>Listen before patching</a>
+<a href="#write-the-gaps"><b>01</b>Write the gaps</a>
+<a href="#give-the-tune-an-answer"><b>02</b>Give the tune an answer</a>
+<a href="#make-a-family-of-phrases"><b>03</b>Make a family of phrases</a>
+<a href="#arrange-four-minutes"><b>04</b>Arrange four minutes</a>
+<a href="#rehearse-six-minutes"><b>05</b>Rehearse six minutes</a>
+<a href="#play-an-hour"><b>06</b>Play an hour</a>
+<a href="#hour-cue-sheet"><b>07</b>Hour cue sheet</a>
+<a href="#keep-the-performance"><b>08</b>Keep the performance</a>
+<a href="#start-from-your-own-riff"><b>09</b>Start from your own riff</a></nav>
+</aside>
+<main id="guide">
+<h1>Modular workshop</h1>
+<p><strong>New to patching?</strong> <a href="first-cables.html">Your first cables</a> has four independent experiments. Each starts with a blank case and includes a recording so you can check the sound.</p>
+<p>What would you miss if the riff stopped? In <em>Undertow</em> it's three high notes. You'll teach the case to answer them, take them away for a minute and bring them back over a different beat.</p>
+<p>Open <a href="../songs/Undertow.pulsar.json">Undertow</a> for the four-minute song or <a href="../songs/Undertow%20Hour.pulsar.json">Undertow Hour</a> for the <a href="#play-an-hour">hour-long jam</a>. Keep the <a href="#hour-cue-sheet">cue sheet</a> beside the case while you play. Both use the same patch. <a href="tutorials.html">Back to the studio tutorials</a>.</p>
+<section id="listen-before-patching"><h2><small>•</small>Listen before patching</h2>
+<p>In Pulsar Studio choose <strong>File › Open…</strong> (⌘O), find <strong>Undertow.pulsar.json</strong> in the project's <strong>songs</strong> folder and use <strong>Save As…</strong> (⇧⌘S) to make a working copy. Press <strong>Start</strong> in <strong>Song</strong> mode. Leave your hands off the controls for the first minute.</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Time</th>
+<th>What to listen for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0:00</td>
+<td>A low sound just left of centre. Tap its rhythm on your knee. The pitches wander but you can keep tapping.</td>
+</tr>
+<tr>
+<td>0:20</td>
+<td>A high note on the right, just before the bar turns round. The last bar of the opening hinted at it.</td>
+</tr>
+<tr>
+<td>0:40</td>
+<td>Two kicks per bar. Sing the high part as <strong>D, G, A</strong>. Wait a bar. Sing it again.</td>
+</tr>
+<tr>
+<td>1:00</td>
+<td>The kick doubles its pace. Does the tune feel faster? The case is running at exactly the same speed.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Stop. If you can tap the low rhythm and sing the high part, you already know which two things to protect when you start experimenting.</p>
+<p><strong>Short route.</strong> If you're comfortable with cables, go straight to <a href="#arrange-four-minutes">the arrangement</a>. To learn the case, stay with the same two voices through the next three lessons. For help making a sound from an empty case, see <a href="tutorials.html#tutorial-16-your-first-patch">Your first patch</a>.</p></section>
+<section id="write-the-gaps"><h2><small>01</small>Write the gaps</h2>
+<p>Open a fresh copy of <a href="../songs/Undertow.pulsar.json">Undertow</a> with <strong>File › Open…</strong>. Use the Sequence like a drum machine first. Each step can fire an envelope, just as a lit pad fires a drum. In this patch a second cable tells the oscillator which pitch to play.</p>
+<ol>
+<li>Stop, go to <strong>Song</strong> (⌘3) and choose <strong>Pattern</strong>. In <strong>Modular</strong> (⌘4), select <strong>C</strong> on <strong>Sequence</strong>. Pulsar-16's panel is on an empty H, so you can hear the two parts alone.</li>
+<li>In <strong>Mixer</strong> (⌘2), mute just <strong>Modular 2</strong>. Press Start. Count <strong>1 and 2 and 3 and 4 and</strong>. The low notes fall on <strong>1</strong>, the <strong>and of 2</strong>, and <strong>4</strong>.</li>
+<li>Unmute <strong>Modular 2</strong>. Tap your other hand on the <strong>and of 1</strong>, <strong>3</strong> and the <strong>and of 4</strong>. That's the high part. Notice the little pause before the second low note.</li>
+<li>Back on Sequence, change step <strong>5</strong> from G3 to <strong>–</strong>. Keep tapping where G3 used to be. Now put G3 on <strong>6</strong>. Hear how it crowds the next low note? Move it back to 5 and clear 6.</li>
+</ol>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Count</th>
+<th>1</th>
+<th>and</th>
+<th>2</th>
+<th>and</th>
+<th>3</th>
+<th>and</th>
+<th>4</th>
+<th>and</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Step</td>
+<td>1</td>
+<td>2</td>
+<td>3</td>
+<td>4</td>
+<td>5</td>
+<td>6</td>
+<td>7</td>
+<td>8</td>
+</tr>
+<tr>
+<td>Low voice</td>
+<td>hit</td>
+<td>·</td>
+<td>·</td>
+<td>hit</td>
+<td>·</td>
+<td>·</td>
+<td>hit</td>
+<td>·</td>
+</tr>
+<tr>
+<td>High voice, bank C</td>
+<td>·</td>
+<td>D3</td>
+<td>·</td>
+<td>·</td>
+<td>G3</td>
+<td>·</td>
+<td>·</td>
+<td>A3</td>
+</tr>
+</tbody>
+</table></div>
+<h3>Trace the two rhythms</h3>
+<p><strong>Conductor-8 output 1</strong> sends eight pulses per bar to both <strong>Sequence Clock</strong> and <strong>Euclidean Clock</strong>. <strong>Song Bar</strong> resets both. On <strong>Euclidean</strong>, Length 8 and Hits 3 spread three gates round that circle. <strong>Euclidean Gate → Envelope A Gate</strong> starts the low notes. <strong>Sequence Gate → Envelope B Gate</strong> starts the high ones.</p>
+<p>Try <strong>Rotate 1</strong> on Euclidean. The low part lands on 2, 5 and 8 too. The two hands have become one heavier sound. Restore <strong>Rotate 0</strong>. You've just found a possible climax for later.</p>
+<p><strong>If the screen and the sound disagree</strong>, look for <strong>Playing</strong> on Sequence. In Song mode the section chooses the playing bank. The bank you click is the one you're editing. Pattern mode lets you audition the bank directly, with changes on the next bar.</p></section>
+<section id="give-the-tune-an-answer"><h2><small>02</small>Give the tune an answer</h2>
+<p>Open a fresh copy of <a href="../songs/Undertow.pulsar.json">Undertow</a>. In <strong>Song</strong> (⌘3) choose <strong>Pattern</strong>. In <strong>Modular</strong> (⌘4) select Sequence bank <strong>C</strong>. Solo <strong>Modular 2</strong> in Mixer (⌘2). Press <strong>Start</strong>, return to Modular and watch <strong>Sequential Switch</strong> for four bars. The same three attacks come round every bar. Every other bar plays the written tune, D3, G3, A3 on steps 2, 5 and 8.</p>
+<h3>Make the comparison yourself</h3>
+<p>Click a coloured output and then a white input to patch a cable. Connecting to an occupied input replaces that cable. Leave the two Envelope Gate cables alone.</p>
+<ol>
+<li>Patch <strong>Sequence Pitch → Slew Limiter In</strong>. Now you get D, G, A every bar. Change the last A3 to F3, hear the different ending and put A3 back.</li>
+<li>Patch <strong>Quantiser Out → Slew Limiter In</strong>. The attacks stay in place. The high part now follows the low melody an octave up, with a little slide. Try singing the next three notes before they happen.</li>
+<li>Check <strong>Sequence Pitch → Sequential Switch A</strong>, <strong>Quantiser Out → Sequential Switch B</strong> and <strong>Song Bar → Sequential Switch Clock</strong>. Restore <strong>Sequential Switch Out → Slew Limiter In</strong>. Stop and restart. The first bar selects A, the second B, then A again.</li>
+<li>Turn Solo off. Let it play for eight bars. On B bars the low voice is giving the high voice its notes. Listen for the last high note echoing the pitch of the low note immediately before it.</li>
+</ol>
+<p><strong>Switch A and B are sockets.</strong> You can leave Sequence on bank C for this whole experiment. Its Gate still plays on both bars. A dash removes an attack even when the Quantiser is choosing the pitch.</p>
+<h3>Where the new notes come from</h3>
+<p>Follow <strong>Noise White → Sample &amp; Hold Signal</strong>. Each Euclidean hit clocks Sample &amp; Hold, freezing one value from the noise until the next hit. <strong>Sample &amp; Hold Out → Quantiser Pitch</strong> brings that value to a note in <strong>D minor pentatonic</strong> (D, F, G, A, C). <strong>Quantiser Out</strong> feeds VCO A directly as well as Switch B. VCO B is tuned up 12 semitones.</p>
+<p>Take <strong>Noise Range</strong> from <strong>±0.80 V</strong> down to <strong>±0.25 V</strong>. Leave it there for four bars. The low line has less room to roam. The written D, G, A still covers the same distance. Open Range back up. That's a way to make a passage feel larger without raising a fader.</p>
+<p>For a closer look, set <strong>Slew Limiter Rise</strong> near <strong>600 ms/V</strong> and <strong>Fall</strong> near <strong>0</strong>. Listen for the high voice scooping upwards and jumping down. Return to about <strong>102</strong> and <strong>58 ms/V</strong>. Leave the seed at <strong>5135</strong> while comparing versions. Stop and Start will give you the same draws at the same settings.</p>
+<h3>Build the switch into an older patch</h3>
+<p>Open a copy of <a href="../songs/The%20Machine%20Composes.pulsar.json">The Machine Composes</a> and select Pattern. Its Sequence is full of C3s because only the Gate was wired. Give bank C steps 2, 5 and 8 the notes D3, G3 and A3. Turn off <strong>Show wired</strong> if the switch is hidden.</p>
+<p>Connect <strong>Sequence Pitch → Switch A</strong>, <strong>Quantiser Out → Switch B</strong>, <strong>Song Bar → Switch Clock</strong>, then <strong>Switch Out → Slew Limiter In</strong>. Leave Quantiser Out connected to VCO A as well. One output can feed several inputs. You have given the existing second voice a memory of your tune with four cables.</p></section>
+<section id="make-a-family-of-phrases"><h2><small>03</small>Make a family of phrases</h2>
+<p>Open a fresh copy of <a href="../songs/Undertow.pulsar.json">Undertow</a>, choose <strong>Pattern</strong> in Song (⌘3) and press <strong>Start</strong>. Open <strong>Modular</strong> (⌘4). Pulsar-16 is on empty bank H. Each bar the Sequential Switch alternates between written notes and generated pitches. Sequence controls the rhythm of the high voice on both bars. Play each Sequence bank for at least two bars so you hear both sides of the switch. The table shows every populated step. Leave all other cells on <strong>–</strong>.</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Bank</th>
+<th>Steps and notes</th>
+<th>Try it when…</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>All rests</td>
+<td>You want the low part alone</td>
+</tr>
+<tr>
+<td>B</td>
+<td>8 D3</td>
+<td>You want a pickup into the next bar</td>
+</tr>
+<tr>
+<td>C</td>
+<td>2 D3, 5 G3, 8 A3</td>
+<td>It's time to state the tune</td>
+</tr>
+<tr>
+<td>D</td>
+<td>2 D3, 5 G3, 8 F3</td>
+<td>The listener expects the A</td>
+</tr>
+<tr>
+<td>E</td>
+<td>2 D3, 3 F3, 5 G3, 6 A3, 8 D3</td>
+<td>You want two quick pairs</td>
+</tr>
+<tr>
+<td>F</td>
+<td>3 A3, 6 G3</td>
+<td>You want to dodge all three familiar attacks</td>
+</tr>
+<tr>
+<td>G</td>
+<td>2 A2, 5 C3, 8 D3</td>
+<td>You want the familiar rhythm in a lower register</td>
+</tr>
+<tr>
+<td>H</td>
+<td>2 A3, 3 G3, 5 F3, 6 D3</td>
+<td>You want a busy bar with room at the end</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Try C → D → C.</strong> Wait four bars between clicks. If you can't hear the F, give it another bar. Only the written half of the switch plays that pitch. Next try <strong>C → F → C</strong>. This time both halves change immediately at the bank boundary. You can alter the contour of a tune or move its rhythm independently.</p>
+<p><strong>Write your own hook.</strong> In your copy, replace C with <strong>2 A3, 5 F3, 8 D3</strong>. Hum it twice. Give D the same first two notes but finish on C3. Leave the other six banks alone and play the song. Which of the old phrases now sounds like a good answer? Keep that one. Change the least convincing one by moving just one attack.</p>
+<p>To follow the score below with the original melody, reopen the supplied file. You can also keep your new tune and use the same arrangement.</p></section>
+<section id="arrange-four-minutes"><h2><small>04</small>Arrange four minutes</h2>
+<p>Open <a href="../songs/Undertow.pulsar.json">Undertow</a> and choose <strong>Save As…</strong> to make a working copy. In <strong>Song</strong> (⌘3), look at <strong>Theme</strong> and <strong>Stride</strong>. Both ask for Modular C. One uses a sparse kick, the other adds hats, claps and echo. Tap <strong>Theme</strong> in <strong>Live pads</strong>, press <strong>Start</strong>, then tap <strong>Stride</strong> to switch on the next bar. Then try <strong>Stride</strong> and <strong>Turn</strong>. Now the backing stays put and the tune changes.</p>
+<h3>Build the order</h3>
+<p>On a working copy, stop and choose <strong>Clear order</strong>. Your section cards and banks stay put. Press <strong>+ Song</strong> on the named cards in the order below. Check <strong>12 parts · 96 bars</strong>, choose <strong>Song</strong> mode and Start. Every card lasts eight bars at 96 BPM. A slash in the Modular column separates <strong>Bank / Fill</strong>. Hall stays on and the other four instruments sit out.</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Start</th>
+<th>Card</th>
+<th>Modular</th>
+<th>Pulsar-16</th>
+<th>Echo</th>
+<th>Job</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0:00</td>
+<td>Alone</td>
+<td>A / B</td>
+<td>—</td>
+<td>Off</td>
+<td>Let the listener learn the low rhythm</td>
+</tr>
+<tr>
+<td>0:20</td>
+<td>Signal</td>
+<td>B / C</td>
+<td>—</td>
+<td>Off</td>
+<td>Turn the pickup into a habit</td>
+</tr>
+<tr>
+<td>0:40</td>
+<td>Theme</td>
+<td>C / D</td>
+<td>A</td>
+<td>Off</td>
+<td>Give the tune a pulse</td>
+</tr>
+<tr>
+<td>1:00</td>
+<td>Stride</td>
+<td>C / E</td>
+<td>B</td>
+<td>On</td>
+<td>Change the room around the tune</td>
+</tr>
+<tr>
+<td>1:20</td>
+<td>Turn</td>
+<td>D / H</td>
+<td>B</td>
+<td>On</td>
+<td>Change its last note</td>
+</tr>
+<tr>
+<td>1:40</td>
+<td>Hollow</td>
+<td>F / A</td>
+<td>D</td>
+<td>On</td>
+<td>Lose the kick and the familiar attacks</td>
+</tr>
+<tr>
+<td>2:00</td>
+<td>Low tide</td>
+<td>G / A</td>
+<td>—</td>
+<td>On</td>
+<td>Keep the rhythm, lower the tune</td>
+</tr>
+<tr>
+<td>2:20</td>
+<td>Theme</td>
+<td>C / D</td>
+<td>A</td>
+<td>Off</td>
+<td>Give the listener the opening back</td>
+</tr>
+<tr>
+<td>2:40</td>
+<td>Rush</td>
+<td>E / H</td>
+<td>C</td>
+<td>On</td>
+<td>Let both parts fill the gaps</td>
+</tr>
+<tr>
+<td>3:00</td>
+<td>Turn</td>
+<td>D / H</td>
+<td>B</td>
+<td>On</td>
+<td>Ease off the extra hits</td>
+</tr>
+<tr>
+<td>3:20</td>
+<td>Home</td>
+<td>C / A</td>
+<td>C</td>
+<td>Off</td>
+<td>Bring the tune forward over the busiest kit</td>
+</tr>
+<tr>
+<td>3:40</td>
+<td>After</td>
+<td>B / A</td>
+<td>—</td>
+<td>Off</td>
+<td>Leave the pickup, then just the low voice</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>A is different from —.</strong> Bank A has eight rests, so the high envelope receives no gates. The low voice carries on. Set the Modular bank on Alone to <strong>—</strong> and restart to hear the whole case sit out. Put A back.</p>
+<h3>Fix a fill you can't hear</h3>
+<p>Listen at the end of Theme. Its eighth bar selects Switch B, so bank D's changed last pitch never reaches the oscillator. C and D have identical gates. This is a useful trap when arranging a patch with two pitch sources.</p>
+<p>Change <strong>Theme → Modular → Fill</strong> to <strong>H</strong> and play the Theme pad for eight bars. Hear the two pairs and the missing pickup? The rhythm gets through whichever source the switch selects. Both copies of Theme now have that fill. To keep the first understated, restore D, <strong>Duplicate</strong> Theme, name the copy <strong>Return</strong>, set its fill to H and replace only the second Theme block with Return using <strong>×</strong>, <strong>+ Song</strong> and <strong>‹</strong>.</p>
+<h3>Test the middle</h3>
+<p>On the pads play <strong>Turn → Theme</strong>, then <strong>Turn → Hollow → Low tide → Theme</strong>. Let each play eight bars. If the long route makes you anticipate that first kick, the break is doing its job. If you lose the pulse, shorten Low tide to four bars or keep Pulsar-16 D ticking underneath. Try one change at a time.</p></section>
+<section id="rehearse-six-minutes"><h2><small>05</small>Rehearse six minutes</h2>
+<p>Open <a href="../songs/Undertow%20Hour.pulsar.json">Undertow Hour</a> and save a copy. All twelve cards now last <strong>24 bars</strong>. At 96 BPM, four beats take 2½ seconds, so each card is exactly a minute. Two extra pads give you somewhere to go between the big moments.</p>
+<ul>
+<li><strong>Footfall</strong> puts the half-time kick under the low voice. Modular A fills with B over Pulsar-16 A. Echo is off.</li>
+<li><strong>Suspended</strong> takes the drums out of Hollow. Modular F fills with G. Echo is on.</li>
+</ul>
+<h3>Practise one move per minute</h3>
+<p>With playback stopped, tap <strong>Signal</strong> in <strong>Live pads</strong>. Leave both recording buttons off. Press Start. During bar <strong>24</strong> tap the next pad. You have the whole bar to cue it. If you miss it, carry on and cue the next change by ear.</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Minute</th>
+<th>Pad</th>
+<th>Your move</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Signal</td>
+<td>Start with Filter Cutoff near 30%. Take eight bars to reach 40%. Leave it there.</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Theme</td>
+<td>Count how many times the written tune comes round in eight bars. You should get four.</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Stride</td>
+<td>Move Euclidean Rotate to 1 for two bars, then back to 0. Listen for the hands separating.</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Hollow</td>
+<td>Drop Noise Range to ±0.30 V. See how little pitch movement you need once the kick goes.</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Rush</td>
+<td>Bring Range back to ±0.80 V. Leave the filter alone. Can you still pick out the two quick pairs?</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Alone</td>
+<td>Let the low voice play for sixteen bars. Fade Output Level 1 over the last eight. Fade Level 2 as well to hide the final pickup.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Stop and reopen the saved starting copy. On a second run, skip Rush and go from Hollow straight to Alone. Decide which ending you prefer. That's a decision you can make on stage with the pads or in advance with the arranger.</p>
+<h3>A longer movement inside one chord</h3>
+<p>Try <strong>Stride</strong> again. Conductor-8 output <strong>2</strong> sends a triangle wave to <strong>Filter CV</strong>. At <strong>÷8</strong> one sweep takes two bars. Change the rate to <strong>÷64</strong>. Now the filter takes sixteen bars, or forty seconds, to go round once.</p>
+<p>For the first eight bars take your hand off Cutoff. For the next eight, gently turn against the sweep, darkening the sound as the wave brightens it. Then let go. If the movement gets lost, reduce <strong>Level</strong> on output 2 from <strong>1.65 V</strong> to about <strong>0.8 V</strong> and listen for your hand again. Restore <strong>÷8</strong> and <strong>1.65 V</strong>. Leave output 1 alone during this exercise. It clocks both rhythms.</p>
+<h3>Let the drum machine play the case</h3>
+<p>Try this on a spare copy, with the <strong>Stride</strong> pad looping. You know what a clap on beats 2 and 4 feels like. Find out what happens when that same clap picks the high notes.</p>
+<ol>
+<li>Patch <strong>Pulsar-16 CP</strong> in Studio In to <strong>Envelope B Gate</strong>. Now the high voice plays on the backbeat. Keep Sequence Pitch patched to Switch A. On the written bars the oscillator holds the last pitch through a rest.</li>
+<li>In Mixer mute only <strong>Pulsar-16</strong>. You still hear the backbeat through the case. The triggers survive the mixer mute.</li>
+<li>Cue <strong>Hollow</strong>. The high voice falls silent because drum bank D has no claps. Patch <strong>Pulsar-16 CH → Envelope B Gate</strong>. The closed hats bring the high part back on the offbeats between the four beats.</li>
+<li>Restore <strong>Sequence Gate → Envelope B Gate</strong>, unmute Pulsar-16 and cue Stride. Decide whether you want to borrow the backbeat for part of the next performance.</li>
+</ol></section>
+<section id="play-an-hour"><h2><small>06</small>Play an hour</h2>
+<p>Open the original <strong>Undertow Hour</strong>, save a fresh copy and choose <strong>Song</strong> mode. Check <strong>60 parts · 1440 bars</strong> at <strong>96 BPM</strong>. The order handles the entrances, breaks and returns. Your hands are free for the case. Leave the Live pads alone during this version, as tapping one switches modes.</p>
+<p>Use the position strip even when you're in Modular. <strong>Part 21/60</strong> means twenty minutes have passed. Bars <strong>1, 9 and 17</strong> mark the start of each twenty-second stretch. Try listening for the first stretch, making one move in the second and leaving the last for the listener to hear what changed. Skip the move if a phrase is still holding your attention.</p>
+<h3>0–10 minutes · Let them learn the rhythm</h3>
+<p>Alone → Signal → Alone → Signal → Footfall → Signal → Theme → Footfall → Signal → Theme</p>
+<p>Start with <strong>Noise Range ±0.30 V</strong> and <strong>Cutoff 30%</strong>. Take the first four minutes to open Range to ±0.80 V. When Footfall arrives at <strong>4:00</strong>, resist the urge to open the filter too. Let that kick be the event. Bring Cutoff to 40% when the first complete tune arrives at <strong>6:00</strong>. See if you miss it when Footfall comes back.</p>
+<h3>10–20 minutes · Make the groove lean</h3>
+<p>Theme → Stride → Theme → Stride → Turn → Stride → Theme → Hollow → Turn → Stride</p>
+<p>Listen to the first Stride without touching anything. At <strong>13:00</strong>, use Rotate 1 for two bars, then 0 for six. Repeat once. At <strong>15:00</strong> try the reverse balance, six bars together, two apart. Restore 0 before Theme. The drum pattern gives you a reference. Decide which rhythm makes you move more.</p>
+<h3>20–30 minutes · Lose the downbeat</h3>
+<p>Turn → Hollow → Suspended → Low tide → Hollow → Low tide → Suspended → Hollow → Alone → Signal</p>
+<p>At <strong>22:00</strong> the last hats disappear. Set output 2 to <strong>÷64</strong> and let one whole sweep pass. Raise Slew Rise towards <strong>600 ms/V</strong> during Low tide so the high part bends into place. At <strong>26:00</strong>, lower Output Level 1 from <strong>71%</strong> towards zero. Let the answer hang in the air by itself. Bring Level 1 back <strong>before 28:00</strong> or Alone will be very quiet. Restore Rise to about 102 ms/V.</p>
+<h3>30–40 minutes · Rebuild from the kick</h3>
+<p>Footfall → Theme → Footfall → Stride → Theme → Turn → Stride → Hollow → Turn → Theme</p>
+<p>Return output 2 to <strong>÷8</strong>. Leave the first kick exposed. As Theme arrives, take <strong>Level 2</strong> down from <strong>39%</strong> until you can just hear the tune. Keep it low through the next Footfall. Bring it back over the first eight bars of Stride at <strong>33:00</strong>. For the rest of this passage try doing less. Can you hear the F ending on Turn without looking at the screen?</p>
+<h3>40–50 minutes · Spend the busiest phrase</h3>
+<p>Stride → Rush → Stride → Home → Turn → Rush → Hollow → Home → Rush → Home</p>
+<p>The first Rush of the hour starts at <strong>41:00</strong>. Keep your hands still for the first eight bars. At the second Rush, raise Cutoff from <strong>40%</strong> towards <strong>52%</strong>. At <strong>46:00</strong> pull it back to <strong>30%</strong> as Hollow strips the kick away. At the final Rush try four bars of Rotate 1. Restore 0 and 40% for Home. Which return felt bigger, the brighter one or the one after the gap?</p>
+<h3>50–60 minutes · Leave one sound behind</h3>
+<p>Home → Stride → Turn → Theme → Hollow → Low tide → Suspended → Signal → After → Alone</p>
+<p>From <strong>54:00</strong> narrow Noise Range back to ±0.30 V. During Signal let the single high pickup ring. After takes the echo away. During After fade <strong>Level 2</strong> to zero so the fill in the last bar of Alone stays silent. At <strong>59:00</strong> you're back with the rhythm you tapped at the start. At bar 17 gradually fade <strong>Level 1</strong> to zero. Let the effects die away and press Stop. Song mode loops.</p>
+<h3>If the music stalls</h3>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>What you hear</th>
+<th>Try this before adding a new part</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Everything seems to be changing</td>
+<td>Set Range near ±0.25 V, Rotate 0 and let the written tune return twice.</td>
+</tr>
+<tr>
+<td>You can't tell where the riff starts</td>
+<td>Bring Modular 2 back to 39%. Listen on a Theme bar with Switch A lit.</td>
+</tr>
+<tr>
+<td>The echoes sound like extra notes in the way</td>
+<td>Lower the Echo send on Modular 2. Wait for the repeats to clear before changing the rhythm.</td>
+</tr>
+<tr>
+<td>The next peak feels too small</td>
+<td>Rehearse it again with the preceding eight bars quieter. Keep the peak at the same level.</td>
+</tr>
+</tbody>
+</table></div></section>
+<section id="hour-cue-sheet"><h2><small>07</small>Hour cue sheet</h2>
+<p><strong>Undertow Hour · Song · 96 BPM · 60 parts</strong>. Arm <strong>● Rec</strong> before Start if you want to keep the moves. Each part lasts a minute. Bar 9 is twenty seconds in, bar 17 is forty seconds in.</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Time</th>
+<th>Cue</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>0:00</td>
+<td>Cutoff 30%. Open Noise Range from ±0.30 to ±0.80 V over four minutes.</td>
+</tr>
+<tr>
+<td>7</td>
+<td>6:00</td>
+<td>First Theme. Cutoff 40%.</td>
+</tr>
+<tr>
+<td>14</td>
+<td>13:00</td>
+<td>Rotate 1 for two bars, 0 for six. Reverse the lengths at 15:00. Finish on 0.</td>
+</tr>
+<tr>
+<td>23</td>
+<td>22:00</td>
+<td>Output 2 rate ÷64. Let the sweep finish. Raise Slew Rise to 600 ms/V.</td>
+</tr>
+<tr>
+<td>27</td>
+<td>26:00</td>
+<td>Fade Level 1 down and back to 71% before 28:00. Rise 102 ms/V.</td>
+</tr>
+<tr>
+<td>31</td>
+<td>30:00</td>
+<td>Output 2 rate ÷8. Dip Level 2 during Theme. Back to 39% at 33:00.</td>
+</tr>
+<tr>
+<td>42</td>
+<td>41:00</td>
+<td>First Rush. Listen for the pairs.</td>
+</tr>
+<tr>
+<td>46</td>
+<td>45:00</td>
+<td>Cutoff 52%, down to 30% a minute later.</td>
+</tr>
+<tr>
+<td>49</td>
+<td>48:00</td>
+<td>Rotate 1 for four bars. Back to 0. Cutoff 40% for Home.</td>
+</tr>
+<tr>
+<td>55</td>
+<td>54:00</td>
+<td>Narrow Range to ±0.30 V.</td>
+</tr>
+<tr>
+<td>59</td>
+<td>58:00</td>
+<td>Fade Level 2 out.</td>
+</tr>
+<tr>
+<td>60</td>
+<td>59:00</td>
+<td>Fade Level 1 from bar 17. Stop as the order ends.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Lost your place?</strong> Read the part number in the strip. Return Rotate to 0, Output levels to 71% and 39%, Cutoff to 40% and wait for the next cue.</p></section>
+<section id="keep-the-performance"><h2><small>08</small>Keep the performance</h2>
+<p><strong>Try a short take first.</strong> Open a copy of <a href="../songs/Undertow.pulsar.json">Undertow</a> in Song mode. Find Filter Cutoff in Modular (⌘4). Press <strong>● Rec</strong> in the transport, then <strong>Start</strong>. Close the filter for four bars and open it for four. Stop. With <strong>Play take</strong> lit, press Start and listen. The knobs on screen stay still during replay. Save the version you like before making another take.</p>
+<p>For the hour, use the same routine with <strong>Undertow Hour</strong>. Set your starting levels before arming. Record the knobs and faders in one pass. Keep the Sequence cells and section cards fixed while recording. Edits to them change the song for the whole performance. The time shown on a finished take marks its last move, so a long stretch with your hands off can make the take look short.</p>
+<p><strong>Prefer to choose every change live?</strong> In a separate copy, cue the first pad before arming the transport's <strong>● Rec</strong>. Your pad changes and knob moves go into the take. Leave the Song view's <strong>● Record</strong> off. That button appends section entries to the order, which holds 64 parts. A card you leave early still has its programmed length in that list. For an editable arrangement, jot down the best transitions and rebuild them with <strong>+ Song</strong>.</p>
+<h3>Make a WAV</h3>
+<p>For the arranged version, leave <strong>Play take</strong> enabled if you recorded one. Check <strong>Song</strong> mode, then choose <strong>File › Export Audio…</strong> (⌘E) and <strong>The song, once through</strong>. The manual bars box stops at 512. The full order gives you all 1,440 bars. Keep the tempo at 96 BPM for this version. Slowing it down would take the music past the one-hour render limit. An effects tail can add a few seconds.</p>
+<p>For a short Live rehearsal, export the number of bars you played, for example <strong>144 bars</strong> for the six-minute exercise. Listen to the first pad change before relying on a longer recording. See <a href="tutorials.html#tutorial-12-record-a-take">Record a take</a> for the controls.</p></section>
+<section id="start-from-your-own-riff"><h2><small>09</small>Start from your own riff</h2>
+<p>Open <a href="../songs/Undertow.pulsar.json">Undertow</a> and save a new copy. Choose Pattern in Song (⌘3), press Start, open Modular (⌘4), select Sequence bank C and patch <strong>Sequence Pitch → Slew Limiter In</strong> while you write. Play a favourite short riff on those eight steps. Try D, F, G, A and C first so the generated answers fit. Leave at least two gaps. If a note lands on 1, 4 or 7, listen to both voices together and decide whether you want that accent.</p>
+<ol>
+<li>Make <strong>B</strong> the last note of your riff, in its original place. Start the song with that fragment.</li>
+<li>Give <strong>D</strong> the same rhythm with a different ending. Give <strong>F</strong> only the notes you could sing in the gaps.</li>
+<li>Restore <strong>Sequential Switch Out → Slew Limiter In</strong>. If you prefer your written tune every bar, keep the direct cable instead. Listen to how that changes the Theme fill.</li>
+<li>Clear the order in your copy. Try <strong>Signal → Theme → Hollow → Theme → After</strong>. That's 100 seconds. Stop before it loops.</li>
+<li>Hum what you remember. If it's the answer, make that the new C. If it's the silence before Theme comes back, give Hollow another four bars. Play it again before adding anything else.</li>
+</ol>
+<p>For a different way to get the case moving, try <a href="tutorials.html#tutorial-29-ghost-circuit-a-beat-that-plays-two-voices">Ghost Circuit</a>, where drum hits play both voices, or <a href="tutorials.html#tutorial-30-glass-harbour-a-melody-in-the-spaces">Glass Harbour</a>, where the harmony comes from Nova-6.</p></section>
+</main>
+</div>
+<a class="top" href="#contents">↑ Contents</a>
+<script>
+const sections = [...document.querySelectorAll('section')];
+const links = document.querySelectorAll('nav a');
+let active = -1;
+function markChapter() {
+  const i = sections.findLastIndex(section => section.getBoundingClientRect().top <= 100);
+  if (i === active) return;
+  links[active]?.removeAttribute('aria-current');
+  active = i;
+  if (i < 0) return;
+  links[i].setAttribute('aria-current','location');
+  const side = document.querySelector('aside');
+  if (getComputedStyle(side).position === 'sticky') {
+    const rect = links[i].getBoundingClientRect();
+    if (rect.bottom > innerHeight || rect.top < 0) side.scrollTop += rect.top - innerHeight / 2;
+  }
+}
+addEventListener('scroll',markChapter,{passive:true});
+markChapter();
+</script>
+</html>

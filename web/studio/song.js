@@ -36,8 +36,52 @@ function starter() {
   };
 }
 
+// Use the same audible step as the rack lights. Repeated sections have
+// distinct places in the order, even when their names and banks match.
+export function playbackPosition(st, p, step, queued) {
+  if (step < 0) return null;
+  const within = step % 16;
+  const beat = 1 + Math.floor(within / 4);
+  const section = st.sections[p.section];
+  if (!section) return {
+    part: '', name: 'Pattern', bar: 1 + Math.floor(step / 16), bars: null,
+    beat, fraction: within / 16, next: '', colour: COLOURS[0],
+  };
+  const ordered = st.mode === 'song' && st.order.length > 0;
+  const next = ordered ? st.order[(p.order + 1) % st.order.length] : queued;
+  return {
+    part: ordered ? `Part ${p.order + 1}/${st.order.length}` : 'Live',
+    name: section.name, bar: p.bar + 1, bars: section.bars, beat,
+    fraction: Math.min(1, (p.bar + within / 16) / section.bars),
+    next: st.sections[next]?.name || '', colour: COLOURS[p.section % COLOURS.length],
+  };
+}
+
+function positionStrip() {
+  const host = document.getElementById('playhead');
+  const field = name => host.querySelector('.' + name);
+  const run = field('run'), part = field('part'), current = field('current');
+  const bars = field('bars'), pulse = field('pulse'), upcoming = field('upcoming');
+  const fill = host.querySelector('.elapsed i');
+  const write = (el, text) => { if (el.textContent !== text) el.textContent = text; };
+  return (p, recording) => {
+    if (host.hidden !== !p) host.hidden = !p;
+    if (!p) return;
+    host.style.setProperty('--section', p.colour);
+    run.classList.toggle('recording', recording);
+    write(run, recording ? '● REC' : '▶ PLAY');
+    write(part, p.part);
+    write(current, p.name);
+    write(bars, p.bars ? `Bar ${p.bar} of ${p.bars}` : `Bar ${p.bar}`);
+    write(pulse, `Beat ${p.beat}`);
+    fill.style.transform = `scaleX(${p.fraction})`;
+    write(upcoming, p.next ? 'Next · ' + p.next : '');
+  };
+}
+
 export function createSong(engine, units, save) {
   const host = document.getElementById('song');
+  const display = positionStrip();
   let st = starter();
   let pos = { order: -1, section: -1, bar: 0 }, queued = -1, rec = false;
 
@@ -141,9 +185,10 @@ export function createSong(engine, units, save) {
   }
 
   /** Called with each step as it is heard. */
-  const show = (m) => {
+  const show = (m, recording = false) => {
     const p = m.n < 0 || m.sp < 0 ? { order: -1, section: -1, bar: 0 } : { order: (m.sp >> 16) & 255, section: (m.sp >> 8) & 255, bar: m.sp & 255 };
     const q2 = m.n < 0 ? -1 : m.q;
+    display(playbackPosition(st, p, m.n, q2), recording);
     const started = p.section >= 0 && p.bar === 0 && m.n % 16 === 0;
     if (rec && st.mode === 'live' && started && st.order.length < MAX_ORDER) {
       st.order.push(p.section);

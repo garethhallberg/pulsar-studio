@@ -23,6 +23,7 @@ use std::thread;
 use std::time::Duration;
 
 pub use calls::Call;
+pub use pulsar_engine::player::MAX_FRAMES;
 use pulsar_engine::mixer::METERS;
 use pulsar_engine::Engine;
 
@@ -42,6 +43,7 @@ pub enum Msg {
     Now(Call),
     At(f64, Call),
     Take(Vec<(f64, Call)>),
+    Sample(usize, Vec<i16>),
 }
 
 impl Msg {
@@ -125,7 +127,8 @@ pub struct Renderer {
     engine: Box<Engine>,
     take: Vec<(f64, Call)>,
     next: usize,
-    retired: rtrb::Producer<Vec<(f64, Call)>>,
+    samples: [Vec<i16>; 2],
+    retired: rtrb::Producer<Msg>,
     calls: rtrb::Consumer<Msg>,
     status: rtrb::Producer<Status>,
     sample_rate: f32,
@@ -141,7 +144,7 @@ pub struct Renderer {
 pub struct Ends {
     pub calls: rtrb::Producer<Msg>,
     pub status: rtrb::Consumer<Status>,
-    retired: rtrb::Consumer<Vec<(f64, Call)>>,
+    retired: rtrb::Consumer<Msg>,
 }
 
 impl Renderer {
@@ -154,6 +157,7 @@ impl Renderer {
         let r = Renderer {
             engine,
             take: Vec::new(), next: 0, retired,
+            samples: Default::default(),
             calls: call_rx,
             status: status_tx,
             sample_rate,
@@ -200,7 +204,7 @@ impl Renderer {
 
     /// Render `n` (≤ BLOCK) frames into the scratch buffers.
     fn block(&mut self, n: usize) {
-        // One producer. Reserve room for an old take before popping a
+        // One producer. Reserve room for an old take or sample before popping a
         // replacement, so no vector is ever freed in the audio callback.
         while !self.retired.is_full() {
             let Ok(m) = self.calls.pop() else { break };
@@ -213,8 +217,15 @@ impl Renderer {
                 }
                 Msg::Take(events) => {
                     let old = std::mem::replace(&mut self.take, events);
-                    let _ = self.retired.push(old);
+                    let _ = self.retired.push(Msg::Take(old));
                     self.next = 0;
+                }
+                Msg::Sample(slot, mut pcm) => {
+                    if let Some(old) = self.samples.get_mut(slot) {
+                        std::mem::swap(old, &mut pcm);
+                        self.engine.sample_changed(slot);
+                    }
+                    let _ = self.retired.push(Msg::Sample(slot, pcm));
                 }
                 Msg::At(at, c) => {
                     self.engine.schedule(at, c);
@@ -233,7 +244,7 @@ impl Renderer {
         // under 3 ms).
         let at = self.frames as f64 / self.sample_rate as f64;
         let pos = self.engine.position();
-        self.engine.process(&mut self.left[..n], &mut self.right[..n]);
+        self.engine.process_with_samples(&mut self.left[..n], &mut self.right[..n], [&self.samples[0], &self.samples[1]]);
         self.frames += n as u64;
 
         let s = self.engine.current_step();
@@ -370,6 +381,14 @@ impl Native {
         self.calls.lock().map_err(|_| "call queue poisoned".to_string())?.push(c).map_err(|_| "call queue full".to_string())
     }
 
+    pub fn sample(&self, slot: usize, pcm: Vec<i16>) -> Result<(), String> {
+        if slot >= 2 || pcm.len() > MAX_FRAMES {
+            return Err("Invalid sample".into());
+        }
+        self.calls.lock().map_err(|_| "call queue poisoned".to_string())?
+            .push(Msg::Sample(slot, pcm)).map_err(|_| "call queue full".to_string())
+    }
+
     /// Queue a batch of calls in order. Returns how many were rejected.
     pub fn call_many<'a>(&self, batch: impl IntoIterator<Item = (&'a str, &'a [f64])>) -> usize {
         let Ok(mut q) = self.calls.lock() else { return usize::MAX };
@@ -482,6 +501,28 @@ mod tests {
 
     fn ends_call(ends: &mut Ends, name: &str, a: &[f64]) {
         ends.calls.push(Msg::parse(name, a).unwrap()).unwrap();
+    }
+
+    #[test]
+    fn bar_triggers_one_shot_and_replacing_audio_retires_the_buffer() {
+        let (mut r, mut ends) = Renderer::new(48000.);
+        let pcm: Vec<i16> = (0..2400).map(|i| if i % 100 < 50 { 16000 } else { -16000 }).collect();
+        ends.calls.push(Msg::Sample(0, pcm.clone())).unwrap();
+        ends_call(&mut ends, "set_param", &[5., 92., 72.]);
+        ends_call(&mut ends, "set_param", &[5., 356., 43.]);
+        ends_call(&mut ends, "start", &[]);
+        let mut out = vec![0.; 110000];
+        r.render_interleaved(&mut out, 1);
+        let peak = |x: &[f32]| x.iter().fold(0f32, |m,v| m.max(v.abs()));
+        assert!(peak(&out[..4800]) > 0.01);
+        assert!(peak(&out[20000..95000]) < 0.001);
+        assert!(peak(&out[96000..101000]) > 0.01);
+        ends.calls.push(Msg::Sample(0, vec![])).unwrap();
+        r.block(128);
+        assert_eq!(ends.retired.pop().unwrap(), Msg::Sample(0, vec![]));
+        assert_eq!(ends.retired.pop().unwrap(), Msg::Sample(0, pcm));
+        r.render_interleaved(&mut out, 1);
+        assert!(peak(&out[40000..]) < 0.001);
     }
 
     #[test]

@@ -2,13 +2,14 @@
 <html lang="en-GB">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Pulsar Studio · Tutorials</title>
+<title>Pulsar Studio tutorials</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#141619;color:#e6e5df;font:17px/1.65 system-ui,sans-serif}
 .layout{max-width:1250px;margin:auto;display:grid;grid-template-columns:310px minmax(0,1fr)}
 aside{position:sticky;top:0;height:100vh;overflow:auto;background:#1c2025;border-inline:1px solid #32383c;padding:22px 12px}
 .brand{display:flex;gap:12px;align-items:center;padding:6px 12px 18px;font-weight:750;font-size:20px;color:white;text-decoration:none}
+audio{display:block;width:min(100%,420px)}
 svg{width:46px;color:#78e3cd}
 nav a{display:flex;gap:11px;align-items:baseline;padding:9px 10px;border-radius:5px;color:#c3cbd2;text-decoration:none;font-size:14px;line-height:1.4}
 nav b,small{color:#79e3cd;font:600 13px ui-monospace,monospace}
@@ -41,7 +42,7 @@ nav a{break-inside:avoid}
 .top{display:block;position:fixed;bottom:10px;right:12px;padding:7px 13px;background:#273336;border-radius:5px;font-size:14px}
 }
 @media print{
-aside,.top{display:none}
+aside,.top,audio{display:none}
 .layout{display:block}
 main{padding:0}
 body{font-size:11pt}
@@ -89,8 +90,10 @@ h2,h3,tr{break-inside:avoid}
 <a href="#tutorial-32-finish-a-track-loud-enough-not-crushed"><b>32</b>Finish a track: loud enough, not crushed</a></nav>
 </aside>
 <main id="guide">
-<h1>Studio tutorials</h1>
-<p>32 hands-on lessons. For the modular case, jump to <a href="#tutorial-16-your-first-patch">Your first patch</a>, <a href="#tutorial-17-conducting-a-sequence">Conductor-8</a>, <a href="#tutorial-18-read-the-oscilloscope">the oscilloscope</a>, <a href="#tutorial-19-a-whole-track-boxes-and-case-together">a whole track</a> or <a href="#tutorial-20-catch-a-voltage">making melodies from noise</a>. For four more whole tracks with playable songs, start with <a href="#tutorial-28-one-more-turn-how-a-groove-evolves">One More Turn</a>.</p>
+<h1>Pulsar Studio tutorials</h1>
+<p><strong><a href="first-cables.html">Your first cables</a></strong> — four short experiments with an empty modular case. Hear each change, learn to find a missing connection or <a href="first-cables.html#trigger-a-passing-car">trigger a recording</a>.</p>
+<p><strong><a href="modular-workshop.html">Modular workshop</a></strong> — turn a short riff into a four-minute song, then play an hour-long set. Both arrangements are ready to open in Pulsar Studio.</p>
+<p>Thirty-two hands-on tutorials. To make a finished track loud enough without crushing it, see <a href="#tutorial-32-finish-a-track-loud-enough-not-crushed">Tutorial 32</a>. For four more complete tracks like Tutorial 19, start with <a href="#tutorial-28-one-more-turn-how-a-groove-evolves">One More Turn</a>. <a href="#tutorial-24-combine-rhythms-with-logic">Tutorial 24</a> begins four lessons on shaping rhythms and performing generative patches. <a href="#tutorial-20-catch-a-voltage">Tutorial 20</a> begins a four-part experiment in making melodies from noise. For modular synthesis, start with <a href="#tutorial-16-your-first-patch">Your first patch</a>; <a href="#tutorial-19-a-whole-track-boxes-and-case-together">Tutorial 19</a> puts the boxes and the case together in one track.</p>
 <section id="before-you-start"><h2><small>•</small>Before you start</h2>
 <p>Tutorials 1 to 4 start from a new, empty song and build one instrument's part each, about ten minutes apiece: an 808 beat, a 909 groove on top, an acid bass line and chords. Tutorials 5 to 9 turn that loop into a finished song: variations in banks, a mix, an arrangement, a live performance and a WAV. Tutorials 10 and 11 put it all together, arranging a complete acid house track and a complete electro track from scratch. Tutorial 12 records a performance as a take. Tutorials 13 to 15 bring in Orbit-1, the fifth box: a lead line with its arpeggiator, its sounds built from a blank panel, and a whole track played live through key transpose. Do them in order; each builds on the one before.</p>
 <p><strong>Start from a blank slate.</strong> In the Mac app choose File › New Song (⌘N). The rack patterns are empty and Modular has a starter sequence with no cables, the tempo is 120 BPM and swing is 0%. If you have unsaved work, Pulsar asks first.</p>
@@ -1127,6 +1130,8 @@ h2,h3,tr{break-inside:avoid}
 <section id="tutorial-12-record-a-take"><h2><small>12</small>Record a take</h2>
 <p>You record a performance (filter rides, mutes, live notes) over your song, play it back exactly, and export it.</p>
 <p>A <strong>take</strong> records what you do while the song plays: knob, fader and pedal moves, patch switches, mutes and solos, bank and section changes, and notes played live on Nova-6 or by tapping drum voices. Each move is stored at the exact point in the song where you made it, so it replays on the same 16th, even with swing. Pattern edits are not part of a take: they change the song itself.</p>
+<p>While you play or record, a narrow strip stays at the top as you scroll down to Squelch-03. Look for the red <strong>● REC</strong> while recording. In Song mode you can see the part number, section name, current bar, beat and next section. The coloured line fills across the section. For an eight-bar build, start opening Cutoff at <strong>Bar 5 of 8</strong> and bring it back on beat 4 of the last bar.</p>
+<p>In Live mode <strong>Next</strong> shows the pad queued for the next bar. In Pattern mode the bar count runs from Start and the line follows one bar at a time.</p>
 <p>The <strong>Take</strong> controls sit next to Start: <strong>● Rec</strong>, <strong>Play take</strong>, <strong>Clear</strong>, and a display that shows the take's length and number of moves.</p>
 <h3>Record</h3>
 <ol>
@@ -1458,15 +1463,16 @@ h2,h3,tr{break-inside:avoid}
 <li>File › Export Audio…, The song, once through, 24-bit. The take is included, so the export follows your changes.</li>
 </ul></section>
 <section id="tutorial-16-your-first-patch"><h2><small>16</small>Your first patch</h2>
+<p>For a slower introduction with sound clips, try <a href="first-cables.html">Your first cables</a>. Each experiment begins with an empty case.</p>
 <p>For a quick listen, open <a href="../songs/Seven%20Steps.pulsar.json">Seven Steps</a>, choose <strong>Modular</strong> (⌘4) and press <strong>Start</strong>. Four hits spread across seven steps pick out different notes from an eight-step tune. Listen for the low note moving around the beat.</p>
-<p>For the lesson, save your work and choose <strong>File › New Song</strong>. Open <strong>Modular</strong>. Leave the sequencer on A and bring the Output level down to about 20%. Keep Start running during these experiments. Stop silences the whole case.</p>
+<p>For the lesson, save your work and choose <strong>File › New Song</strong>. Open <strong>Modular</strong>. Leave the sequencer on A and bring Output Level 1 down to about 20%. Keep Start running during these experiments. Stop silences the whole case.</p>
 <p>Each coloured socket sends a signal. Each white socket receives one. Click the sender and then the receiver, or drag between them. Click a connected input to unplug it. You can send one output to several places. A new cable replaces the old one at an input. The <strong>Load wiring</strong> buttons change cables only, so you can check your work without losing your knob settings or tune.</p>
 <h3>1. Why won't it shut up?</h3>
-<p>Connect <strong>VCO A Saw → Output In</strong>. Bring the level up slowly. Hear that buzz? Turn Tune, then replace Saw with Square. The pitch stays put but the sound becomes hollow. Try to hum the note while you change the cable.</p>
+<p>Connect <strong>VCO A Saw → Output In 1</strong>. Bring the level up slowly. Hear that buzz? Turn Tune, then replace Saw with Square. The pitch stays put but the sound becomes hollow. Try to hum the note while you change the cable.</p>
 <p>A VCO is a voltage-controlled oscillator. It keeps making a wave. It knows nothing about keys or rests. Turn Tune back to 0 and reconnect Saw. <strong>Drone</strong> loads this one cable.</p>
 <h3>2. Make a note</h3>
 <ol>
-<li>Click <strong>Output In</strong> to unplug it. Connect <strong>VCO A Saw → VCA A In</strong>, then <strong>VCA A Out → Output In</strong>. Expect silence. The voltage-controlled amplifier (VCA) is shut.</li>
+<li>Click <strong>Output In 1</strong> to unplug it. Connect <strong>VCO A Saw → VCA A In</strong>, then <strong>VCA A Out → Output In 1</strong>. Expect silence. The voltage-controlled amplifier (VCA) is shut.</li>
 <li>Connect <strong>Sequence Gate → VCA A CV</strong>. CV means control voltage. The gate jumps up to 5 volts and back down on each occupied step. You hear the same note pulsing.</li>
 <li>Connect <strong>Sequence Pitch → VCO A Pitch</strong>. Now you hear the tune. Change a step to the dash for a rest. Try C2 and C3 on adjacent steps. The extra volt doubles the frequency, so the second note sounds an octave higher.</li>
 <li>Connect <strong>Sequence Gate → Envelope A Gate</strong>, then <strong>Envelope A Out → VCA A CV</strong>. This replaces the abrupt gate with a shape. <strong>Notes</strong> loads the finished wiring.</li>
@@ -1495,6 +1501,10 @@ h2,h3,tr{break-inside:avoid}
 <p>Load <strong>Three in eight</strong>. Set Length to 8, Hits to 3 and Rotate to 0. The lit dots mark steps 1, 4 and 7. Both envelopes now listen to that rhythm. The sequence still supplies the pitches.</p>
 <p>Change Length to 7. The rhythm comes round one step earlier than the tune. It takes 56 steps for both to return to the start together. Try four hits, add a little Echo and Hall on the Modular mixer strip and you're close to <strong>Seven Steps</strong>. A dash in the pitch sequence holds the last pitch here, because the Euclidean gate decides when to play.</p>
 <p>Save the song. For a performance, record a take while turning Cutoff and swapping the cable at Filter CV. The take remembers those moves. Editing a note changes the song itself.</p>
+<h3>Trigger a recording</h3>
+<p>Choose <strong>File › New Song</strong>, open <strong>Modular</strong> (⌘4) and choose <strong>Blank</strong>. Click <strong>Samples</strong> above the case to find <strong>Sample A</strong> and <strong>Sample B</strong> on rail 6. Use <strong>Load…</strong> to choose a recording, set <strong>From</strong> and <strong>Length</strong> in seconds, then click <strong>Use clip</strong>. Each player connects to its own Output input if free. In a custom layout, <strong>Samples</strong> unfolds the players’ rails and adds any missing player without moving the others.</p>
+<p>Press <strong>Start</strong> and tap <strong>Hit</strong> to play a phrase, or connect any gate to <strong>Trig</strong>. Each new pulse restarts the sound. <strong>Cut</strong> stops it until the next trigger. Enable <strong>Loop</strong> with Trig empty to start an ambience with the transport. With Trig connected, the loop waits for a pulse. Hits, cuts and loop changes go into takes. The two recordings are shared by all banks. Saving a song or a patch includes the audio.</p>
+<p>Try <a href="first-cables.html#trigger-a-passing-car">Trigger a passing car</a> from scratch or open <a href="../songs/Roadside.pulsar.json">Roadside</a> for a wind loop and a car every eight seconds.</p>
 <h3>Arrange your case</h3>
 <p>Load <strong>Notes</strong> and choose <strong>Edit layout</strong>, then <strong>Show wired</strong>. The spare panels go back to the library. You can trace the whole voice from Sequence to Output. The music keeps playing.</p>
 <ol>
@@ -1576,7 +1586,7 @@ h2,h3,tr{break-inside:avoid}
 <p>Start a new song at 120 BPM, open <strong>Modular</strong> and load <strong>Slow sweep</strong>. Press Start. Select screen <strong>2</strong> and look for <strong>÷4</strong>, <strong>Sine</strong>, <strong>2 V</strong> and <strong>Positive</strong>. The scope receives the same signal as Filter CV.</p>
 <ol>
 <li>Set the scope to <strong>2 s</strong>. Give it a bar to fill. You should see one smooth hill and valley, staying between 0 and +2 V. Listen for the brightest sound near the top.</li>
-<li>Switch Range to <strong>Bipolar</strong>. Now the wave dips below the centre line. The negative half closes the filter. Try increasing Level to 5 V. Remember the disappearing notes in Tutorial 16?</li>
+<li>Switch Range to <strong>Bipolar</strong>. Now the wave dips below the centre line. The negative half closes the filter. Try increasing Level to 5 V. Listen for notes disappearing at the bottom of the sweep.</li>
 <li>Lower Level to 1 V and try <strong>Triangle</strong>. Move <strong>Peak</strong> to 20%. The short climb and long descent are both visible and audible.</li>
 <li>Slow the tempo to 90. The sweep still lasts a bar, but a bar now takes longer than two seconds. Change the scope to <strong>8 s</strong>. Three whole cycles should fit once the display fills.</li>
 </ol>
@@ -1849,11 +1859,11 @@ h2,h3,tr{break-inside:avoid}
 <li>Find <strong>Noise</strong> on the green rail. Its <strong>White</strong> output goes to <strong>Sample &amp; Hold Signal</strong>. Click <strong>White</strong>, then <strong>Oscilloscope In</strong>. The scope fills with a fuzzy band. Try <strong>10 ms</strong> to see the detail. The notes keep playing because the scope is just another listener.</li>
 <li>Connect <strong>Sample &amp; Hold Out → Oscilloscope In</strong> and return to <strong>2 s</strong>. The fuzz becomes a staircase. Each time <strong>Conductor-8 output 1</strong> goes high, Sample &amp; Hold catches the voltage on <strong>Signal</strong>. Its display shows the value it caught. The same pulse starts Envelope A so you can hear the note.</li>
 <li>Click <strong>Sample &amp; Hold Clock</strong> to unplug it. You'll hear the same pitch over and over. The envelope is still getting pulses. Connect <strong>Conductor-8 output 1 → Sample &amp; Hold Clock</strong> again and the tune starts moving.</li>
-<li>Turn Noise <strong>Range</strong> down from ±1 V towards zero. The staircase gets shorter and the pitches gather around C3. At zero they settle on one note. Return to <strong>±1 V</strong> for the next lesson.</li>
+<li>Turn Noise <strong>Range</strong> down from ±1 V towards zero. The staircase gets shorter and the pitches gather around C3. At zero they settle on one note. Return to <strong>±1 V</strong> to hear the full range again.</li>
 </ol>
 <p><strong>Try another source.</strong> Connect <strong>Conductor-8 output 2 → Sample &amp; Hold Signal</strong>. Its slow sine wave becomes a pattern of steps going up and down. Load <strong>Steps</strong> again to restore the noise cable. Wiring buttons leave your knob settings alone.</p></section>
 <section id="tutorial-21-tune-the-staircase"><h2><small>21</small>Tune the staircase</h2>
-<p>Load <strong>Tuned</strong> from a new song or carry on from Tutorial 20. Check that the Quantiser shows <strong>C</strong> and <strong>Minor</strong>. Press <strong>Start</strong> if the transport is stopped.</p>
+<p>Choose <strong>File › New Song</strong> (⌘N), open <strong>Modular</strong> (⌘4) and load <strong>Tuned</strong>. Noise supplies changing voltages. Each clock pulse makes Sample &amp; Hold pick one and keep it until the next pulse. Check that the Quantiser shows <strong>C</strong> and <strong>Minor</strong>. Press <strong>Start</strong> if the transport is stopped.</p>
 <p>The new cable path is <strong>Sample &amp; Hold Out → Quantiser Pitch</strong>, then <strong>Quantiser Out → VCO A Pitch</strong>. The oscillator goes up an octave for each extra volt. A semitone is one twelfth of a volt. The Quantiser finds the nearest note in the scale and sends out the voltage for that note.</p>
 <ol>
 <li>Set <strong>Conductor-8 Seed</strong> to <strong>1</strong> and Noise <strong>Range</strong> to <strong>±1 V</strong>. Press <strong>Stop</strong>, then <strong>Start</strong>. With the default clock, the first catch is about +0.65 V. That's 7.8 semitones above C3. The nearest note in C minor is eight semitones up, A♭3. The display uses sharps, so you'll see <strong>G#3</strong>. Slow output 1 to <strong>÷2</strong> if you need longer to read it.</li>
@@ -1862,7 +1872,7 @@ h2,h3,tr{break-inside:avoid}
 </ol>
 <p><strong>If you hear only one note</strong>, check Noise Range and the two cables into Sample &amp; Hold. <strong>If you hear silence</strong>, load Tuned in a new song and press Start. A quantiser produces pitch instructions. The oscillator and amplifier turn them into sound.</p></section>
 <section id="tutorial-22-same-voltages-different-scales"><h2><small>22</small>Same voltages, different scales</h2>
-<p>Start a new song, load <strong>Tuned</strong> and leave Seed at <strong>1</strong>. For each comparison, play the first bar, stop, change just the scale and start again. Watch the voltage on Sample &amp; Hold and the note beside the scale selector.</p>
+<p>Choose <strong>File › New Song</strong>, open <strong>Modular</strong> (⌘4), load <strong>Tuned</strong> and leave Seed at <strong>1</strong>. For each comparison, play the first bar, stop, change just the scale and start again. Watch the voltage on Sample &amp; Hold and the note beside the scale selector.</p>
 <p>The <strong>Notes</strong> line under the Quantiser selectors lists every note the scale allows, starting at the root. It updates even when playback is stopped. The illuminated display beside the selectors shows the single note coming out now, including its octave.</p>
 <p>Try switching between <strong>C Minor pentatonic</strong> (C D# F G A#) and <strong>C Major pentatonic</strong> (C D E G A). They share C and G. If the incoming voltage lands close to either one, you can change scales and hear exactly the same note. Watch which notes change as you play the bar again.</p>
 <div class="scroll" tabindex="0"><table>
@@ -1897,7 +1907,7 @@ h2,h3,tr{break-inside:avoid}
 </table></div>
 <p>Now choose <strong>Minor</strong> and change the root from <strong>C</strong> to <strong>D</strong>. You're moving the set of allowed notes under the same incoming voltages. Some notes move up, others down and some stay where they were. To shift <strong>every</strong> note by the same interval instead, leave the scale alone and turn <strong>VCO A Tune</strong>.</p></section>
 <section id="tutorial-23-glide-between-notes"><h2><small>23</small>Glide between notes</h2>
-<p>Start a new song, load <strong>Glide</strong> and press <strong>Start</strong>. Set the scope to <strong>2 s</strong>. The <strong>Slew Limiter</strong> sits between the Quantiser and VCO A. The Quantiser shows the destination note. Beside Rise and Fall, the Slew Limiter shows its output voltage as it climbs (↑), falls (↓) or reaches the target (=). For a clear comparison, drag <strong>Rise</strong> all the way up and <strong>Fall</strong> all the way down, then swap them. If the slides are hard to hear, connect <strong>VCO A Saw → Output In 1</strong> to hear the pitch continuously. Load <strong>Glide</strong> again to bring back the envelope.</p>
+<p>Choose <strong>File › New Song</strong>, open <strong>Modular</strong> (⌘4), load <strong>Glide</strong> and press <strong>Start</strong>. Set the scope to <strong>2 s</strong>. The <strong>Slew Limiter</strong> sits between the Quantiser and VCO A. The Quantiser shows the destination note. Beside Rise and Fall, the Slew Limiter shows its output voltage as it climbs (↑), falls (↓) or reaches the target (=). For a clear comparison, drag <strong>Rise</strong> all the way up and <strong>Fall</strong> all the way down, then swap them. If the slides are hard to hear, connect <strong>VCO A Saw → Output In 1</strong> to hear the pitch continuously. Load <strong>Glide</strong> again to bring back the envelope.</p>
 <ol>
 <li>Turn <strong>Rise</strong> and <strong>Fall</strong> all the way down. Compare <strong>Glide</strong> with <strong>Tuned</strong>. Both should give you abrupt pitch changes. Return to <strong>Glide</strong>.</li>
 <li>Set <strong>Rise</strong> to about <strong>250 ms/V</strong> and leave <strong>Fall</strong> at zero. Listen for a slide upwards and an immediate jump down. Look for sloping climbs and vertical drops on the scope.</li>
@@ -1942,7 +1952,7 @@ h2,h3,tr{break-inside:avoid}
 <p><strong>Try another melody.</strong> Stop, change the Conductor-8 seed and start again. The answers keep their rhythm. Restore <strong>5135</strong> and restart for the original opening. The song order loops after 16 bars while the noise keeps changing. Stop and Start takes you back to the first draw.</p>
 <p>For a 40-second performance plus the reverb tail, choose <strong>File › Export Audio…</strong> and <strong>The song, once through</strong>. Both 44.1 and 48 kHz give the same notes.</p></section>
 <section id="tutorial-24-combine-rhythms-with-logic"><h2><small>24</small>Combine rhythms with logic</h2>
-<p>Choose <strong>File › New Song</strong> (⌘N), open <strong>Modular</strong> (⌘4) and load <strong>Crossbeat</strong>. Start each of the next three lessons with a new song too. Loading a wiring changes the cables and keeps your knob settings.</p>
+<p>Choose <strong>File › New Song</strong> (⌘N), open <strong>Modular</strong> (⌘4) and load <strong>Crossbeat</strong>. Loading a wiring changes the cables and keeps your knob settings.</p>
 <p>Press <strong>Start</strong>. On rail 6, <strong>Logic</strong> listens to Conductor-8 outputs 1 and 3. One pulses twice per beat, the other three times. Watch the scope at <strong>2 s</strong>. At 120 BPM that's a whole bar. The first sound arrives a little <em>after</em> the downbeat. Why?</p>
 <div class="scroll" tabindex="0"><table>
 <thead>
@@ -1983,7 +1993,7 @@ h2,h3,tr{break-inside:avoid}
 </ol>
 <p>Any voltage of at least 1 V counts as high. Try an LFO sine on B. Part of each wave lets the clock through AND.</p></section>
 <section id="tutorial-25-switch-between-phrases"><h2><small>25</small>Switch between phrases</h2>
-<p>Load <strong>Phrases</strong> in a new song. Press <strong>Start</strong> and count four beats per bar. The first bar plays the eight notes of Sequence A. The next plays eight draws from the Quantiser. The first tune comes back in bar three. Listen for a different answer in bar four.</p>
+<p>Choose <strong>File › New Song</strong> (⌘N), open <strong>Modular</strong> (⌘4) and load <strong>Phrases</strong>. Press <strong>Start</strong> and count four beats per bar. The first bar plays the eight notes of Sequence A. The next plays eight draws from the Quantiser. The first tune comes back in bar three. Listen for a different answer in bar four.</p>
 <ol>
 <li>Follow <strong>Song Bar → Sequential Switch Clock</strong>. The first rising edge selects A, the next B, then A again. The display tells you which input reaches <strong>Out</strong>. <strong>B on</strong> is a separate gate that stays high throughout B.</li>
 <li>Set the scope to <strong>8 s</strong>. Look for matching staircases in bars one and three. Conductor-8 output 1 clocks both pitch sources and opens Envelope A. Both sources keep running while the switch listens to the other one.</li>
@@ -1992,7 +2002,7 @@ h2,h3,tr{break-inside:avoid}
 </ol>
 <p>Reload <strong>Phrases</strong> and restart. For a fixed answer, patch <strong>Sequence Pitch → Voltage A In</strong> and <strong>Voltage A Out → Switch B</strong>. Set <strong>Amount</strong> to +100% and <strong>Offset</strong> to +1 V. Every second bar now repeats the same phrase an octave higher.</p></section>
 <section id="tutorial-26-build-a-self-generating-ambient-piece"><h2><small>26</small>Build a self-generating ambient piece</h2>
-<p>Start a new song at <strong>72 BPM</strong> and load <strong>Drift</strong>. Imagine a line of long notes where each new note grows out of the previous one. The clock chooses when, the noise chooses the pitch and a slower wave moves the colour.</p>
+<p>Choose <strong>File › New Song</strong>, set <strong>72 BPM</strong>, open <strong>Modular</strong> (⌘4) and load <strong>Drift</strong>. Imagine a line of long notes where each new note grows out of the previous one. The clock chooses when, the noise chooses the pitch and a slower wave moves the colour.</p>
 <ol>
 <li>Set Conductor-8 output <strong>4</strong> to <strong>÷2</strong>, Gate, <strong>75% Width</strong>. Each note has two beats to breathe. It clocks Sample &amp; Hold and opens Envelope A. Choose <strong>D</strong> and <strong>Minor pentatonic</strong> on the Quantiser. Set Noise Range near <strong>±0.5 V</strong> for small moves.</li>
 <li>On Envelope A try <strong>Attack 45%, Sustain 70%, Release 55%</strong>. Set Slew <strong>Rise</strong> near <strong>600 ms/V</strong> and <strong>Fall</strong> near <strong>300 ms/V</strong>. Press Start. Watch the pitch curve on the scope at <strong>8 s</strong>.</li>
@@ -2002,7 +2012,7 @@ h2,h3,tr{break-inside:avoid}
 </ol>
 <p>Save the song. Stop and restart to hear the same opening. Export <strong>32 bars</strong> for a little under two minutes of music plus the tail.</p></section>
 <section id="tutorial-27-perform-a-berlin-school-track"><h2><small>27</small>Perform a Berlin School track</h2>
-<p>Start a new song at <strong>108 BPM</strong>. Load <strong>Berlin</strong>. Use the starter Sequence on bank A. Its eight sixteenths repeat twice a bar. Set <strong>Voltage A Amount</strong> to <strong>+100%</strong> and <strong>Offset</strong> to <strong>+1 V</strong>. The Sequential Switch alternates the original pitch with its octave on each bar pulse.</p>
+<p>Choose <strong>File › New Song</strong>, set <strong>108 BPM</strong>, open <strong>Modular</strong> (⌘4) and load <strong>Berlin</strong>. Use the starter Sequence on bank A. Its eight sixteenths repeat twice a bar. Set <strong>Voltage A Amount</strong> to <strong>+100%</strong> and <strong>Offset</strong> to <strong>+1 V</strong>. The Sequential Switch alternates the original pitch with its octave on each bar pulse.</p>
 <p><strong>Find the accent.</strong> Sequence Gate opens Envelope A on every note. Logic AND passes that gate to Envelope B only on a Euclidean hit. Envelope B opens the filter. Turn Cutoff down near <strong>25%</strong>, set Euclidean <strong>Length 7</strong>, <strong>Hits 3</strong> and listen. The accents walk across the eight notes. Try <strong>Length 8</strong> to lock them in place, then return to seven.</p>
 <p><strong>Prepare the space.</strong> On Mixer enable Tape Echo, keep feedback low and raise the Modular Echo send until you hear a quiet answer between notes. Return to Modular. Practise the moves below, then stop, press <strong>● Rec</strong> and <strong>Start</strong>. Each return to the lower octave marks another two bars.</p>
 <div class="scroll" tabindex="0"><table>

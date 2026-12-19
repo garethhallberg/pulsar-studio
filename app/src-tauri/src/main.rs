@@ -131,6 +131,24 @@ fn engine_calls(audio: State<Audio>, batch: Vec<(String, Vec<f64>)>) -> Result<u
     Ok(n.call_many(batch.iter().map(|(f, a)| (f.as_str(), a.as_slice()))))
 }
 
+// Embedded mono PCM is the only sample source. Imported songs cannot name paths.
+fn decode_sample(data: &str) -> Result<Vec<i16>, String> {
+    use base64::{engine::general_purpose::STANDARD, Engine};
+    if data.len() > (pulsar_native::MAX_FRAMES * 2).div_ceil(3) * 4 {
+        return Err("Sample exceeds 15 seconds".into());
+    }
+    let bytes = STANDARD.decode(data).map_err(|_| "Invalid sample data")?;
+    if bytes.len() % 2 != 0 || bytes.len() / 2 > pulsar_native::MAX_FRAMES {
+        return Err("Invalid sample length".into());
+    }
+    Ok(bytes.chunks_exact(2).map(|b| i16::from_le_bytes([b[0], b[1]])).collect())
+}
+
+#[tauri::command]
+fn load_sample(audio: State<Audio>, slot: usize, data: String) -> Result<(), String> {
+    audio.0.as_ref().map_err(|e| e.clone())?.sample(slot, decode_sample(&data)?)
+}
+
 // ---- song files ----
 
 /// `~/Music/Pulsar`, created if needed.
@@ -340,6 +358,8 @@ struct ExportRequest {
     #[serde(default)]
     mode: ExportMode,
     name: String,
+    #[serde(default)]
+    samples: [String; 2],
     /// The studio as engine calls, as the UI sends them to the live engine.
     calls: Vec<(String, Vec<f64>)>,
     /// A recorded take: `[position, name, args]`, positions in 16th steps.
@@ -398,6 +418,7 @@ async fn export_audio(app: AppHandle, req: ExportRequest) -> Result<Option<Expor
     }
     pick(&app, &path);
 
+    let pcm = [decode_sample(&req.samples[0])?, decode_sample(&req.samples[1])?];
     let calls: Vec<Call> = req.calls.iter().filter_map(|(f, a)| Call::parse(f, a)).collect();
     let take: Vec<(f64, Call)> = req.take.iter().filter_map(|(at, f, a)| Call::parse(f, a).map(|c| (*at, c))).collect();
     let spec = mixdown::Spec {
@@ -416,12 +437,8 @@ async fn export_audio(app: AppHandle, req: ExportRequest) -> Result<Option<Expor
             let progress = |p| {
                 let _ = h.emit("pulsar://export", (strip as f32 + p) / count as f32);
             };
-            let (samples, summary) = if mode == ExportMode::Mix {
-                mixdown::render(&calls, &take, spec, progress)
-            } else {
-                let stem = mixdown::Stem { strip, dry: mode == ExportMode::Dry };
-                mixdown::render_stem(&calls, &take, spec, stem, progress)
-            };
+            let stem = (mode != ExportMode::Mix).then_some(mixdown::Stem { strip, dry: mode == ExportMode::Dry });
+            let (samples, summary) = mixdown::render_with_samples(&calls, &take, spec, stem, [&pcm[0], &pcm[1]], progress);
             if summary.truncated {
                 return Err("The song exceeds one hour. Export fewer bars.".into());
             }
@@ -593,6 +610,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             engine_info,
             engine_calls,
+            load_sample,
             song_open,
             song_open_path,
             song_save,
@@ -629,6 +647,15 @@ mod tests {
         assert_eq!(song_name(Path::new("/m/old.json")), "old");
         assert_eq!(with_ext(PathBuf::from("/m/Acid jam")), PathBuf::from("/m/Acid jam.pulsar.json"));
         assert_eq!(with_ext(PathBuf::from("/m/a.pulsar.json")), PathBuf::from("/m/a.pulsar.json"));
+    }
+
+    #[test]
+    fn samples_are_bounded_little_endian_pcm() {
+        assert_eq!(decode_sample("AID/fw==").unwrap(), vec![-32768, 32767]);
+        assert!(decode_sample("").unwrap().is_empty());
+        assert!(decode_sample("AA==").is_err());
+        assert!(decode_sample("../song").is_err());
+        assert!(decode_sample(&"A".repeat(960004)).is_err());
     }
 
     #[test]

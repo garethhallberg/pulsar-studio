@@ -2373,6 +2373,7 @@ version = "0.1.0"
 name = "pulsar-studio"
 version = "0.1.0"
 dependencies = [
+ "base64 0.21.7",
  "pulsar-native",
  "serde",
  "serde_json",

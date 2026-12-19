@@ -11,7 +11,7 @@ export const UNIT = { p16: 0, v9: 1, sq: 2, nv: 3, ob: 4, mod: 5, mod2: 6, globa
 // Orbit-1 synth ids (P.gate = 4 is its step gate length).
 // outs: sockets 1..outs (pulsar_engine::modular::OUTS); the meter report has
 // their voltages, then two playheads, then the scope.
-export const MOD = { knob: 50, input: 80, step: 100, channel: 170, time: 250, seed: 251, genInput: 252, root: 256, scale: 257, extraKnob: 300, extraInput: 330, voltage: 324, utilityInput: 348, outs: 71 };
+export const MOD = { knob: 50, input: 80, step: 100, channel: 170, time: 250, seed: 251, genInput: 252, root: 256, scale: 257, extraKnob: 300, extraInput: 330, voltage: 324, utilityInput: 348, sampleInput: 356, loop: 358, fire: 360, outs: 73 };
 export const OB = {
   range: 10, tune: 11, lfoRate: 12, lfoWave: 13, vib: 14, pw: 15, pwmSrc: 16, pulse: 17, saw: 18, sub: 19, subMode: 20,
   noise: 21, cut: 22, res: 23, env: 24, vcfLfo: 25, kbd: 26, A: 27, D: 28, S: 29, R: 30, vca: 31, porta: 32, portaMode: 33, vol: 34,
@@ -54,6 +54,7 @@ export class Engine {
     this.lat = 0;
     this.sending = Promise.resolve();
     this.ready = false;
+    this.samples = ['', ''];
     this.queue = [];
     this.out = [];
     this.onStep = () => {};
@@ -109,6 +110,19 @@ export class Engine {
       .catch((e) => console.error('Engine call failed:', e));
   }
 
+  // PCM is sent only on replacement. Keep it in order with Stop, patch wiring
+  // and Start, outside the numeric calls captured for performances.
+  sample(slot, data) {
+    if (!this.native || this.capturing || this.samples[slot] === data) return;
+    if (this.out.length) this.send(this.out.splice(0));
+    this.samples[slot] = data;
+    this.sending = this.sending.then(() => TAURI.core.invoke('load_sample', { slot, data }))
+      .catch(e => {
+        this.samples[slot] = null;
+        this.onStatus(this.ready, 'Sample load failed: ' + e);
+      });
+  }
+
   /** Calls are batched and sent once per task, so pushing a whole song is one message. */
   call(f, ...a) {
     if (this.tap) this.tap(f, a);
@@ -125,7 +139,8 @@ export class Engine {
   capture(fn) {
     const list = [];
     this.call = (f, ...a) => { list.push([f, a.map(Number)]); };
-    try { fn(); } finally { delete this.call; }
+    this.capturing = true;
+    try { fn(); } finally { delete this.call; this.capturing = false; }
     return list;
   }
 

@@ -1,5 +1,7 @@
 //! Fixed teaching case. Each input indexes a voltage in the last sample's
 //! output table, so even feedback has a bounded cost independent of block size.
+use crate::player::Player;
+use crate::param::{MOD_SAMPLE_INPUT, MOD_SAMPLE_LOOP, MOD_SAMPLE_FIRE};
 use crate::conductor::{roll, Channel, Scope};
 use crate::param::{MOD_EXTRA_INPUT, MOD_EXTRA_KNOB, MOD_UTILITY_INPUT, MOD_VOLTAGE};
 use crate::param::{MOD_CHANNEL, MOD_GEN_INPUT, MOD_INPUT, MOD_KNOB, MOD_ROOT, MOD_SCALE, MOD_SEED, MOD_STEP, MOD_TIME};
@@ -22,11 +24,13 @@ use pulsar_dsp::{
 ///  45 noise, 46 held voltage, 47 quantised pitch, 48 slew.
 ///  49–56 and 57–64: saw, square, envelope, VCA, LFO, filter, mix, slew.
 ///  65–67 AND, OR, XOR, 68 switch, 69–70 voltage A/B, 71 B selected.
-pub const OUTS: usize = 71;
+///  72–73 Sample A/B audio.
+pub const OUTS: usize = 73;
 /// Inputs: 0–17 as before, 18 Output 2, 19–20 sample and clock, 21 quantiser, 22 slew.
 /// Two more sets of pitch, gate, VCA in/CV, filter in/CV, mix A/B and slew.
 /// 41–48: logic A/B, switch A/B, clock, reset, voltage A/B.
-pub const INS: usize = 49;
+/// 49–50: Sample A/B trigger.
+pub const INS: usize = 51;
 const KNOBS: usize = 49;
 const TRIGS: usize = 14;
 /// Kit voices sent to Studio In: bass drum, snare, clap, closed hat, open hat.
@@ -171,6 +175,7 @@ pub struct Case {
     root: i32,
     scale: usize,
     glide: [f64; 3],
+    players: [Player; 2],
     expanded: bool,
     osc: [PolyBlepOsc; 4],
     env: [Adsr; 4],
@@ -201,6 +206,7 @@ impl Case {
             root: 0,
             scale: 0,
             glide: [0.; 3],
+            players: [Player::NEW; 2],
             expanded: false,
             osc: [PolyBlepOsc::new(); 4],
             env: [Adsr::new(); 4],
@@ -227,7 +233,15 @@ impl Case {
         self.bank = bank;
     }
 
+    pub fn sample_changed(&mut self, slot: usize) {
+        if let Some(player) = self.players.get_mut(slot) {
+            player.reset();
+            self.volts[72 + slot] = 0.;
+        }
+    }
+
     pub fn reset(&mut self) {
+        for p in &mut self.players { p.reset(); }
         self.volts.fill(0.);
         self.noise_cell = u64::MAX;
         self.clock_high = false;
@@ -273,7 +287,9 @@ impl Case {
             MOD_SEED => self.seed = (v as u32).min(65535),
             MOD_ROOT => self.root = clamp(v, 0., 11.) as i32,
             MOD_SCALE => self.scale = (v as usize).min(SCALES.len() - 1),
-            MOD_INPUT..=98 | MOD_GEN_INPUT..=255 | MOD_EXTRA_INPUT..=347 | MOD_UTILITY_INPUT..=355 => {
+            MOD_SAMPLE_LOOP..=359 => self.players[(id - MOD_SAMPLE_LOOP) as usize].set_loop(v >= 0.5),
+            MOD_SAMPLE_FIRE..=361 => self.players[(id - MOD_SAMPLE_FIRE) as usize].trigger(v >= 0.5),
+            MOD_INPUT..=98 | MOD_GEN_INPUT..=255 | MOD_EXTRA_INPUT..=347 | MOD_UTILITY_INPUT..=355 | MOD_SAMPLE_INPUT..=357 => {
                 // The sequence already owns ids 100–163.
                 let index = if id >= MOD_EXTRA_INPUT {
                     23 + id - MOD_EXTRA_INPUT
@@ -344,7 +360,7 @@ impl Case {
     }
 
     /// One sample: the two case outputs, left at 0 when unpatched.
-    pub fn tick(&mut self, orbit: &Orbit, studio: &Studio, beat: f64, pulse: Option<u64>, samples: f64) -> (f32, f32) {
+    pub fn tick(&mut self, orbit: &Orbit, studio: &Studio, beat: f64, pulse: Option<u64>, samples: f64, pcm: [&[i16]; 2]) -> (f32, f32) {
         let Some(bank) = self.bank else {
             return (0., 0.);
         };
@@ -493,6 +509,10 @@ impl Case {
             v[sum] = x[mix] * (k[gain] - 0.5) + x[mix + 1] * (k[gain + 1] - 0.5);
             let cutoff = mtof(clamp(24. + 108. * k[cut] + 12. * x[filter + 1], 12., 132.));
             v[low] = 5. * self.filter[i].tick(x[filter] * 0.2, cutoff, k[cut + 1] * 3.8);
+        }
+        for (i, data) in pcm.iter().enumerate() {
+            let gate = (self.inputs[49 + i] != 0).then_some(x[49 + i]);
+            v[72 + i] = self.players[i].tick(data, gate, self.sr);
         }
         let mut out = [0.; 2];
         for (i, (o, input)) in out.iter_mut().zip([12, 18]).enumerate() {

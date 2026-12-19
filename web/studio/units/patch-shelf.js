@@ -48,8 +48,8 @@ export function patchShelf(el,state,load) {
     if (!name) {reset(); status.textContent='Enter a patch name.'; input.focus(); return;}
     const index=items.findIndex(x=>x.name===name);
     if (index>=0 && !confirmAction(save,'Press Save patch again to replace this patch.')) return;
-    const {inputs,knobs,notes,bank,conductor,root,scale,layout}=state();
-    const patch=JSON.parse(JSON.stringify({inputs,knobs,notes,bank,conductor,root,scale,layout}));
+    const {inputs,knobs,notes,bank,conductor,root,scale,layout,samples}=state();
+    const patch=JSON.parse(JSON.stringify({inputs,knobs,notes,bank,conductor,root,scale,layout,samples}));
     const next=items.slice(), i=index<0 ? items.length : index;
     next[i]={name,patch};
     write(next,i,'Saved '+name);

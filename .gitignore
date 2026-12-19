@@ -1,4 +1,5 @@
 target/
 dist/
 *.wav
+!/docs/audio/*.wav
 .DS_Store

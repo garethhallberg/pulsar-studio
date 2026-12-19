@@ -144,7 +144,7 @@ export function createExport(studio) {
     });
     try {
       const r = await TAURI.core.invoke('export_audio', {
-        req: { mode, name: studio.docName(), calls, take, bars, sampleRate: prefs.rate, bits: prefs.bits, maxTail: prefs.tail ? 10 : 0.05, targetLufs },
+        req: { mode, name: studio.docName(), calls, take, samples: studio.samples(), bars, sampleRate: prefs.rate, bits: prefs.bits, maxTail: prefs.tail ? 10 : 0.05, targetLufs },
       });
       if (r) {
         dlg.dataset.path = r.path;

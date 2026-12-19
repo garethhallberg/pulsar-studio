@@ -106,6 +106,8 @@ Built 16 December 2026: the meter (Mixer master strip, export summary), Wall as 
 
 **Export.** Dry and mastered stems render in strip order to a fresh folder. The engine keeps playing all the parts for Studio In and Duck. Dry stems bypass Wall and need no latency trim. A render exceeding one hour fails before writing a shortened WAV.
 
+**Playback position.** A narrow strip stays visible across views as the player scrolls. It uses the engine’s packed section position and the same latency-adjusted sixteenth step as the rack lights. Song shows the current part and next section, Live shows the queued pad and Pattern counts bars from Start.
+
 **Native playback.** The UI sends the full take with Start. The renderer feeds the timed queue in blocks and passes replaced vectors to the status thread for disposal. Hiding the window only suppresses painting. The output thread checks the default device, rate, channels and stream errors every 750 ms. Reopening transfers the renderer and queues. A rate change prepares the processors again, which can reset the case and effect tails.
 
 ### Native Rust engine
@@ -181,3 +183,15 @@ What native fixes compared with the browser: output latency (~5 ms instead of 20
 ## Whole-track studies
 
 [Tutorials 28–31](tutorials.md#tutorial-28-one-more-turn-how-a-groove-evolves) pair four arrangements with playable songs. Each file opens in Song mode with the take left free. One More Turn keeps a single acid line throughout, Ghost Circuit splits a drum pattern with logic, Glass Harbour switches pitch sources and Night Crossing places replies between generated notes.
+
+The [modular workshop](modular-workshop.md) uses the same case and banks in two arrangements. Undertow runs for 96 bars. Undertow Hour uses 60 of the 64 order slots, each lasting 24 bars at 96 BPM, so the player can follow the minutes by part number. Both leave the take free for performance. The offline guides share one generator.
+
+[Your first cables](first-cables.md) introduces the case with four independent patches built by hand from New Song and Blank. The four-second mono WAVs in `docs/audio/` compare two bars rendered separately at 120 BPM through the native engine, one bar per setting. The offline guides play them locally.
+
+## Sample players · 19 December 2026
+
+Sample A and B play speech, field recordings and other clips on rail 6. [Roadside](../songs/Roadside.pulsar.json) combines two original synthesised practice sounds, a car on a divided clock and a wind loop. [Trigger a passing car](first-cables.md#trigger-a-passing-car) rebuilds it by hand.
+
+The Mac web view decodes user-selected audio at import. Only the selected portion travels with the song and patch as bounded mono PCM. The native renderer swaps buffers at block boundaries and sends the old vectors back to the status thread for disposal. The engine borrows both slices per block, including for mixdown and stems. See [sample playback](modular.md#sample-playback).
+
+**Saved layouts.** The original four-panel utility row on rail 6 gains both players when an unversioned layout is read. Version 2 remembers deliberate removals. The Samples button reveals both players in custom layouts, including after Show wired, without restoring the entire case.

@@ -113,7 +113,7 @@ function frame() {
     // Playing banks: four bits per unit in rack order, 15 = none.
     units.forEach((u, i) => { const b = (m.pb >>> (4 * i)) & 15; u.setPlayBank(n < 0 || b === 15 ? null : b); });
     units.forEach((u) => u.show(n));
-    song.show(m);
+    song.show(m, take.busy());
     if (n >= 0 && Math.round(m.bpm) !== tempo) $('lcd').textContent = Math.round(m.bpm);
     [...$('beat').children].forEach((b, i) => b.classList.toggle('on', n >= 0 && i === ((n % 16) >> 2)));
   }
@@ -193,6 +193,7 @@ if (saved) {
 const exporter = createExport({
   calls: () => { const t = take.forExport(); const c = engine.capture(pushAll); return t ? [...c, ...t.initial] : c; },
   take: () => { const t = take.forExport(); return t ? t.events : []; },
+  samples: () => units[5].state().samples.map(s => s.data),
   songInfo: () => {
     const st = song.state();
     return { mode: st.mode, bars: st.order.reduce((t, i) => t + (st.sections[i] ? st.sections[i].bars : 0), 0), tempo };

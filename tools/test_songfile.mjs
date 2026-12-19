@@ -4,8 +4,9 @@ import { toFile, fromFile, FORMAT, VERSION } from '../web/studio/songfile.js';
 
 import { readConductor, pushConductor } from '../web/studio/units/conductor.js';
 
+import { readSample, excerpt } from '../web/studio/units/samples.js';
 import { lessons, modularUnit } from '../web/studio/units/modular.js';
-import { readLayout, movePanel, factory } from '../web/studio/units/case-layout.js';
+import { readLayout, movePanel, factory, showSamples } from '../web/studio/units/case-layout.js';
 
 let n = 0;
 const test = (name, f) => { f(); n++; console.log('ok', name); };
@@ -130,6 +131,60 @@ test('The Machine Composes answers between Euclidean hits, including fill bars',
   assert.deepEqual(counts, [1,2, 2,2,2,3, 1,1, 3,3,3,5, 5,3, 2,1]);
 });
 
+test('Undertow keeps the written rhythm through both sides of the switch for four minutes and an hour', () => {
+  for (const [name, minutes, parts] of [['Undertow', 4, 12], ['Undertow Hour', 60, 60]]) {
+    const file = new URL(name + '.pulsar.json', dir);
+    const { state: { units: { mod }, song, tempo } } = fromFile(readFileSync(file, 'utf8'));
+    assert.equal(song.mode, 'song');
+    assert.equal(song.order.length, parts);
+    const sections = song.order.map(i => song.sections[i]);
+    for (const section of sections) {
+      assert.equal(section.bars * 4 / (section.tempo || tempo), minutes / parts);
+      assert.equal(section.bars % 2, 0); // Each card starts on the written pitch source.
+      assert.ok(section.banks[5] >= 0 && section.banks[5] < 8);
+    }
+    assert.deepEqual(mod.notes.slice(16, 24), [0,15,0,0,20,0,0,22]);
+    assert.deepEqual(mod.inputs.slice(43, 46), [1,47,43]); // Sequence, Quantiser, bar clock
+    assert.equal(mod.inputs[22], 68); // Switch to Slew
+    assert.equal(mod.inputs[1], 2); // Sequence gates Envelope B on both bars
+  }
+});
+
+test('sample import averages stereo, crops and bounds the embedded PCM', () => {
+  const channels = [[1, 1, -1, 0, Infinity], [1, -1, -1, 1, -Infinity]];
+  const data = excerpt({numberOfChannels:2, length:5, getChannelData:i=>channels[i]}, 1, 12);
+  assert.deepEqual([...Buffer.from(data, 'base64')], [0,0,1,128,0,64,0,0]);
+  const clip = {name:'<speech>',data,loop:true};
+  assert.deepEqual(readSample({...clip,path:'/tmp/not-a-sample'}), clip);
+  for (const bad of [null, 1, 'AA==', '../speech', 'A'.repeat(960004)]) {
+    assert.equal(readSample({...clip,data:bad}).data, '');
+  }
+  assert.equal(excerpt({numberOfChannels:1,length:480000,getChannelData:()=>new Float32Array(480000)},0,480000).length, 960000);
+});
+
+test('both recordings, loop modes and trigger cables restore and clear on older files', () => {
+  globalThis.document = {getElementById:()=>null};
+  globalThis.ResizeObserver = class {};
+  const pcm = [], params = new Map();
+  const unit = modularUnit({sample:(slot,data)=>{pcm[slot]=data;},param:(u,id,v)=>{if(u===5) params.set(id,v);}, call:()=>{}});
+  delete globalThis.document;
+  delete globalThis.ResizeObserver;
+  const song = structuredClone(state);
+  const mod = song.units.mod;
+  mod.samples = [{name:'Rain',data:'AID/fw==',loop:true},{name:'Cars',data:'AAA=',loop:false}];
+  mod.inputs[12]=72; mod.inputs[18]=73; mod.inputs[49]=43; mod.inputs[50]=31;
+  unit.restore(fromFile(toFile('Weather', song)).state.units.mod);
+  unit.push();
+  assert.deepEqual(unit.state().samples, mod.samples);
+  assert.deepEqual(pcm, ['AID/fw==','AAA=']);
+  assert.deepEqual([92,98,356,357,358,359].map(id=>params.get(id)),[72,73,43,31,1,0]);
+  assert.ok(!params.has(360) && !params.has(361), 'loading a song must not send a live hit');
+  unit.restore(state.units.mod);
+  unit.push();
+  assert.deepEqual(pcm,['','']);
+  assert.deepEqual([356,357,358,359].map(id=>params.get(id)),[0,0,0,0]);
+});
+
 test('utility patches restore, clamp and send the appended parameter ids', () => {
   const calls = new Map();
   // Only exercise state and engine calls, without mounting a panel.
@@ -140,14 +195,14 @@ test('utility patches restore, clamp and send the appended parameter ids', () =>
   delete globalThis.ResizeObserver;
   unit.restore(state.units.mod);
   assert.deepEqual(unit.state().knobs.slice(45), [1,.5,1,.5]);
-  assert.deepEqual(unit.state().inputs.slice(41), Array(8).fill(0));
+  assert.deepEqual(unit.state().inputs.slice(41), Array(10).fill(0));
   for (const [name,inputs] of lessons.slice(-4)) {
     const song = structuredClone(state);
     song.units.mod = {...unit.state(), inputs};
     unit.restore(fromFile(toFile(name, song)).state.units.mod);
     calls.clear();
     unit.push();
-    assert.equal(inputs.length, 49);
+    assert.equal(inputs.length, 51);
     inputs.slice(41).forEach((v,i)=>assert.equal(calls.get(348+i),v));
     assert.equal(calls.get(92),15);
     assert.equal(calls.get(82),inputs[2]);
@@ -155,11 +210,11 @@ test('utility patches restore, clamp and send the appended parameter ids', () =>
   }
   const {knobs,inputs} = unit.state();
   knobs.splice(45,4,-1,.75,2,'bad');
-  inputs.splice(41,8,71,72,1.5,-1,'65',null,68,70);
+  inputs.splice(41,8,71,74,1.5,-1,'65',null,68,70);
   unit.restore({inputs,knobs});
   unit.push();
   assert.deepEqual([324,325,326,327].map(id=>calls.get(id)), [0,.75,1,.5]);
-  assert.deepEqual(unit.state().inputs.slice(41), [71,0,0,0,0,0,68,70]);
+  assert.deepEqual(unit.state().inputs.slice(41), [71,0,0,0,0,0,68,70,0,0]);
 });
 
 test('old and malformed cases fall back to the six default rails', () => {
@@ -174,6 +229,33 @@ test('old and malformed cases fall back to the six default rails', () => {
   assert.deepEqual(layout.rails.flat(), ['i0','i23','i32']);
   assert.deepEqual(layout.folded.slice(0,2), [true,false]);
   assert.equal(layout.zoom, 100);
+});
+
+test('the old rail 6 gains both players once without resetting the case', () => {
+  const old = {rails:factory.map(row=>row.slice()),zoom:80,folded:[true]};
+  old.rails[5]=['i41','i43','i47','i48'];
+  old.rails[0].reverse();
+  const layout=readLayout(old);
+  assert.deepEqual(layout.rails[5], [...old.rails[5],'i49','i50']);
+  assert.deepEqual(layout.rails[0], old.rails[0]);
+  assert.equal(layout.zoom,80);
+  assert.equal(layout.folded[0],true);
+  layout.rails[5].splice(4);
+  assert.deepEqual(readLayout(layout),layout);
+  old.rails[0].push('i49');
+  assert.deepEqual(readLayout(old).rails,old.rails);
+});
+
+test('Samples reveals both players even in a folded Show wired layout', () => {
+  const layout=readLayout({rails:[['i12'],['i49']],folded:[true,true],zoom:90});
+  assert.equal(showSamples(layout),true);
+  assert.deepEqual(layout.rails,[['i12'],['i49','i50']]);
+  assert.deepEqual(layout.folded,[true,false]);
+  assert.equal(showSamples(layout),false);
+  assert.equal(layout.zoom,90);
+  const small=readLayout({rails:[['i12']]});
+  showSamples(small);
+  assert.deepEqual(small.rails,[['i12','i49','i50']]);
 });
 
 test('moving and adding panels survives a song round trip without changing the patch or take', () => {
@@ -220,6 +302,29 @@ test('num and noteStep clean values from a file', () => {
 
 test('esc makes text safe for HTML', () => {
   assert.equal(esc(`<img src=x onerror="a('b')">&`), '&lt;img src=x onerror=&quot;a(&#39;b&#39;)&quot;&gt;&amp;');
+});
+
+import { playbackPosition } from '../web/studio/song.js';
+
+test('the rack follows the current occurrence, bar and beat through a song loop', () => {
+  const st = { mode: 'song', sections: [{ name: 'Intro', bars: 4 }, { name: 'Acid', bars: 8 }], order: [0, 1, 1] };
+  const pos = { section: 1, order: 1, bar: 4 };
+  const half = playbackPosition(st, pos, 128, -1);
+  assert.deepEqual([half.part, half.name, half.bar, half.bars, half.beat, half.fraction, half.next],
+    ['Part 2/3', 'Acid', 5, 8, 1, .5, 'Acid']);
+  const last = playbackPosition(st, { section: 1, order: 2, bar: 7 }, 319, -1);
+  assert.deepEqual([last.part, last.beat, last.fraction, last.next], ['Part 3/3', 4, 127 / 128, 'Intro']);
+  const loop = playbackPosition(st, { section: 0, order: 0, bar: 0 }, 320, -1);
+  assert.deepEqual([loop.name, loop.bar, loop.beat, loop.fraction], ['Intro', 1, 1, 0]);
+  assert.equal(playbackPosition(st, pos, -1, -1), null);
+});
+
+test('Live shows the queued pad and Pattern counts from Start', () => {
+  const st = { mode: 'live', sections: [{ name: 'Break', bars: 2 }, { name: 'Drop', bars: 8 }], order: [] };
+  const live = playbackPosition(st, { section: 1, bar: 2 }, 68, 0);
+  assert.deepEqual([live.part, live.name, live.beat, live.next], ['Live', 'Drop', 2, 'Break']);
+  const pattern = playbackPosition({ ...st, mode: 'pattern' }, { section: -1 }, 72, -1);
+  assert.deepEqual([pattern.name, pattern.bar, pattern.beat, pattern.fraction, pattern.next], ['Pattern', 5, 3, .5, '']);
 });
 
 import { createMixer } from '../web/studio/mixer.js';

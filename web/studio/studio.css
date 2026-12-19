@@ -432,3 +432,35 @@ dialog.export .takenote{margin:0;padding:8px 10px;border-radius:5px;background:#
 .slotbar button:last-child{margin-left:auto}
 .inserts[aria-pressed=true]{background:var(--led);color:#171719}
 label.check[data-r=long][hidden]{display:none}
+
+/* Keep the arrangement visible when the transport scrolls past the rack. */
+.playhead{position:sticky;top:0;z-index:6;margin-bottom:12px}
+.position-strip{display:flex;align-items:center;gap:16px;padding:7px 16px;background:linear-gradient(#302f2d,#1c1b19);border:1px solid #000;border-radius:6px;box-shadow:0 5px 12px #0007,inset 0 1px #fff2;font:700 16px/1.2 "Archivo Narrow",sans-serif;color:var(--cream)}
+.position-strip .run{width:54px;color:#b8ff3a}
+.position-strip .recording{color:#ff655b}
+.position-strip .part,.position-strip .upcoming{color:var(--mute)}
+.position-strip .part{width:76px}
+.position-strip .current,.position-strip .upcoming{width:clamp(140px,16vw,265px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.position-strip .current{color:var(--section);font-size:19px}
+.position-strip .bars,.position-strip .pulse{font:22px/1 VT323,monospace;white-space:nowrap}
+.position-strip .bars{width:12ch}
+.position-strip .pulse{width:6ch}
+.position-strip .elapsed{flex:1;height:9px;overflow:hidden;background:#10100f;border-radius:3px;box-shadow:0 1px #fff2}
+.position-strip .elapsed i{display:block;height:100%;background:var(--section);transform-origin:left}
+.position-strip .part:empty,.position-strip .upcoming:empty{display:none}
+html{scroll-padding-top:48px}
+
+/* The recording display shares the scope's phosphor and the case's sockets. */
+.case section.sampler{flex-basis:270px;min-width:260px;background:linear-gradient(115deg,#4e4642,#302d2c)}
+.sampler .recording{width:100%;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:5px;padding:0 4px}
+.sampler .clip-info,.sampler .recording svg{background:#08191a;color:#a2e8d7}
+.sampler .clip-info{display:flex;gap:8px;justify-content:space-between;padding:4px 7px;font:13px/1.4 ui-monospace,monospace;border-radius:4px 4px 0 0}
+.sampler .clip-info span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sampler time{flex:none;color:#ffcf82}
+.sampler .recording svg{display:block;width:100%;height:44px;margin-top:-5px;border-radius:0 0 4px 4px}
+.sampler .recording path{stroke:#79e3cd;stroke-width:1;fill:none}
+.sampler .clip-actions,.sampler .trim{display:flex;gap:4px;align-items:center;justify-content:center;flex-wrap:wrap}
+.sampler .sm{min-height:32px;font-size:15px;padding:3px 6px}
+.sampler .sm[aria-pressed=true]{color:#171e24;background:#ffcf82}
+.sampler .trim input{width:68px;color:#efe6cf;background:#10191c;border:1px solid #657074;padding:4px}
+.sampler .recording output{font-size:14px;line-height:1.25;color:#e6daca}

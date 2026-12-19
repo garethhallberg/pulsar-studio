@@ -1,5 +1,6 @@
 // Socket numbers are part of the song and take formats. Zero means unplugged.
 import { caseEditor, readLayout } from './case-layout.js';
+import { readSample, samplePanel } from './samples.js';
 import { patchShelf } from './patch-shelf.js';
 import { instruments, readConductor, pushConductor } from './conductor.js';
 import { UNIT, MOD, P } from '../engine.js';
@@ -8,10 +9,10 @@ import { knob, num, pct, BANK_NAMES, NN } from '../ui.js';
 const defaults = [.22, .04,.14,.55,.04, .02,.1,.08,.06, .5,.502,.32,.35, 7/31,3/32,0, 1,1, .2,.35,.15];
 const extraDefaults = [.5,.04,.14,.55,.04,.22,.32,.35,1,1,.35,.15];
 defaults.push(...extraDefaults,...extraDefaults, 1,.5,1,.5);
-const blank = Array(49).fill(0);
+const blank = Array(51).fill(0);
 const knobId = i => i < 21 ? MOD.knob+i : i < 45 ? MOD.extraKnob+i-21 : MOD.voltage+i-45;
 const inputId = i => i < 19 ? MOD.input+i : i < 23 ? MOD.genInput+i-19 :
-  i < 41 ? MOD.extraInput+i-23 : MOD.utilityInput+i-41;
+  i < 41 ? MOD.extraInput+i-23 : i < 49 ? MOD.utilityInput+i-41 : MOD.sampleInput+i-49;
 // Keep the saved order and semitone offsets in sync with modular.rs SCALES.
 const scales = [
   ['Minor', [0,2,3,5,7,8,10]],
@@ -70,6 +71,7 @@ const note = n => n ? NN[(n-1)%12]+(2+Math.floor((n-1)/12)) : '–';
 
 function moduleTip(name) {
   const tips={
+    Sample:'Load a recording. Patch a gate to Trig and send Out to Output or Filter.',
     VCO:'Try Pitch from Sequence and Saw into a VCA.',
     Envelope:'Patch a gate in and send Out to VCA CV.',
     VCA:'Patch audio into In and an envelope into CV.',
@@ -81,7 +83,7 @@ function moduleTip(name) {
     Sequential:'Clock alternates A and B. Reset cues A for the next pulse.',
     Voltage:'Scale or invert a signal, then add a steady voltage.',
     Noise:'Send White to Sample & Hold Signal.',
-    Sample:'Clock with a gate to catch one voltage per pulse.',
+    'Sample & Hold':'Clock with a gate to catch one voltage per pulse.',
     Quantiser:'Tune a held voltage to a key and scale.',
     Sequence:'Send Pitch to a VCO and Gate to an envelope.',
     Euclidean:'Send Gate to an envelope for a repeating rhythm.',
@@ -89,7 +91,7 @@ function moduleTip(name) {
     Output:'Send a VCA to In 1 or In 2 to hear it.',
     'Conductor-8':'Use output 1 to clock the Sequence.',
   };
-  return tips[name.split(' ')[0]] ?? 'Use studio signals to drive the case.';
+  return tips[name] ?? tips[name.split(' ')[0]] ?? 'Use studio signals to drive the case.';
 }
 
 export function modularUnit(engine, save) {
@@ -102,7 +104,7 @@ export function modularUnit(engine, save) {
     setPlayBank:b=>{ playBank=b; },
     drawSolo:drawGroup,
     push, render, show, restore, monitor,
-    state:()=>({vol:u.vol,mute:u.mute,vol2:second.vol,mute2:second.mute,bank:u.bank,inputs,knobs,notes,conductor,root,scale,layout}),
+    state:()=>({vol:u.vol,mute:u.mute,vol2:second.vol,mute2:second.mute,bank:u.bank,inputs,knobs,notes,conductor,root,scale,layout,samples}),
   };
   // Output 2 has its own mixer strip, Modular 2. Section mutes cover both.
   const second = u.second = {
@@ -128,6 +130,7 @@ export function modularUnit(engine, save) {
     }
     save();
   }
+  let samples=[readSample(),readSample()];
   let layout=readLayout(), inspect, inspected, lastReport, reveal;
   let logicDisplay, switchDisplay, voltageDisplays;
   let root=0, scale=0, heldDisplay, noteDisplay, slewDisplays;
@@ -141,6 +144,7 @@ export function modularUnit(engine, save) {
     second.vol=num(s.vol2,.6,0,1);
     second.mute=s.mute2===true;
     u.bank=Math.floor(num(s.bank,0,0,7));
+    samples=[0,1].map(i=>readSample(s.samples?.[i]));
     layout=readLayout(s.layout);
     conductor=readConductor(s.conductor);
     root=Math.round(num(s.root,0,0,11));
@@ -158,6 +162,10 @@ export function modularUnit(engine, save) {
     knobs.forEach((v,i)=>send(knobId(i),v));
     notes.forEach((v,i)=>send(MOD.step+i,v));
     inputs.forEach((v,i)=>send(inputId(i),v));
+    samples.forEach((sample,i)=>{
+      engine.sample?.(i,sample.data);
+      send(MOD.loop+i,+sample.loop);
+    });
     engine.call('select_bank',UNIT.mod,u.bank);
   }
   function rhythm() {
@@ -260,6 +268,7 @@ export function modularUnit(engine, save) {
         <button class="sm scale" data-zoom="0" title="Reset zoom">100%</button>
         <button class="sm larger" data-zoom="10" aria-label="Zoom in">+</button>
         <output class="probe"></output>
+        <button class="sm show-samples" title="Find Sample A and B or add missing players">Samples</button>
         <button class="sm patches" aria-expanded="false">My patches</button>
       </div>
       <div class="patch-shelf" hidden></div>
@@ -456,6 +465,24 @@ export function modularUnit(engine, save) {
     }
     label(module('Song',2,[],[[43,'Bar'],[44,'Section']]),'Pulses');
     panel.onkeydown=e=>{if(e.key==='Escape'){selected=0;draw();}};
+    for (let i=0;i<2;i++) {
+      const out=72+i, dest=i ? 18 : 12;
+      const row=module('Sample '+(i?'B':'A'),4,[],[['i'+(49+i),'Trig'],[out,'Out']]);
+      samplePanel(row,i,samples[i],{
+        send, save, playing:()=>u.playing(), patched:()=>inputs.includes(out),
+        replace:sample=>{
+          samples[i]=sample;
+          engine.sample(i,sample.data);
+          send(MOD.loop+i,+sample.loop);
+          // Don't replace a deliberate route through a filter or an occupied input.
+          if (sample.data && !inputs.includes(out) && !inputs[dest]) {
+            selected=out;
+            patch(dest);
+          }
+          save();
+        },
+      });
+    }
     const links=id=>{
       const sockets=modules.get(id).ports.map(([key])=>key);
       return inputs.flatMap((out,i)=>out && (sockets.includes(out) || sockets.includes('i'+i)) ? [i] : []);

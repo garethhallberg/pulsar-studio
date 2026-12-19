@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Your first cables</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#141619;color:#e6e5df;font:17px/1.65 system-ui,sans-serif}
+.layout{max-width:1250px;margin:auto;display:grid;grid-template-columns:310px minmax(0,1fr)}
+aside{position:sticky;top:0;height:100vh;overflow:auto;background:#1c2025;border-inline:1px solid #32383c;padding:22px 12px}
+.brand{display:flex;gap:12px;align-items:center;padding:6px 12px 18px;font-weight:750;font-size:20px;color:white;text-decoration:none}
+audio{display:block;width:min(100%,420px)}
+svg{width:46px;color:#78e3cd}
+nav a{display:flex;gap:11px;align-items:baseline;padding:9px 10px;border-radius:5px;color:#c3cbd2;text-decoration:none;font-size:14px;line-height:1.4}
+nav b,small{color:#79e3cd;font:600 13px ui-monospace,monospace}
+nav b{min-width:19px}
+nav a:hover,nav a[aria-current]{background:#303b40;color:white}
+main{padding:48px clamp(20px,5vw,72px) 35vh;min-width:0}
+h1,h2,h3{line-height:1.18;letter-spacing:-.03em;text-wrap:balance;color:#fff}
+h1{font-size:clamp(36px,5vw,56px);margin:0 0 10px}
+h2{display:flex;gap:16px;align-items:baseline;font-size:clamp(28px,3vw,38px);margin:0 0 24px}
+small{font-size:20px}
+h3{font-size:24px;margin:40px 0 14px}
+strong{color:#ffcf82}
+a{color:#79e3cd;text-underline-offset:4px}
+section{border-top:1px solid #41464d;margin-top:44px;padding-top:32px;scroll-margin-top:16px}
+li{padding-left:5px;margin:9px 0}
+li::marker{color:#79e3cd;font-weight:bold}
+ol,ul{padding-left:1.5em}
+.scroll{overflow:auto;margin:24px 0}
+table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;vertical-align:top;padding:9px 12px;border-bottom:1px solid #41464d}
+th{background:#273336;color:#9ff3dd}
+tr:nth-child(even){background:#1c2025}
+.top{display:none}
+@media(max-width:840px){
+.layout{display:flex;flex-direction:column}
+aside{position:static;height:auto;width:100%}
+main{padding-top:26px}
+nav{columns:2 235px}
+nav a{break-inside:avoid}
+.top{display:block;position:fixed;bottom:10px;right:12px;padding:7px 13px;background:#273336;border-radius:5px;font-size:14px}
+}
+@media print{
+aside,.top,audio{display:none}
+.layout{display:block}
+main{padding:0}
+body{font-size:11pt}
+*{color:black!important;background:white!important}
+section{break-before:page;margin:0}
+h2,h3,tr{break-inside:avoid}
+.scroll{overflow:visible}
+}
+</style>
+<div class="layout">
+<aside id="contents">
+<a class="brand" href="#guide"><svg viewBox="0 0 48 34" aria-hidden="true"><path d="M0 18H10L15 7L22 29L28 3L34 18H48" fill="none" stroke="currentColor" stroke-width="3"/></svg>Pulsar Studio</a>
+<nav aria-label="Tutorials"><a href="#which-cable-carries-the-tune"><b>01</b>Which cable carries the tune?</a>
+<a href="#where-did-the-sound-go"><b>02</b>Where did the sound go?</a>
+<a href="#why-does-this-knob-do-nothing"><b>03</b>Why does this knob do nothing?</a>
+<a href="#trigger-a-passing-car"><b>04</b>Trigger a passing car</a></nav>
+</aside>
+<main id="guide">
+<h1>Your first cables</h1>
+<p>If you've plugged two things together, turned a knob and heard absolutely nothing, try <strong><a href="#where-did-the-sound-go">Where did the sound go?</a></strong>. You'll make that happen on purpose and fix it with one cable.</p>
+<p>Each of these four experiments starts with a new song and an empty case. Pick any one. The first three recordings change halfway through. For <a href="#trigger-a-passing-car">Trigger a passing car</a>, use the supplied clips or your own sounds. Stop Pulsar while you listen, then try to make the change yourself.</p>
+<p><a href="tutorials.html">Studio tutorials</a> · <a href="modular-workshop.html">Modular workshop</a></p>
+<section id="which-cable-carries-the-tune"><h2><small>01</small>Which cable carries the tune?</h2>
+<p><strong>Aim</strong> — make one steady sound play four different steps. You'll use two cables. One carries the sound and the other tells it how high to sing.</p>
+<h3>Start with an empty case</h3>
+<p>Save anything you want to keep. Choose <strong>File › New Song</strong> (⌘N), then <strong>Modular</strong> (⌘4). Under <strong>Load wiring</strong> click <strong>Blank</strong>. Leave the tempo at <strong>120</strong>. On rail 4 find <strong>Output</strong> and drag <strong>Level 1</strong> down to <strong>20%</strong>. Press <strong>Start</strong>. Silence is right. No cable reaches the output yet.</p>
+<h3>Find a sound you can trust</h3>
+<p>On rail 4 find <strong>VCO A</strong>. VCO means voltage-controlled oscillator. Think of a key held down on a synth. This oscillator makes a continuous sound as soon as the transport runs.</p>
+<ol>
+<li>Click the coloured <strong>Saw</strong> socket on VCO A, then the white <strong>In 1</strong> socket on Output. That's what <strong>VCO A Saw → Output In 1</strong> means. You should hear a steady buzz.</li>
+<li>Drag <strong>Tune</strong> up a little. The buzz rises. Bring it back to <strong>0</strong>. You've proved that this oscillator reaches the speakers.</li>
+<li>Click <strong>VCO A Square</strong> and then <strong>Output In 1</strong>. Hear the more hollow tone? The new cable replaced Saw. Put <strong>Saw</strong> back into <strong>In 1</strong>.</li>
+</ol>
+<p><strong>Still silent?</strong> The transport button should now read <strong>Stop</strong>. Check that the cable ends at <strong>In 1</strong> and you turned up <strong>Level 1</strong>. In Mixer (⌘2), look at the <strong>Modular</strong> meter. If it's moving, check the master level and the Mac's chosen audio output before changing the patch.</p>
+<h3>Give the Tune knob a job you can't do by hand</h3>
+<p>On rail 3 find <strong>Sequence</strong>, select <strong>A</strong> and set all eight little menus from left to right. The dash is an empty step. A new song comes with some example notes, so replace all eight. <strong>Blank</strong> clears cables only.</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>1</th>
+<th>2</th>
+<th>3</th>
+<th>4</th>
+<th>5</th>
+<th>6</th>
+<th>7</th>
+<th>8</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Note</td>
+<td>C3</td>
+<td>–</td>
+<td>G3</td>
+<td>–</td>
+<td>C4</td>
+<td>–</td>
+<td>G3</td>
+<td>–</td>
+</tr>
+</tbody>
+</table></div>
+<p>The lights move but the buzz stays put. Look at the cables. How could the oscillator know what you've just written?</p>
+<p>Connect <strong>Sequence Pitch → VCO A Pitch</strong>. Listen for low, middle, high, middle. The new cable does the fast tuning for you. Turn Tune up a little and the <em>whole</em> melody rises with it. Return Tune to 0.</p>
+<p><audio controls preload="none" aria-label="Steady saw, then the four-step tune" src="audio/drone-pitch.wav"></audio></p>
+<p><a href="audio/drone-pitch.wav">Listen to the comparison</a> · 0–2 seconds, Saw alone · 2–4 seconds, Pitch connected.</p>
+<p><strong>Why are there no gaps?</strong> On a dash, Pitch holds its last value. The oscillator keeps humming because its Saw goes straight to Output. To prove which cable does which job, click the white <strong>VCO A Pitch</strong> input to unplug it. You lose the tune but keep the buzz. Now unplug <strong>Output In 1</strong>. That's the cable that was carrying the sound.</p></section>
+<section id="where-did-the-sound-go"><h2><small>02</small>Where did the sound go?</h2>
+<p><strong>Aim</strong> — make a little bass pattern with real gaps between the notes. You'll put a volume control in the sound's path, then let a rhythm operate it. Four cables in all.</p>
+<h3>Make one sound first</h3>
+<p>Save your work and choose <strong>File › New Song</strong> (⌘N). Open <strong>Modular</strong> (⌘4), click <strong>Blank</strong> under Load wiring and leave tempo at <strong>120</strong>. On rail 4 turn <strong>Output Level 1</strong> down to <strong>20%</strong>. Press <strong>Start</strong>.</p>
+<p>Click the coloured <strong>Saw</strong> on <strong>VCO A</strong>, then the white <strong>In 1</strong> on <strong>Output</strong>. You should hear a continuous buzz. The arrow in the instructions below means click the coloured output first, then the white input.</p>
+<p><strong>Get this buzz working before moving on.</strong> Check that the transport button reads Stop, Output In 1 has a cable and Level 1 is up. With this one cable working, you know the oscillator, mixer and speakers can all do their jobs.</p>
+<h3>Put a volume control in the way</h3>
+<p>On rail 4 find <strong>VCA A</strong>. A voltage-controlled amplifier is like a mixer fader you can move with a signal. Its <strong>In</strong> socket takes the sound. Its <strong>CV</strong> socket takes the instruction for how far to open. CV means control voltage.</p>
+<ol>
+<li>Connect <strong>VCO A Saw → VCA A In</strong>. You still hear the buzz. Saw now feeds two places. You're still listening to the direct cable.</li>
+<li>Connect <strong>VCA A Out → Output In 1</strong>. This replaces the direct cable. <strong>Expect silence.</strong> All the sound now has to pass through the VCA, and with nothing at CV its fader is all the way down.</li>
+<li>Turn <strong>VCO A Tune</strong> up and back to 0. Still silent. You've changed the pitch of a sound behind a closed fader.</li>
+</ol>
+<p><strong>Prove it.</strong> Put <strong>VCO A Saw → Output In 1</strong> back for a moment. There's the buzz. Restore <strong>VCA A Out → Output In 1</strong>. It's quiet again. You've narrowed the problem down to one module without guessing or turning everything up.</p>
+<h3>Let a rhythm open it</h3>
+<p>Find <strong>Sequence</strong> on rail 3. Choose <strong>A</strong> and set its eight menus to <strong>C3, –, G3, –, C4, –, G3, –</strong>. Each note sends a short on signal called a <strong>gate</strong>. Each dash leaves the gate low.</p>
+<p>Connect <strong>Sequence Gate → VCA A CV</strong>. You should hear four short sounds per second, all on <strong>one pitch</strong>. Imagine tapping the mute button in time. The VCA only knows when to let sound through.</p>
+<p>Now connect <strong>Sequence Pitch → VCO A Pitch</strong>. The taps become a tune.</p>
+<p><audio controls preload="none" aria-label="Repeated pulses, then the same rhythm with changing pitch" src="audio/pulse-tune.wav"></audio></p>
+<p><a href="audio/pulse-tune.wav">Listen to the comparison</a> · 0–2 seconds, Gate alone · 2–4 seconds, Gate and Pitch with C4 on step 5.</p>
+<p>Try changing step 5 from C4 to C3. The high note drops. Change it to a dash and that tap disappears altogether. Restore C4.</p>
+<h3>Fix it by ear</h3>
+<p>Click a connected white input to remove its cable. Try one fault at a time and put the cable back before the next one.</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>What you hear</th>
+<th>What to check</th>
+<th>Cable to put back</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A continuous buzz, no gaps</td>
+<td>Is the oscillator going straight to Output?</td>
+<td>VCA A Out → Output In 1</td>
+</tr>
+<tr>
+<td>The rhythm is right but every note sounds the same</td>
+<td>Who tells the oscillator which note to play?</td>
+<td>Sequence Pitch → VCO A Pitch</td>
+</tr>
+<tr>
+<td>Silence, even though the steps are moving</td>
+<td>What opens the amplifier?</td>
+<td>Sequence Gate → VCA A CV</td>
+</tr>
+<tr>
+<td>Still silent with the gate connected</td>
+<td>What sound is going into the amplifier?</td>
+<td>VCO A Saw → VCA A In</td>
+</tr>
+</tbody>
+</table></div>
+<p>If you're unsure whether Gate is working, connect <strong>Sequence Gate → Oscilloscope In</strong> on rail 1 as well. Choose <strong>2 s</strong>. Look for eight short raised blocks across the display once it fills. With that picture and no sound, check the two audio cables either side of VCA A.</p></section>
+<section id="why-does-this-knob-do-nothing"><h2><small>03</small>Why does this knob do nothing?</h2>
+<p><strong>Aim</strong> — make a steady low buzz brighten on every beat, like opening the filter on a bass synth and letting it fall back. You'll use a filter, an envelope and a row of triggers. The pitch stays put.</p>
+<h3>Get a steady buzz</h3>
+<p>Save your work, choose <strong>File › New Song</strong> (⌘N) and open <strong>Modular</strong> (⌘4). Click <strong>Blank</strong> under Load wiring. Leave tempo at <strong>120</strong>. On rail 4 drag <strong>Output Level 1</strong> down to <strong>20%</strong>. Press <strong>Start</strong>.</p>
+<p>Click the coloured <strong>Saw</strong> on <strong>VCO A</strong>, then click the white <strong>In 1</strong> on <strong>Output</strong>. You should hear a steady buzz. If it's quiet, check that the transport is running and that you're using <strong>In 1</strong> with <strong>Level 1</strong>.</p>
+<h3>Try the knob before connecting it</h3>
+<p>Find <strong>Filter</strong> on rail 4. Move <strong>Cutoff</strong> from about 25% up to 75% and back. Nothing changes. Trace the only cable with your eyes. The sound goes straight past the filter.</p>
+<ol>
+<li>Click <strong>VCO A Saw</strong>, then <strong>Filter In</strong>. This sends a copy of the buzz to the filter. Turn Cutoff. You still hear the original because that's what's connected to Output.</li>
+<li>Click <strong>Filter Low</strong>, then <strong>Output In 1</strong>. Now you're listening to the filtered copy. <strong>Low</strong> lets the low frequencies through and takes away some of the high ones.</li>
+<li>Sweep <strong>Cutoff</strong> slowly between <strong>25%</strong> and <strong>75%</strong>. You should hear the edge return as you turn up. Leave it at <strong>25%</strong>. If the low hum is hard to hear, try <strong>35%</strong>.</li>
+</ol>
+<h3>Make the case turn it for you</h3>
+<p>On rail 3 find <strong>Envelope A</strong>. An envelope makes a movement once each time you trigger it. <strong>Attack</strong> sets how long it takes to rise. <strong>Decay</strong> sets how long it takes to fall towards <strong>Sustain</strong>, the level it holds. We want a quick lift and a fall all the way back, so set <strong>Sustain to 0%</strong>. Leave Attack at <strong>4%</strong>, Decay at <strong>14%</strong> and Release at <strong>4%</strong>.</p>
+<p>Connect <strong>Envelope A Out → Filter CV</strong>. Still a steady hum. The envelope knows <em>where</em> to send the movement. It needs something to tell it <em>when</em> to start.</p>
+<p>On <strong>Sequence</strong>, rail 3, choose <strong>A</strong> and enter <strong>C3, –, C3, –, C3, –, C3, –</strong>. Connect <strong>Sequence Gate → Envelope A Gate</strong>. Listen for four little bright accents per second.</p>
+<p><audio controls preload="none" aria-label="Steady filtered saw, then four filter accents per second" src="audio/dark-bright.wav"></audio></p>
+<p><a href="audio/dark-bright.wav">Listen to the comparison</a> · 0–2 seconds, Cutoff at 25% · 2–4 seconds, the envelope firing on steps 1, 3, 5 and 7.</p>
+<h3>Test your prediction</h3>
+<p>To get one accent per beat, clear steps 3 and 7. Only 1 and 5 should now contain C3.</p>
+<p>Change C3 on step 1 to C4. Should the pitch jump? Listen. Only <strong>Gate</strong> leaves Sequence. The filter receives a movement every time there's a note, whatever its name. The oscillator has no pitch cable, so the hum stays on the same note.</p>
+<p><strong>If the hum never brightens</strong>, turn Cutoff by hand. If that works, check <strong>Sequence Gate → Envelope A Gate</strong> and <strong>Envelope A Out → Filter CV</strong>. If turning Cutoff does nothing, check <strong>VCO A Saw → Filter In</strong> and <strong>Filter Low → Output In 1</strong>. You can use that same test on a much bigger patch. Find out whether the knob works by hand before investigating what's supposed to move it.</p></section>
+<section id="trigger-a-passing-car"><h2><small>04</small>Trigger a passing car</h2>
+<p><strong>Aim</strong> — play a recording once, let the clock trigger it for you, then lay a continuous sound underneath. You need no previous patch. Use the practice files <a href="audio/passing-car.wav">Passing car</a> and <a href="audio/wind.wav">Wind</a> in <strong>docs/audio</strong>. Both are synthesised sound effects. You can use your own recordings instead.</p>
+<h3>Make a sound by hand</h3>
+<ol>
+<li>Save your work. Choose <strong>File › New Song</strong> (⌘N), leave tempo at <strong>120</strong>, open <strong>Modular</strong> (⌘4) and choose <strong>Blank</strong>. On rail 4 set Output <strong>Level 1</strong> near <strong>40%</strong> and <strong>Level 2</strong> near <strong>20%</strong>.</li>
+<li>Click <strong>Samples</strong> above the case to find <strong>Sample A</strong> and <strong>Sample B</strong>. Their usual home is rail 6. On <strong>Sample A</strong>, click <strong>Load…</strong>, choose <strong>passing-car.wav</strong> and leave <strong>From</strong> at 0 and <strong>Length</strong> at 5. Click <strong>Use clip</strong>. Look for the cable from <strong>Sample A Out</strong> to <strong>Output In 1</strong>. Pulsar connects it when that input is free.</li>
+<li>Press <strong>Start</strong>. Expect silence. Loading a sound puts it in the player. It still needs a tap to start it. Click <strong>Hit</strong> once. The car approaches, passes and recedes. Leave it for five seconds. It won't come back on its own.</li>
+<li>Try two taps a second apart. The second tap starts the recording again. <strong>Cut</strong> stops the current sound. A new tap will play it again.</li>
+</ol>
+<h3>Let the clock tap the button</h3>
+<p>Click the coloured <strong>Bar</strong> socket on the <strong>Song</strong> panel on rail 5, then the white <strong>Trig</strong> on <strong>Sample A</strong>. Listen for a few bars. Where did the passing car go?</p>
+<p>A bar here takes two seconds. The car takes five. The next pulse restarts the recording before it passes you. Changing the time <em>between</em> pulses lets you hear more of the recording.</p>
+<p>On rail 1 click screen <strong>4</strong> on <strong>Conductor-8</strong>. Choose <strong>Gate</strong>, rate <strong>÷16</strong>, Level <strong>5 V</strong> and Chance <strong>100%</strong>. Connect its coloured <strong>4</strong> socket to <strong>Sample A Trig</strong>. This replaces the bar cable. Stop and Start. The car should pass once every eight seconds, with three seconds of quiet.</p>
+<h3>Put wind underneath</h3>
+<p>Stop. Use <strong>Sample B → Load…</strong> to open <strong>wind.wav</strong>. Click <strong>Use clip</strong>. Check <strong>Sample B Out → Output In 2</strong>. Turn <strong>Loop</strong> on for B and leave its <strong>Trig</strong> empty. Press Start. The wind starts with the transport and repeats while the car comes and goes. Turn <strong>Level 2</strong> down until you miss the wind, then bring it up a little.</p>
+<p><strong>Try speech.</strong> Stop, load a spoken phrase into A and use <strong>From</strong> and <strong>Length</strong> in seconds to keep just the words you want. Unplug A's Trig by clicking the white socket. Press <strong>● Rec</strong>, <strong>Start</strong> and use <strong>Hit</strong> to place the words in the gaps. Stop and replay with <strong>Play take</strong> lit. Choose the recording before making the take. Replacing a clip changes every hit on that player.</p>
+<p><strong>If it's silent</strong>, check the transport reads Stop, the player's display shows a duration and its Out has a cable to the matching Output input. Try Hit. If that works, check the trigger cable. A patched Loop waits for a trigger. A section with Modular set to <strong>—</strong> leaves the whole case out.</p>
+<p>Each player keeps up to <strong>15 seconds</strong> in mono. Start with a WAV file up to <strong>32 MB</strong>. Save the song to keep the actual clips. Anyone you share it with gets the audio too.</p>
+<p><strong>Hear the finished patch.</strong> Open <a href="../songs/Roadside.pulsar.json">Roadside</a> with <strong>File › Open…</strong>. Press Start. Listen for the second car at eight seconds. The recordings live inside the song. The <strong>Samples</strong> button brings missing players back without resetting your layout or changing the patch.</p></section>
+</main>
+</div>
+<a class="top" href="#contents">↑ Contents</a>
+<script>
+const sections = [...document.querySelectorAll('section')];
+const links = document.querySelectorAll('nav a');
+let active = -1;
+function markChapter() {
+  const i = sections.findLastIndex(section => section.getBoundingClientRect().top <= 100);
+  if (i === active) return;
+  links[active]?.removeAttribute('aria-current');
+  active = i;
+  if (i < 0) return;
+  links[i].setAttribute('aria-current','location');
+  const side = document.querySelector('aside');
+  if (getComputedStyle(side).position === 'sticky') {
+    const rect = links[i].getBoundingClientRect();
+    if (rect.bottom > innerHeight || rect.top < 0) side.scrollTop += rect.top - innerHeight / 2;
+  }
+}
+addEventListener('scroll',markChapter,{passive:true});
+markChapter();
+</script>
+</html>

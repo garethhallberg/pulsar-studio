@@ -4,7 +4,7 @@ First playable case, 14 December 2026. See [Tutorial 16](tutorials.md#tutorial-1
 
 ## What you can play today
 
-Open Modular with ⌘4. The six starting rails hold Conductor-8, Noise, Sample & Hold, Quantiser, Slew Limiter, an oscilloscope, two oscillators, two envelopes, two VCAs, a low-pass filter, an LFO, a bipolar two-input mixer, an eight-step sequencer with banks A–H, a Euclidean gate generator, two outputs, Studio In, Logic, Sequential Switch and Voltage A/B. Start runs the case. Stop silences it, including drones. Output 1 plays on the Modular strip and Output 2 on its own Modular 2 strip, each with the usual pedals, EQ, mute and solo. A section mute on the Modular row mutes both. Choosing — for the bank takes the case out of the section, clears active gates and ignores incoming triggers until it returns.
+Open Modular with ⌘4. The six starting rails hold Conductor-8, Noise, Sample & Hold, Quantiser, Slew Limiter, an oscilloscope, two oscillators, two envelopes, two VCAs, a low-pass filter, an LFO, a bipolar two-input mixer, an eight-step sequencer with banks A–H, a Euclidean gate generator, two outputs, Studio In, Logic, Sequential Switch, Voltage A/B and two sample players. Start runs the case. Stop silences it, including drones. Output 1 plays on the Modular strip and Output 2 on its own Modular 2 strip, each with the usual pedals, EQ, mute and solo. A section mute on the Modular row mutes both. Choosing — for the bank takes the case out of the section, clears active gates and ignores incoming triggers until it returns.
 
 Studio In (14 December 2026) turns what the other boxes play into voltages:
 
@@ -19,7 +19,7 @@ Studio In (14 December 2026) turns what the other boxes play into voltages:
 
 Drum, accent, bar and section signals are 5 V gates 45% of a step long, raised on the step the sequencer plays them, so swing carries through. A box keeps playing when its signals are patched: mute its strip to hear only the case. Pitches use the same 1 V per octave with 0 V at C3.
 
-The sample loop in `pulsar-engine/src/modular.rs` reads every cable from the previous sample. Each input selects one of 71 outputs or silence. One output can feed several inputs. Each cable adds one sample, including in feedback loops, independently of the device buffer. Pitch is 1 V per octave with 0 V at C3. Gates are 5 V and audio is nominally ±5 V. Each output blocks DC and limits peaks before the mixer.
+The sample loop in `pulsar-engine/src/modular.rs` reads every cable from the previous sample. Each input selects one of 73 outputs or silence. One output can feed several inputs. Each cable adds one sample, including in feedback loops, independently of the device buffer. Pitch is 1 V per octave with 0 V at C3. Gates are 5 V and audio is nominally ±5 V. Each output blocks DC and limits peaks before the mixer.
 
 Unit 5 uses parameter IDs 50–70 for knobs, 80–98 for connections (98 is Output 2) and 100–163 for notes (0 rest, 1–25 C2 to C4). Unit 6 is the Modular 2 strip: level, mute and the mixer ids only. The patch is shared across banks. Takes record wiring and knobs. Notes stay in the song. Older songs open with no cables and no modular bank in their saved sections.
 
@@ -83,7 +83,7 @@ Noise uses the saved Conductor seed and starts a fresh stream every 1/96 beat. T
 
 ### Gate and voltage utilities
 
-The sixth rail uses the same one-sample cables as the rest of the case. Existing layouts keep their rails. Add panels from Edit layout or load a wiring that uses them.
+The sixth rail uses the same one-sample cables as the rest of the case. Existing layouts keep their rails. An old standard utility row also gains Sample A and B. Add panels from Edit layout or load a wiring that uses them.
 
 | Panel | Input parameter IDs | Output sockets | Behaviour |
 | --- | --- | --- | --- |
@@ -110,8 +110,14 @@ Parameters 324–327 are Amount and Offset for A, then B. Older songs start with
 
 ### Make room in the case
 
-**Edit layout** rearranges panels on up to ten rails. Each panel uses its first socket as a stable key, for example `i2` for VCO A and `17` for Conductor-8. Keep that socket first if a module gains ports. The optional `units.mod.layout` holds ordered `rails`, `folded` flags and `zoom` (60–150%). Ignore duplicate and unknown keys. Missing layouts start with the six starting rails. A cable to an absent panel brings it back.
+**Edit layout** rearranges panels on up to ten rails. Each panel uses its first socket as a stable key, for example `i2` for VCO A and `17` for Conductor-8. Keep that socket first if a module gains ports. The optional `units.mod.layout` holds a `version`, ordered `rails`, `folded` flags and `zoom` (60–150%). Ignore duplicate and unknown keys. Missing layouts start with the six starting rails. A cable to an absent panel brings it back.
 
 The two extra groups each add a VCO, envelope, VCA, LFO, filter, mixer and slew limiter. Outputs 49–56 and 57–64 carry saw, square, envelope, VCA, LFO, filter, mix and slew. Knobs 300–311 and 312–323 set tune, ADSR, rate, cutoff, resonance, mix A/B and rise/fall. Inputs 330–338 and 339–347 select pitch, gate, VCA in/CV, filter in/CV, mix A/B and slew in. The audio thread skips the extra groups until a cable uses one of their sockets.
 
 Dragging, folding and zooming send no engine calls. Duplicating copies knob settings into a free compatible slot. Removing a module unplugs its inputs and every outgoing lead. Those changes use the same parameter calls as patching by hand. **My patches** stores named snapshots in local storage independently of the song, leaving the two output levels and mutes with the mixer. See [Arrange your case](tutorials.md#arrange-your-case).
+
+## Sample playback
+
+Sample A and B use outputs 72 and 73, trigger inputs 49 and 50 (parameters 356 and 357), loop switches 358 and 359 and live Hit/Cut parameters 360 and 361. Rising gates restart the clip at 1 V. An unpatched loop starts with the case. Each player has a single playhead with linear interpolation, short ramps at triggers and up to 20 ms of overlap at a loop seam. The recordings are shared across all banks. A missing case bank resets playback.
+
+The web view accepts local audio files up to 32 MiB. Song and patch data contain only a display name, loop flag and Base64-encoded signed 16-bit little-endian PCM at 24 kHz, at most 360,000 mono frames per player. The name never resolves to a file. Takes record Hit, Cut, Loop and cables. Replacing the underlying recording is a song edit.
