@@ -20,7 +20,7 @@ Open [the offline guide](docs/tutorials.html) in a browser alongside the Mac app
 
 The [SwiftUI roadmap](docs/swiftui-roadmap.md) covers the two-window trial, Modular patch leads and the decision on migrating the full studio.
 
-On macOS 14 or later with Xcode, Swift 6 and Rust installed, run `app/squelch/build.sh` and then `open "target/Pulsar Native.app"`. The build runs the offline checks at 44.1 and 48 kHz and renders previews of all three windows in `target/`. The [native studio guide](docs/tutorials.md#before-you-start) explains how to switch windows and play both instruments. This prototype saves its own patterns separately from Pulsar Studio and the earlier Squelch app.
+On macOS 14 or later with Xcode, Swift 6 and Rust installed, run `app/squelch/build.sh` and then `open "target/Pulsar Native.app"`. The build runs the offline checks at 44.1 and 48 kHz and renders previews of all four windows in `target/`. The [native studio guide](docs/tutorials.md#before-you-start) explains how to switch windows and patch Modular into the session. This prototype saves its own patterns separately from Pulsar Studio and the earlier Squelch app.
 
 ## What's in the rack
 

@@ -20,3 +20,6 @@ bool drum_hit(uint32_t row, bool accent);
 bool drum_step(uint32_t bank, uint32_t row, uint32_t index, bool on);
 bool drum_bank(uint32_t bank);
 bool drum_length(uint32_t bank, uint32_t length);
+
+bool rack_wire(uint32_t input, uint32_t source);
+bool rack_knob(uint32_t index, double value);

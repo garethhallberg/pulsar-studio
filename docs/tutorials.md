@@ -8,11 +8,15 @@ Thirty-two hands-on tutorials. To make a finished track loud enough without crus
 
 ## Before you start
 
-**Trying Pulsar Native?** This separate SwiftUI app has three windows. Press **⌘0** for Studio, **⌘1** for Pulsar-16 and **⌘3** for Squelch-03. Press **Space** in any window to start or stop both instruments. Studio has the shared tempo, swing and master level. Closing an instrument leaves it playing. Click its name in Studio to bring it back.
+**Trying Pulsar Native?** This separate SwiftUI app has four windows. Press **⌘0** for Studio, **⌘1** for Pulsar-16, **⌘3** for Squelch-03 and **⌘6** for Modular. Press **Space** in any window to start or stop the studio. Studio has the shared tempo, swing and master level. Closing an instrument leaves it playing. Click its name in Studio to bring it back.
 
-Both instruments start with a pattern in A. In Pulsar-16, click a voice name to hear it and select its row. Click cells to toggle hits or use the large step keys below the grid. The accent row emphasises all voices on that step. Select **⌥1–8** in an instrument to change banks. During playback the new bank starts at the next bar. Try setting the bass length to seven against 16 drum steps. The patterns meet again after seven bars.
+Drums and bass start with a pattern in A. In Pulsar-16, click a voice name to hear it and select its row. Click cells to toggle hits or use the large step keys below the grid. The accent row emphasises all voices on that step. Select **⌥1–8** in the drum or bass window to change banks. During playback the new bank starts at the next bar. Try setting the bass length to seven against 16 drum steps. The patterns meet again after seven bars.
 
-Pulsar Native saves patterns and settings locally. Use the full Pulsar Studio app for song files, the mixer, Modular and exports. The remaining instructions describe the full studio unless indicated.
+**Try Modular.** Press **⌘6**, click **Unmute** and start playback. **Follow SQ** uses the bass notes and gates to play a second voice. Mute Squelch in Studio to hear the case on its own over the drums. Turn Cutoff, then click **Sine** and the filter’s **CV** input to hear the filter sweep. **Drone** gives a sustained note. **Clear** removes every lead. Both presets replace the wiring and leave your knobs alone.
+
+Click an output then an input, or drag between them. One output can feed several inputs. Click a connected input to unplug it, or drag its plug to another input. **Esc** cancels. Hover over a socket to trace its leads. For keyboard access, open the **Patch** menu and choose an input, then a source or **Unplug**. Drag a coloured heading to swap modules. Scroll sideways in a narrow window.
+
+Pulsar Native saves patterns, settings and the patch locally. Use the full Pulsar Studio app for song files, the mixer, the complete Modular case and exports. The remaining instructions describe the full studio unless indicated.
 
 Open **Help › Pulsar Studio Tutorials** to read this guide offline in your browser. **Your First Cables** and **Modular Workshop** are also in the Help menu.
 

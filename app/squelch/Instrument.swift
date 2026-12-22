@@ -78,6 +78,7 @@ struct Patch: Codable {
     private var offline: Bool { testRate != 0 }
     private(set) var sampleRate: UInt32 = 0
     private(set) var master: Double = 0.75
+    var rack: Rack
     var kit: Kit
     var drumMuted = false
     var drumClipboard: Rhythm?
@@ -97,6 +98,7 @@ struct Patch: Codable {
     init(testRate: UInt32 = 0) {
         self.testRate = testRate
         let defaults = UserDefaults.standard
+        rack = testRate == 0 ? Rack.restore(defaults.data(forKey: "rack.v1")) : Rack()
         kit = testRate == 0 ? Kit.restore(defaults.data(forKey: "pulsar16.v1")) : Kit()
         patch = testRate == 0 ? Patch.restore(defaults.data(forKey: "squelch.patch.v1")) : Patch()
         if testRate == 0, let v = defaults.object(forKey: "master") as? Double, (0...1).contains(v) {
@@ -118,6 +120,7 @@ struct Patch: Codable {
         send(sq_bank(UInt32(bank)))
         send(studio_control(13, master))
         syncDrums()
+        syncRack()
     }
 
     func setMaster(_ v: Double) {
@@ -153,6 +156,7 @@ struct Patch: Codable {
 
     func save() {
         guard !offline else { return }
+        if let data = try? JSONEncoder().encode(rack) { UserDefaults.standard.set(data, forKey: "rack.v1") }
         UserDefaults.standard.set(master, forKey: "master")
         if let data = try? JSONEncoder().encode(kit) { UserDefaults.standard.set(data, forKey: "pulsar16.v1") }
         if let data = try? JSONEncoder().encode(patch) { UserDefaults.standard.set(data, forKey: key) }

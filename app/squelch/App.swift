@@ -21,12 +21,13 @@ enum NativeStudio {
 }
 
 enum Desk: String, CaseIterable {
-    case studio, drums, bass
+    case studio, drums, bass, modular
     var title: String {
         switch self {
         case .studio: "Studio"
         case .drums: "Pulsar-16"
         case .bass: "Squelch-03"
+        case .modular: "Modular"
         }
     }
     var shortcut: KeyEquivalent {
@@ -34,6 +35,7 @@ enum Desk: String, CaseIterable {
         case .studio: "0"
         case .drums: "1"
         case .bass: "3"
+        case .modular: "6"
         }
     }
 }
@@ -54,6 +56,7 @@ struct Workspace: View {
         Group {
             switch desk {
             case .studio: Launcher()
+            case .modular: ModularPanel()
             case .drums: ScaledPanel(height: 636) { DrumPanel() }
             case .bass: ScaledPanel(height: 620) { Panel(synth: session.studio) }
             }
@@ -65,7 +68,7 @@ struct Workspace: View {
             guard !session.restored else { return }
             session.restored = true
             let defaults = UserDefaults.standard
-            for d in Desk.allCases where d != desk && (defaults.object(forKey: d.rawValue) as? Bool ?? true) {
+            for d in Desk.allCases where d != desk && (defaults.object(forKey: d.rawValue) as? Bool ?? (d != .modular)) {
                 open(id: d.rawValue)
             }
         }
@@ -96,7 +99,7 @@ struct WindowFrame: NSViewRepresentable {
             guard let window else { return }
             NotificationCenter.default.removeObserver(self)
             let name = "Native-" + desk.rawValue
-            if desk != .studio {
+            if desk == .bass || desk == .drums {
                 window.contentAspectRatio = NSSize(width: 1050, height: desk == .drums ? 636 : 620)
             }
             let restored = window.setFrameUsingName(name)
@@ -137,6 +140,7 @@ struct StudioApp: App {
             .commands { StudioCommands(studio: session.studio) }
         window(.drums)
         window(.bass)
+        window(.modular)
     }
     private func window(_ desk: Desk) -> some Scene {
         Window(desk.title, id: desk.rawValue) {
@@ -154,6 +158,9 @@ struct StudioCommands: Commands {
             Button(studio.running ? "Stop" : "Start") { studio.transport() }
                 .keyboardShortcut(.space, modifiers: [])
                 .disabled(studio.error != nil)
+        }
+        CommandMenu("Patch") {
+            PatchChoices(studio: studio)
         }
         CommandMenu("Pattern") {
             Button("Copy Pattern") {

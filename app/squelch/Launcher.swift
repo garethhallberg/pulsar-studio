@@ -46,6 +46,7 @@ struct Launcher: View {
             }
             instrument(.drums, lime, "⌘1", studio.kit.bank, studio.playingDrums, studio.drumMuted, studio.muteDrums)
             instrument(.bass, amber, "⌘3", studio.bank, studio.sounding, studio.muted, studio.mute)
+            instrument(.modular, aqua, "⌘6", 0, 0, studio.rack.muted, studio.muteRack)
             HStack {
                 Lamp(on: studio.error == nil, tint: lime)
                 Text(studio.error ?? "CORE AUDIO   \(studio.sampleRate) Hz")
@@ -63,7 +64,7 @@ struct Launcher: View {
                 HStack {
                     Text(desk.title.uppercased()).font(.system(size: 16, weight: .heavy).italic())
                     Spacer()
-                    Text(playing >= 0 && playing < 8 && bank != playing
+                    Text(desk == .modular ? "\(studio.rack.wires.count) LEADS" : playing >= 0 && playing < 8 && bank != playing
                          ? letters[playing] + " → " + letters[bank] : letters[bank]).font(mono(13))
                     Text(shortcut).font(mono(12)).padding(.leading, 6)
                 }.foregroundStyle(ink).padding(.horizontal, 13)

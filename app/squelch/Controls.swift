@@ -83,10 +83,11 @@ struct LevelDial: View {
     let initial: Double
     var tint = amber
     var tune = false
+    var span = 7.0
     let update: (Double) -> Void
     @State private var origin: Double?
     var body: some View {
-        let text = tune ? String(format: "%+d st", Int(((value * 2 - 1) * 7).rounded())) : "\(Int((value * 100).rounded()))%"
+        let text = tune ? String(format: "%+d st", Int(((value * 2 - 1) * span).rounded())) : "\(Int((value * 100).rounded()))%"
         Rotary(title: title, fraction: value, text: text, tint: tint)
             .contentShape(Rectangle())
             .gesture(DragGesture(minimumDistance: 1).onChanged { drag in

@@ -97,6 +97,10 @@ pub extern "C" fn studio_control(control: u32, value: f64) -> bool {
         14 => (unit::P16, param::LEVEL),
         15 => (unit::P16, param::MUTE),
         16 => (unit::P16, param::ACCENT_LEVEL),
+        17 => (unit::MOD, param::LEVEL),
+        18 => (unit::MOD2, param::LEVEL),
+        19 => (unit::MOD, param::MUTE),
+        20 => (unit::MOD2, param::MUTE),
         _ => return false,
     };
     send("set_param", &[u as f64, id as f64, value])
@@ -233,4 +237,28 @@ pub extern "C" fn studio_rate() -> u32 {
         Some(Host::Offline(pair)) => pair.0.sample_rate() as u32,
         None => 0,
     }
+}
+
+#[no_mangle]
+pub extern "C" fn rack_wire(input: u32, source: u32) -> bool {
+    matches!(input, 0 | 2 | 6..=9 | 12 | 18)
+        && matches!(source, 0 | 6 | 7 | 9 | 10 | 14 | 15 | 25 | 26 | 31)
+        && send(
+            "set_param",
+            &[
+                unit::MOD as f64,
+                (param::MOD_INPUT + input) as f64,
+                source as f64,
+            ],
+        )
+}
+
+#[no_mangle]
+pub extern "C" fn rack_knob(index: u32, value: f64) -> bool {
+    matches!(index, 0..=4 | 9 | 11 | 12)
+        && (0.0..=1.0).contains(&value)
+        && send(
+            "set_param",
+            &[unit::MOD as f64, (param::MOD_KNOB + index) as f64, value],
+        )
 }

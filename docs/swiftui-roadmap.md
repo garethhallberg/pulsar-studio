@@ -1,8 +1,8 @@
 # Pulsar Studio — SwiftUI roadmap
 
-**Pulsar Native 0.2.0 — Squelch-03 and Pulsar-16 now play in separate windows on one Rust clock.** Keep both instruments visible, switch focus with a click or shortcut, and close either panel without interrupting the music.
+**Pulsar Native 0.2.1 — the Modular cable trial is playable.** Pulsar-16, Squelch-03 and a small Modular case share one Rust clock. Open Modular with ⌘6, unmute it and press Space to hear the case follow the bass line.
 
-The full [Pulsar Studio app](design.md) remains available throughout the experiment. The two-instrument build is playable. The next experiment is the Modular cable trial. A decision on moving the whole studio to SwiftUI comes after the two-instrument trial and a separate test of Modular patch leads.
+The full [Pulsar Studio app](design.md) remains available throughout the experiment. The next step is to try patching by hand and compare performance before deciding whether to move the whole studio to SwiftUI.
 
 ## 1. Standalone Squelch-03 — built
 
@@ -17,7 +17,7 @@ The first hands-on comparison favoured the native controls. We still need measur
 
 ## 2. Shared transport and two instruments — built, workspace checks pending
 
-Run `app/squelch/build.sh` and `open "target/Pulsar Native.app"`. The app has a Studio launcher and two independently resizable instrument windows. Each has its own window shortcut. AppKit saves panel frames. The app keeps its local patterns separate from the standalone Squelch prototype and full studio.
+Run `app/squelch/build.sh` and `open "target/Pulsar Native.app"`. The app has a Studio launcher and three independently resizable instrument windows. Each has its own window shortcut. AppKit saves panel frames. The app keeps its local patterns separate from the standalone Squelch prototype and full studio.
 
 ### Who owns what
 
@@ -41,13 +41,14 @@ The app delegate owns one `@Observable` Studio shared through the SwiftUI enviro
 - [ ] Check complete keyboard navigation and VoiceOver labels.
 - [ ] Quit and relaunch with a second display attached, then without it. Restore the workspace with playback stopped.
 
-## 3. Modular cable trial
+## 3. Modular cable trial — built, hands-on checks pending
 
-Build a small case with an oscillator, filter and output. Draw curved leads from socket positions in a shared coordinate space. Keep the routing in the engine and the lead geometry in the view.
+The SwiftUI case exposes studio signals, an LFO, oscillator, filter, envelope, VCA and two outputs. One layout supplies socket positions, hit testing and cable drawing. The engine owns the signal path.
 
-- [ ] Support click-to-connect, dragging a loose end, cancellation, unplugging and a keyboard alternative.
-- [ ] Move panels, scroll, resize and change display scale. Check that both ends remain attached and the routing stays unchanged.
-- [ ] Test one output feeding several inputs, invalid connections and overlapping leads. Make the selected signal path easy to follow.
+- [x] Support click-to-connect, dragging a loose end, cancellation, unplugging and a keyboard alternative in the Patch menu.
+- [x] Verify the starter patch, fan-out to both outputs, silence after unplugging, invalid connections and saving a reordered rack. Check socket positions at several widths.
+- [ ] Move panels, scroll, resize and change display scale during playback. Check both ends stay attached and the routing stays unchanged.
+- [ ] Try overlapping leads, hover highlighting, Escape and keyboard patching by hand.
 
 ## 4. Decide whether to migrate
 
@@ -65,6 +66,10 @@ Proceed when the two-window trial preserves timing and saved work, the cable tri
 | 4 | Song arranger, Live pads and full Modular | Replay section cues, layouts, cables and embedded recordings from example songs. |
 | 5 | Packaging, Help and workspace presets | Test a clean install and an upgrade with existing songs. Try saved layouts for writing, mixing and performance. |
 
+### Native app icons
+
+- [ ] Design and bundle a dedicated Pulsar Native app icon set. Check small and Retina sizes in Finder, the Dock and the app switcher against light and dark backgrounds.
+
 ### Proposed shortcuts for the native studio
 
 | Shortcut | Window |
@@ -74,4 +79,4 @@ Proceed when the two-window trial preserves timing and saved work, the cable tri
 | ⌘3 / ⌘4 / ⌘5 | Squelch-03 / Nova-6 / Orbit-1 |
 | ⌘6 / ⌘7 / ⌘8 | Modular / Mixer / Song |
 
-Studio, Pulsar-16 and Squelch-03 use the shortcuts above. The focused instrument takes ⌥1–8 for banks, ⌘C for copy and ⌘V for paste. The full studio retains its existing shortcuts.
+Studio, Pulsar-16, Squelch-03 and Modular use the shortcuts above. The focused drum or bass window takes ⌥1–8 for banks, ⌘C for copy and ⌘V for paste. The full studio retains its existing shortcuts.

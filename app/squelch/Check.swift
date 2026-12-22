@@ -4,6 +4,7 @@ import AppKit
 @MainActor func checkInstrument() throws {
     try checkClock(rate: 44100)
     try checkClock(rate: 48000)
+    try checkRack()
     let s = Studio(testRate: 48000)
     s.connect()
     defer { s.shutdown() }
@@ -21,6 +22,7 @@ import AppKit
         }
         try draw(Panel(synth: s), to: url)
         try draw(DrumPanel(), to: url.deletingLastPathComponent().appendingPathComponent("pulsar16-panel.png"))
+        try draw(ModularPanel(preview: true), to: url.deletingLastPathComponent().appendingPathComponent("modular-panel.png"))
         try draw(Launcher(), to: url.deletingLastPathComponent().appendingPathComponent("studio-launcher.png"))
     }
     s.muteDrums()
@@ -111,4 +113,47 @@ import AppKit
     let hit = studio_test_rms(rate / 8)
     precondition(hit > quiet + 0.001 && s.error == nil)
     print("Passed at \(rate) Hz. Both downbeats on step 112, both bank changes on step 128, isolated drum RMS \(hit).")
+}
+
+@MainActor private func checkRack() throws {
+    let s = Studio(testRate: 48000)
+    s.connect()
+    defer { s.shutdown() }
+    s.muteDrums()
+    s.mute()
+    s.transport()
+    _ = studio_test_rms(48000)
+    precondition(studio_test_rms(12000) < 0.0001)
+    s.muteRack()
+    let follow = studio_test_rms(48000)
+    precondition(follow > 0.001 && follow < 1, "Follow SQ silent")
+    precondition(!rack_wire(12, 99) && !rack_wire(99, 9) && !rack_knob(11, .nan))
+    precondition(Jack.input(.audio).connection(with: .input(.pitch)) == nil)
+    precondition(Jack.output(.note).connection(with: .output(.gate)) == nil)
+    precondition(Jack.output(.low).connection(with: .input(.audio))?.0 == .audio)
+    s.loadWires([.filter: .saw, .first: .low, .second: .low])
+    let saved = s.rack.wires
+    s.rack.order.swapAt(0, 2)
+    for width: CGFloat in [1060, 1250, 1960] {
+        let layout = RackLayout(order: s.rack.order, width: width)
+        for jack in Jack.all { precondition(layout.hit(layout.point(jack)) == jack) }
+        precondition(layout.hit(.zero) == nil)
+    }
+    let data = try JSONEncoder().encode(s.rack)
+    let copy = Rack.restore(data)
+    precondition(copy.wires == saved && copy.order == s.rack.order && !copy.muted)
+    var bad = copy
+    bad.knobs[.one] = -1
+    let invalid = try JSONEncoder().encode(bad)
+    precondition(Rack.restore(invalid).muted)
+    _ = studio_test_rms(48000)
+    let both = studio_test_rms(12000)
+    s.wire(.first, to: nil)
+    _ = studio_test_rms(48000)
+    let single = studio_test_rms(12000)
+    s.wire(.second, to: nil)
+    _ = studio_test_rms(48000)
+    let quiet = studio_test_rms(12000)
+    precondition(both > single && single > 0.001 && quiet < 0.0001 && s.error == nil)
+    print("Modular RMS: Follow SQ \(follow), two outputs \(both), second only \(single), unplugged \(quiet).")
 }
