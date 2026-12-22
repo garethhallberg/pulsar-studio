@@ -154,6 +154,19 @@ struct StudioCommands: Commands {
     let studio: Studio
     @FocusedValue(\.desk) private var focused
     var body: some Commands {
+        CommandGroup(replacing: .help) {
+            Button("Pulsar Native Tutorials") {
+                guard let url = Bundle.main.url(forResource: "guide", withExtension: "html",
+                                                subdirectory: "Guides/native"),
+                      NSWorkspace.shared.open(url) else {
+                    let alert = NSAlert()
+                    alert.messageText = "Couldn’t open the Pulsar Native tutorials."
+                    alert.informativeText = "Check that the app contains the offline guide and a browser is available."
+                    alert.runModal()
+                    return
+                }
+            }
+        }
         CommandMenu("Transport") {
             Button(studio.running ? "Stop" : "Start") { studio.transport() }
                 .keyboardShortcut(.space, modifiers: [])

@@ -22,7 +22,9 @@ The C bridge translates control changes into existing engine calls. Rust publish
 
 The full studio keeps its Tauri interface. Before deciding on a migration, compare CPU use, memory, control response and accessibility under the same musical load. Test cable dragging and moving sockets separately in a small modular layout.
 
-The Help menu opens the three offline HTML guides in the default browser. The app bundles their practice audio and song files with the same relative paths.
+Pulsar Native has its own [illustrated tutorials](native/guide.md) under Help. The build bundles the generated HTML, four panel screenshots and the passing car recording. Run `python3 tools/tutorials.py` after editing the Markdown. When controls change, review the offline snapshots in `target/` and refresh the matching images in `docs/native/`.
+
+The full studio’s Help menu opens the three offline HTML guides in the default browser. The app bundles their practice audio and song files with the same relative paths.
 
 The Mac app takes its version from `app/src-tauri/Cargo.toml`. Bump it there for each release so the bundle, About box and window title agree.
 

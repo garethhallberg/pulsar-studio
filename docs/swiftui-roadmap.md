@@ -4,6 +4,8 @@
 
 The full [Pulsar Studio app](design.md) remains available throughout the experiment. The next step is to try patching by hand and compare performance before deciding whether to move the whole studio to SwiftUI.
 
+The [Pulsar Native tutorials](native/guide.md) are available offline from **Help → Pulsar Native Tutorials**. Keep the lessons and screenshots in step with each new panel.
+
 ## 1. Standalone Squelch-03 — built
 
 - [x] Connect a SwiftUI panel to the existing Rust voice, sequencer and Core Audio host.

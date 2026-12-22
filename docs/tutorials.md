@@ -8,27 +8,7 @@ Thirty-two hands-on tutorials. To make a finished track loud enough without crus
 
 ## Before you start
 
-**Trying Pulsar Native?** This separate SwiftUI app has four windows. Press **⌘0** for Studio, **⌘1** for Pulsar-16, **⌘3** for Squelch-03 and **⌘6** for Modular. Press **Space** in any window to start or stop the studio. Studio has the shared tempo, swing and master level. Closing an instrument leaves it playing. Click its name in Studio to bring it back.
-
-Drums and bass start with a pattern in A. In Pulsar-16, click a voice name to hear it and select its row. Click cells to toggle hits or use the large step keys below the grid. The accent row emphasises all voices on that step. Select **⌥1–8** in the drum or bass window to change banks. During playback the new bank starts at the next bar. Try setting the bass length to seven against 16 drum steps. The patterns meet again after seven bars.
-
-**Try Modular.** Press **⌘6**, click **Unmute** and start playback. **Follow SQ** uses the bass notes and gates to play a second voice. Mute Squelch in Studio to hear the case on its own over the drums. Turn Cutoff, then click **Sine** and the filter’s **CV** input to hear the filter sweep. **Drone** gives a sustained note. **Clear** removes every lead. Both presets replace the wiring and leave your knobs alone.
-
-Click an output then an input, or drag between them. One output can feed several inputs. Click a connected input to unplug it, or drag its plug to another input. **Esc** cancels. Hover over a socket to trace its leads. For keyboard access, open the **Patch** menu and choose an input, then a source or **Unplug**. Drag a coloured heading to swap modules. Scroll sideways in a narrow window.
-
-**Expand the rack.** Choose a panel from **Modules**. It appears at the end of the rack, so scroll down if necessary. Choose **5 across** to change the row width. Drag the heading to swap positions, including between rows. Unplug an added panel and click its minus button to put it away. Its settings are retained.
-
-**Play a sample in Pulsar Native**
-
-1. Open **Modules → Sample A**. Click **Load** and choose an audio file up to 128 MiB. The player keeps the first 15 minutes as mono audio in the app’s local storage.
-2. Click **Out 2** to connect it to the second output. This replaces any existing lead there. Unmute Modular and click **Play**. Use **Cut** to stop just this sample.
-3. Turn on **Loop** to repeat. For rhythmic playback, connect **Kick** on Studio CV to **Trig**. Each kick restarts the recording. Unplug Trig to let an untriggered loop start with the transport. Sample B works the same way.
-
-**Try the sequencer.** Add **Sequence**, connect Pitch to VCO A Pitch and Gate to Env + VCA Gate. Select one of the eight step keys, then choose a note or Rest from the menu above. Each bank has its own eight steps. Add **Conductor 1–4**, patch output 1 to Sequence Clock and change its rate. Use **•••** to cycle through the channel settings. Patch Saw to **Scope** to see the waveform and choose a short time range.
-
-The Orbit, Nova, Vector and arrangement inputs are reserved for future native windows.
-
-Pulsar Native saves patterns, settings and the patch locally. Use the full Pulsar Studio app for song files, the mixer, the complete Modular case and exports. The remaining instructions describe the full studio unless indicated.
+**Using Pulsar Native?** Choose **Help → Pulsar Native Tutorials** in that app for the separate guide to the Studio launcher, instrument windows and patch leads. The lessons here use the full Pulsar Studio interface.
 
 Open **Help › Pulsar Studio Tutorials** to read this guide offline in your browser. **Your First Cables** and **Modular Workshop** are also in the Help menu.
 
@@ -131,8 +111,6 @@ Vector-9 works exactly like Pulsar-16: the same grid, instrument select, voice c
 Listen for: the 909 driving the groove and the 808 adding swing and colour on top. If it feels busy, take steps out rather than adding more.
 
 ## Tutorial 3: Squelch-03, an acid bass line
-
-**Pulsar Native.** In the Squelch-03 window, bank A starts with the line below. Press Space to start or stop. Pick bank B to write your own line. Use the arrow keys to move between steps. Drag a knob, BPM or Swing up or down to change it and double-click to reset it. During playback, the red light follows the sounding step and the amber key marks the step you are editing. Bank changes take effect at the next bar. The Pattern menu lets you load the lesson again into the selected bank. Your edits are saved locally, separately from Pulsar Studio songs.
 
 You write a 16-step acid line on the 303-style bass, then make it squelch by working the filter while it plays.
 

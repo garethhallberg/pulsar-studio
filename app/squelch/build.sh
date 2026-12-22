@@ -14,5 +14,12 @@ mkdir -p "$out/Contents/Resources"
 swiftc -swift-version 6 -parse-as-library -module-cache-path target/squelch-swift-cache app/squelch/artwork/Icon.swift -o target/native-icons
 target/native-icons target/Native.iconset
 iconutil -c icns target/Native.iconset -o "$out/Contents/Resources/Native.icns"
+guides="$out/Contents/Resources/Guides"
+mkdir -p "$guides/native" "$guides/audio"
+cp docs/native/guide.html docs/native/*.png "$guides/native/"
+cp docs/audio/passing-car.wav "$guides/audio/"
 codesign --force --sign - "$out"
 "$out/Contents/MacOS/PulsarNative" --check --snapshot target/squelch-panel.png
+
+# Finder shows the bundle directory date even when only its contents change.
+touch "$out"
