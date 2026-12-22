@@ -1,7 +1,8 @@
 //! A shared SwiftUI front end to the same host used by Pulsar Studio.
 //! Only UI calls take the lock. Core Audio never enters this bridge.
-use pulsar_engine::{param, unit};
+use pulsar_engine::{mixer, modular, param, unit};
 use pulsar_native::{Ends, Msg, Native, Renderer, Status};
+use std::sync::atomic::AtomicU32;
 use std::sync::{
     atomic::{AtomicI64, Ordering},
     Mutex,
@@ -14,7 +15,24 @@ enum Host {
 static HOST: Mutex<Option<Host>> = Mutex::new(None);
 static POSITION: AtomicI64 = AtomicI64::new(-1);
 
+// Only the status consumer publishes scope data. Exclude master loudness.
+const TRACE_LEN: usize = mixer::METERS - mixer::LOUDNESS - mixer::AUDIO_METERS - modular::OUTS - 2;
+static TRACE: [AtomicU32; TRACE_LEN] = [const { AtomicU32::new(0) }; TRACE_LEN];
+
+#[no_mangle]
+pub extern "C" fn rack_trace(index: u32) -> f32 {
+    TRACE
+        .get(index as usize)
+        .map_or(0., |x| f32::from_bits(x.load(Ordering::Relaxed)))
+}
+
 fn report(status: Status) {
+    if let Status::Meters(m) = &status {
+        let start = mixer::AUDIO_METERS + modular::OUTS + 2;
+        for (dst, value) in TRACE.iter().zip(&m[start..start + TRACE_LEN]) {
+            dst.store(value.to_bits(), Ordering::Relaxed);
+        }
+    }
     if let Status::Step { n, pb, .. } = status {
         // Keep the sounding bank and global step in a single coherent snapshot.
         let banks = ((pb >> (4 * unit::SQ)) & 15) | ((pb & 15) << 4);
@@ -241,24 +259,56 @@ pub extern "C" fn studio_rate() -> u32 {
 
 #[no_mangle]
 pub extern "C" fn rack_wire(input: u32, source: u32) -> bool {
-    matches!(input, 0 | 2 | 6..=9 | 12 | 18)
-        && matches!(source, 0 | 6 | 7 | 9 | 10 | 14 | 15 | 25 | 26 | 31)
-        && send(
-            "set_param",
-            &[
-                unit::MOD as f64,
-                (param::MOD_INPUT + input) as f64,
-                source as f64,
-            ],
-        )
+    let id = match input {
+        0..=18 => param::MOD_INPUT + input,
+        19..=22 => param::MOD_GEN_INPUT + input - 19,
+        23..=50 => param::MOD_EXTRA_INPUT + input - 23,
+        _ => return false,
+    };
+    source <= modular::OUTS as u32
+        && send("set_param", &[unit::MOD as f64, id as f64, source as f64])
 }
 
 #[no_mangle]
 pub extern "C" fn rack_knob(index: u32, value: f64) -> bool {
-    matches!(index, 0..=4 | 9 | 11 | 12)
-        && (0.0..=1.0).contains(&value)
-        && send(
-            "set_param",
-            &[unit::MOD as f64, (param::MOD_KNOB + index) as f64, value],
-        )
+    let id = match index {
+        0..=20 => param::MOD_KNOB + index,
+        21..=48 => param::MOD_EXTRA_KNOB + index - 21,
+        _ => return false,
+    };
+    (0.0..=1.0).contains(&value) && send("set_param", &[unit::MOD as f64, id as f64, value])
+}
+
+#[no_mangle]
+pub extern "C" fn rack_setting(id: u32, value: f64) -> bool {
+    matches!(id, param::MOD_STEP..=163 | param::MOD_CHANNEL..=251 | param::MOD_ROOT..=257 | param::MOD_SAMPLE_LOOP..=361)
+        && value.is_finite()
+        && send("set_param", &[unit::MOD as f64, id as f64, value])
+}
+
+/// # Safety
+/// The caller keeps the buffer readable for the duration of this call.
+#[no_mangle]
+pub unsafe extern "C" fn rack_sample(slot: u32, pcm: *const i16, frames: usize) -> bool {
+    if slot >= 2 || frames > pulsar_native::MAX_FRAMES || (frames != 0 && pcm.is_null()) {
+        return false;
+    }
+    let data = if frames == 0 {
+        Vec::new()
+    } else {
+        unsafe { std::slice::from_raw_parts(pcm, frames) }.to_vec()
+    };
+    let Ok(mut host) = HOST.lock() else {
+        return false;
+    };
+    match host.as_mut() {
+        Some(Host::Live(native)) => native.sample(slot as usize, data).is_ok(),
+        Some(Host::Offline(pair)) => pair.1.calls.push(Msg::Sample(slot as usize, data)).is_ok(),
+        None => false,
+    }
+}
+
+#[no_mangle]
+pub extern "C" fn rack_bank(bank: u32) -> bool {
+    bank < 8 && send("select_bank", &[unit::MOD as f64, bank as f64])
 }

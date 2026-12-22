@@ -10,5 +10,9 @@ swiftc -swift-version 6 -O -parse-as-library -target "$(uname -m)-apple-macosx14
     -module-cache-path target/squelch-swift-cache -import-objc-header app/squelch/Squelch.h \
     app/squelch/*.swift target/release/libsquelch_bridge.a \
     -framework AudioToolbox -framework CoreAudio -liconv -o "$out/Contents/MacOS/PulsarNative"
+mkdir -p "$out/Contents/Resources"
+swiftc -swift-version 6 -parse-as-library -module-cache-path target/squelch-swift-cache app/squelch/artwork/Icon.swift -o target/native-icons
+target/native-icons target/Native.iconset
+iconutil -c icns target/Native.iconset -o "$out/Contents/Resources/Native.icns"
 codesign --force --sign - "$out"
 "$out/Contents/MacOS/PulsarNative" --check --snapshot target/squelch-panel.png

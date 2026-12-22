@@ -78,6 +78,7 @@ struct Patch: Codable {
     private var offline: Bool { testRate != 0 }
     private(set) var sampleRate: UInt32 = 0
     private(set) var master: Double = 0.75
+    var recordings = [Recording?](repeating: nil, count: 2)
     var rack: Rack
     var kit: Kit
     var drumMuted = false
@@ -121,6 +122,14 @@ struct Patch: Codable {
         send(studio_control(13, master))
         syncDrums()
         syncRack()
+        if !offline {
+            for slot in recordings.indices {
+                if let data = try? Data(contentsOf: Recording.location(slot)),
+                   let sample = try? PropertyListDecoder().decode(Recording.self, from: data), sample.upload(slot) {
+                    recordings[slot] = sample
+                }
+            }
+        }
     }
 
     func setMaster(_ v: Double) {

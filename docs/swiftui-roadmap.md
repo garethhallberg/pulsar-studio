@@ -1,6 +1,6 @@
 # Pulsar Studio — SwiftUI roadmap
 
-**Pulsar Native 0.2.1 — the Modular cable trial is playable.** Pulsar-16, Squelch-03 and a small Modular case share one Rust clock. Open Modular with ⌘6, unmute it and press Space to hear the case follow the bass line.
+**Pulsar Native 0.2.2 — the Modular rack now expands.** Pulsar-16, Squelch-03 and a configurable Modular case share one Rust clock. Open Modular with ⌘6, unmute it and press Space to hear the case follow the bass line.
 
 The full [Pulsar Studio app](design.md) remains available throughout the experiment. The next step is to try patching by hand and compare performance before deciding whether to move the whole studio to SwiftUI.
 
@@ -47,6 +47,8 @@ The SwiftUI case exposes studio signals, an LFO, oscillator, filter, envelope, V
 
 - [x] Support click-to-connect, dragging a loose end, cancellation, unplugging and a keyboard alternative in the Patch menu.
 - [x] Verify the starter patch, fan-out to both outputs, silence after unplugging, invalid connections and saving a reordered rack. Check socket positions at several widths.
+- [x] Expose all 51 inputs and 73 outputs, eight sequence banks, Conductor, the scope and both sample players. Verify stereo import, playback past 15 seconds, loop and cut offline.
+- [ ] Test a large recording and session restore on a live device. Add excerpt selection and patch library support. Activate the reserved Studio In sockets as their instruments arrive.
 - [ ] Move panels, scroll, resize and change display scale during playback. Check both ends stay attached and the routing stays unchanged.
 - [ ] Try overlapping leads, hover highlighting, Escape and keyboard patching by hand.
 
@@ -68,7 +70,8 @@ Proceed when the two-window trial preserves timing and saved work, the cable tri
 
 ### Native app icons
 
-- [ ] Design and bundle a dedicated Pulsar Native app icon set. Check small and Retina sizes in Finder, the Dock and the app switcher against light and dark backgrounds.
+- [x] Design and bundle a dedicated Pulsar Native app icon set.
+- [ ] Check small and Retina sizes in Finder, the Dock and the app switcher against light and dark backgrounds.
 
 ### Proposed shortcuts for the native studio
 

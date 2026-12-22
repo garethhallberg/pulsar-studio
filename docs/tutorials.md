@@ -16,6 +16,18 @@ Drums and bass start with a pattern in A. In Pulsar-16, click a voice name to he
 
 Click an output then an input, or drag between them. One output can feed several inputs. Click a connected input to unplug it, or drag its plug to another input. **Esc** cancels. Hover over a socket to trace its leads. For keyboard access, open the **Patch** menu and choose an input, then a source or **Unplug**. Drag a coloured heading to swap modules. Scroll sideways in a narrow window.
 
+**Expand the rack.** Choose a panel from **Modules**. It appears at the end of the rack, so scroll down if necessary. Choose **5 across** to change the row width. Drag the heading to swap positions, including between rows. Unplug an added panel and click its minus button to put it away. Its settings are retained.
+
+**Play a sample in Pulsar Native**
+
+1. Open **Modules → Sample A**. Click **Load** and choose an audio file up to 128 MiB. The player keeps the first 15 minutes as mono audio in the app’s local storage.
+2. Click **Out 2** to connect it to the second output. This replaces any existing lead there. Unmute Modular and click **Play**. Use **Cut** to stop just this sample.
+3. Turn on **Loop** to repeat. For rhythmic playback, connect **Kick** on Studio CV to **Trig**. Each kick restarts the recording. Unplug Trig to let an untriggered loop start with the transport. Sample B works the same way.
+
+**Try the sequencer.** Add **Sequence**, connect Pitch to VCO A Pitch and Gate to Env + VCA Gate. Select one of the eight step keys, then choose a note or Rest from the menu above. Each bank has its own eight steps. Add **Conductor 1–4**, patch output 1 to Sequence Clock and change its rate. Use **•••** to cycle through the channel settings. Patch Saw to **Scope** to see the waveform and choose a short time range.
+
+The Orbit, Nova, Vector and arrangement inputs are reserved for future native windows.
+
 Pulsar Native saves patterns, settings and the patch locally. Use the full Pulsar Studio app for song files, the mixer, the complete Modular case and exports. The remaining instructions describe the full studio unless indicated.
 
 Open **Help › Pulsar Studio Tutorials** to read this guide offline in your browser. **Your First Cables** and **Modular Workshop** are also in the Help menu.

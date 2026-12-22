@@ -23,6 +23,10 @@ import AppKit
         try draw(Panel(synth: s), to: url)
         try draw(DrumPanel(), to: url.deletingLastPathComponent().appendingPathComponent("pulsar16-panel.png"))
         try draw(ModularPanel(preview: true), to: url.deletingLastPathComponent().appendingPathComponent("modular-panel.png"))
+        let starter = s.rack
+        s.rack.order += [.sampleA, .sampleB, .sequence, .clock, .scope, .quant, .ampB, .euclid, .vcoC, .toggle]
+        try draw(ModularPanel(preview: true), to: url.deletingLastPathComponent().appendingPathComponent("expanded-panel.png"))
+        s.rack = starter
         try draw(Launcher(), to: url.deletingLastPathComponent().appendingPathComponent("studio-launcher.png"))
     }
     s.muteDrums()
@@ -132,10 +136,12 @@ import AppKit
     precondition(Jack.output(.note).connection(with: .output(.gate)) == nil)
     precondition(Jack.output(.low).connection(with: .input(.audio))?.0 == .audio)
     s.loadWires([.filter: .saw, .first: .low, .second: .low])
+    precondition(Set(Inlet.allCases.map(\.rawValue)) == Set(0..<51))
+    precondition(Set(Outlet.allCases.map(\.rawValue)) == Set(1...73))
     let saved = s.rack.wires
     s.rack.order.swapAt(0, 2)
     for width: CGFloat in [1060, 1250, 1960] {
-        let layout = RackLayout(order: s.rack.order, width: width)
+        let layout = RackLayout(order: Module.allCases, width: width)
         for jack in Jack.all { precondition(layout.hit(layout.point(jack)) == jack) }
         precondition(layout.hit(.zero) == nil)
     }
@@ -155,5 +161,43 @@ import AppKit
     _ = studio_test_rms(48000)
     let quiet = studio_test_rms(12000)
     precondition(both > single && single > 0.001 && quiet < 0.0001 && s.error == nil)
+    try checkPlayers(s)
     print("Modular RMS: Follow SQ \(follow), two outputs \(both), second only \(single), unplugged \(quiet).")
+}
+
+// Stereo WAV longer than the old 15-second limit, decoded by the same importer as Load.
+@MainActor private func checkPlayers(_ s: Studio) throws {
+    let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".wav")
+    defer { try? FileManager.default.removeItem(at: url) }
+    let bytes: UInt32 = 17 * 44100 * 4
+    var wav = Data("RIFF".utf8)
+    func put<T: FixedWidthInteger>(_ n: T) {
+        withUnsafeBytes(of: n.littleEndian) { wav.append(contentsOf: $0) }
+    }
+    put(bytes+36)
+    wav.append(Data("WAVEfmt ".utf8))
+    put(UInt32(16)); put(UInt16(1)); put(UInt16(2)); put(UInt32(44100))
+    put(UInt32(176400)); put(UInt16(4)); put(UInt16(16))
+    wav.append(Data("data".utf8))
+    put(bytes)
+    for frame in 0..<(bytes/4) {
+        let y: Int16 = frame % 100 < 50 ? 8000 : -8000
+        put(y); put(y)
+    }
+    try wav.write(to: url)
+    let clip = try Recording.decode(url)
+    precondition(abs(clip.pcm.count - 17*48000) < 512)
+    precondition(clip.upload(0) && clip.upload(1))
+    s.loadWires([.first: .sampleAOut, .scopeIn: .sampleAOut])
+    precondition(rack_setting(360, 1))
+    for _ in 0..<16 { precondition(studio_test_rms(48000) > 0.001) }
+    precondition((0..<320).contains { abs(rack_trace(UInt32($0))) > 0.01 })
+    s.loadWires([.second: .sampleBOut])
+    s.setRack(359, 1)
+    precondition(rack_setting(361, 1))
+    for _ in 0..<18 { precondition(studio_test_rms(48000) > 0.001) }
+    precondition(rack_setting(361, 0))
+    _ = studio_test_rms(48000)
+    precondition(studio_test_rms(48000) < 0.0001)
+    print("Stereo WAV passed 15 seconds. Scope, second player, loop and cut passed.")
 }
