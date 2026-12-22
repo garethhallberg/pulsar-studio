@@ -8,6 +8,14 @@ The docs live in the repo's `docs/` folder: this design and roadmap, [modular.md
 
 ## Where it stands
 
+**0.1.3 stability and reliability.** Synth controls are bounded at restore and in the engine. Calls reject values that overflow when narrowed to an audio parameter. Tape echo reserves space for stereo spread and modulation. Flat EQ clears its history and unpatched voice controls keep smoothing. Stopping Live turns the last queued pad into the starting cue. Stem exports are staged beside the chosen folder and published together. Only mix exports report loudness.
+
+The first planned SwiftUI experiment is Squelch, using the existing Rust engine. The current app keeps its Tauri interface.
+
+The Help menu opens the three offline HTML guides in the default browser. The app bundles their practice audio and song files with the same relative paths.
+
+The Mac app takes its version from `app/src-tauri/Cargo.toml`. Bump it there for each release so the bundle, About box and window title agree.
+
 Code: github.com/garethhallberg/pulsar-studio (local `~/pulsar-studio`). Mac app in `app/src-tauri`, built on Gareth's Mac with `cargo tauri dev` / `cargo tauri build`.
 
 | Box | Style | What it does |
@@ -192,6 +200,6 @@ The [modular workshop](modular-workshop.md) uses the same case and banks in two 
 
 Sample A and B play speech, field recordings and other clips on rail 6. [Roadside](../songs/Roadside.pulsar.json) combines two original synthesised practice sounds, a car on a divided clock and a wind loop. [Trigger a passing car](first-cables.md#trigger-a-passing-car) rebuilds it by hand.
 
-The Mac web view decodes user-selected audio at import. Only the selected portion travels with the song and patch as bounded mono PCM. The native renderer swaps buffers at block boundaries and sends the old vectors back to the status thread for disposal. The engine borrows both slices per block, including for mixdown and stems. See [sample playback](modular.md#sample-playback).
+The Mac web view decodes the entire selected recording at import, so source files are capped at 128 MiB. Each player defaults to the full recording up to 15 minutes. Only the selected portion travels with the song and patch as bounded mono PCM. Autosave and the patch shelf use IndexedDB because long clips exceed localStorage. Older sessions migrate on the first successful write. The native renderer swaps buffers at block boundaries and sends the old vectors back to the status thread for disposal. The engine borrows both slices per block, including for mixdown and stems. See [sample playback](modular.md#sample-playback).
 
 **Saved layouts.** The original four-panel utility row on rail 6 gains both players when an unversioned layout is read. Version 2 remembers deliberate removals. The Samples button reveals both players in custom layouts, including after Show wired, without restoring the entire case.

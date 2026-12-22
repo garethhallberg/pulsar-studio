@@ -42,7 +42,7 @@ impl PolyBlepOsc {
     /// One sample at `freq` Hz, in -1..1.
     #[inline]
     pub fn tick(&mut self, freq: f32, wave: Wave) -> f32 {
-        let dt = (freq * self.inv_sr).min(0.45);
+        let dt = crate::math::clamp(freq * self.inv_sr, 0., 0.45);
         let t = self.phase;
         let out = match wave {
             Wave::Saw => (2.0 * t - 1.0) - poly_blep(t, dt),
@@ -66,5 +66,15 @@ impl PolyBlepOsc {
 impl Default for PolyBlepOsc {
     fn default() -> Self {
         Self::new()
+    }
+}
+
+#[test]
+fn invalid_frequency_cannot_drive_phase_backwards() {
+    let mut osc = PolyBlepOsc::new();
+    osc.prepare(48000.);
+    for hz in [-f32::MAX, f32::NAN, 0., f32::INFINITY, 440.] {
+        assert!(osc.tick(hz, Wave::Saw).is_finite());
+        assert!((0.0..1.0).contains(&osc.phase));
     }
 }

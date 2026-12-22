@@ -8,6 +8,10 @@ Thirty-two hands-on tutorials. To make a finished track loud enough without crus
 
 ## Before you start
 
+Open **Help › Pulsar Studio Tutorials** to read this guide offline in your browser. **Your First Cables** and **Modular Workshop** are also in the Help menu.
+
+The window title shows the Pulsar Studio version beside the song name. You can also check it under **Pulsar Studio › About Pulsar Studio**.
+
 Tutorials 1 to 4 start from a new, empty song and build one instrument's part each, about ten minutes apiece: an 808 beat, a 909 groove on top, an acid bass line and chords. Tutorials 5 to 9 turn that loop into a finished song: variations in banks, a mix, an arrangement, a live performance and a WAV. Tutorials 10 and 11 put it all together, arranging a complete acid house track and a complete electro track from scratch. Tutorial 12 records a performance as a take. Tutorials 13 to 15 bring in Orbit-1, the fifth box: a lead line with its arpeggiator, its sounds built from a blank panel, and a whole track played live through key transpose. Do them in order; each builds on the one before.
 
 **Start from a blank slate.** In the Mac app choose File › New Song (⌘N). The rack patterns are empty and Modular has a starter sequence with no cables, the tempo is 120 BPM and swing is 0%. If you have unsaved work, Pulsar asks first.
@@ -387,7 +391,7 @@ The **Song order** timeline shows each part as a coloured block, sized by its ba
 
 You play your sections live from pads, deciding the arrangement as you go, then record the performance into a song.
 
-In Live mode, one section loops until you cue another. The change always happens at the start of the next bar, so you can't come in early or late.
+In Live mode, one section loops until you cue another. The change always happens at the start of the next bar, so you can't come in early or late. If you press **Stop** before the change, the last pad you tapped becomes the starting section. Tap a different pad while stopped to change it.
 
 ### Play from the pads
 
@@ -429,7 +433,9 @@ Pulsar also autosaves your current work as you go, so quitting and reopening car
 ### Save and open in the Mac app
 
 1. Choose **File › Save** (⌘S). The first time, name the song; it goes in **\~/Music/Pulsar**.
-2. The window title shows the song's name, with **Edited** after it while there are unsaved changes. The name also replaces "Master clock" in the transport.
+2. Open **Help › Pulsar Studio Tutorials** to read this guide offline in your browser. **Your First Cables** and **Modular Workshop** are also in the Help menu.
+
+The window title shows the song's name, with **Edited** after it while there are unsaved changes. The name also replaces "Master clock" in the transport.
 3. **File › Save As…** (⇧⌘S) saves a copy under a new name, which is handy before trying something risky.
 4. **File › Open…** (⌘O) opens a song; **File › Open Recent** lists the last ten.
 5. **File › New Song** (⌘N), Open, Close and Quit ask first if there are unsaved changes: **Save**, **Don't Save** or **Cancel**.
@@ -915,7 +921,7 @@ Save the song. For a performance, record a take while turning Cutoff and swappin
 
 ### Trigger a recording
 
-Choose **File › New Song**, open **Modular** (⌘4) and choose **Blank**. Click **Samples** above the case to find **Sample A** and **Sample B** on rail 6. Use **Load…** to choose a recording, set **From** and **Length** in seconds, then click **Use clip**. Each player connects to its own Output input if free. In a custom layout, **Samples** unfolds the players’ rails and adds any missing player without moving the others.
+Choose **File › New Song**, open **Modular** (⌘4) and choose **Blank**. Click **Samples** above the case to find **Sample A** and **Sample B** on rail 6. Use **Load…** to choose a recording up to **128 MiB**. Click **Use clip** to keep the whole recording up to **15 minutes**, or trim it with **From** and **Length** in seconds. If a previous version kept only 15 seconds, load the original recording again. Each player connects to its own Output input if free. In a custom layout, **Samples** unfolds the players’ rails and adds any missing player without moving the others.
 
 Press **Start** and tap **Hit** to play a phrase, or connect any gate to **Trig**. Each new pulse restarts the sound. **Cut** stops it until the next trigger. Enable **Loop** with Trig empty to start an ambience with the transport. With Trig connected, the loop waits for a pulse. Hits, cuts and loop changes go into takes. The two recordings are shared by all banks. Saving a song or a patch includes the audio.
 

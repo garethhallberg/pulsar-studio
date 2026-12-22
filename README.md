@@ -27,7 +27,7 @@ Open [the offline guide](docs/tutorials.html) in a browser alongside the Mac app
 | Orbit-1 | SH-101-style monosynth | `orbit::Orbit` |
 | Modular | Patchable teaching case | `pulsar_engine::modular` |
 
-On rail 6, Sample A and B play one-shots or loops from your own recordings. Try [Trigger a passing car](docs/first-cables.md#trigger-a-passing-car) or open [Roadside](songs/Roadside.pulsar.json). Each song can carry two 15-second mono clips.
+On rail 6, Sample A and B play one-shots or loops from your own recordings. Try [Trigger a passing car](docs/first-cables.md#trigger-a-passing-car) or open [Roadside](songs/Roadside.pulsar.json). Each song can carry two mono clips of up to 15 minutes each.
 
 Start with [Your first patch](docs/tutorials.md#tutorial-16-your-first-patch) or open [Seven Steps](songs/Seven%20Steps.pulsar.json) and choose Modular (⌘4). [Tutorial 17](docs/tutorials.md#tutorial-17-conducting-a-sequence) covers Conductor-8 and [Tutorial 18](docs/tutorials.md#tutorial-18-read-the-oscilloscope) covers the scope. [Tutorial 19](docs/tutorials.md#tutorial-19-a-whole-track-boxes-and-case-together) builds a whole track with the boxes and the case together. [Tutorials 20–23](docs/tutorials.md#tutorial-20-catch-a-voltage) turn noise into a melody with **Steps**, **Tuned** and **Glide**.
 

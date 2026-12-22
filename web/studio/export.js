@@ -3,8 +3,9 @@
 // The studio is described to the native mixdown as the same engine calls
 // the live engine gets (engine.capture), so what you hear is what you get.
 
+import { esc } from './ui.js';
+
 const TAURI = typeof window !== 'undefined' && window.__TAURI__ && window.__TAURI__.core ? window.__TAURI__ : null;
-const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const mmss = (s) => { const t = Math.round(s); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
 /** A level for display: one decimal, a real minus sign, "—" for silence. */
 const lv = (v) => (!Number.isFinite(v) || v <= -199 ? '—' : v.toFixed(1).replace('-', '−'));

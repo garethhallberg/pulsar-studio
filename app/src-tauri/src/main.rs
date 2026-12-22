@@ -135,7 +135,7 @@ fn engine_calls(audio: State<Audio>, batch: Vec<(String, Vec<f64>)>) -> Result<u
 fn decode_sample(data: &str) -> Result<Vec<i16>, String> {
     use base64::{engine::general_purpose::STANDARD, Engine};
     if data.len() > (pulsar_native::MAX_FRAMES * 2).div_ceil(3) * 4 {
-        return Err("Sample exceeds 15 seconds".into());
+        return Err("Sample exceeds 15 minutes".into());
     }
     let bytes = STANDARD.decode(data).map_err(|_| "Invalid sample data")?;
     if bytes.len() % 2 != 0 || bytes.len() / 2 > pulsar_native::MAX_FRAMES {
@@ -323,11 +323,15 @@ async fn show_error(app: AppHandle, title: String, message: String) {
     .await;
 }
 
-/// Window title: "Acid jam — Edited".
+fn window_title(name: &str, edited: bool) -> String {
+    let marker = if edited { " — Edited" } else { "" };
+    format!("{name}{marker} — Pulsar Studio {}", env!("CARGO_PKG_VERSION"))
+}
+
 #[tauri::command]
 fn set_doc(app: AppHandle, name: String, edited: bool) {
     if let Some(w) = app.get_webview_window("main") {
-        let _ = w.set_title(&if edited { format!("{name} — Edited") } else { name });
+        let _ = w.set_title(&window_title(&name, edited));
     }
 }
 
@@ -379,6 +383,13 @@ struct ExportRequest {
 struct ExportDone {
     path: String,
     seconds: f64,
+    #[serde(flatten)]
+    mix: Option<MixLevels>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct MixLevels {
     tail: f64,
     peak_db: f32,
     lufs: f32,
@@ -388,6 +399,27 @@ struct ExportDone {
     max_reduction_db: f32,
     push_db: f32,
     target_lufs: Option<f32>,
+}
+
+// Stage the whole set beside its destination so Finder sees all seven at once.
+fn write_stems<T>(dest: &Path, render: impl FnOnce(&Path) -> Result<T, String>) -> Result<T, String> {
+    if dest.try_exists().map_err(|e| e.to_string())? {
+        return Err("Choose a new folder name.".into());
+    }
+    let name = dest.file_name().and_then(|n| n.to_str()).ok_or("Invalid stem folder name")?;
+    let staging = dest.with_file_name(format!(".{name}.{}.saving", std::process::id()));
+    fs::create_dir(&staging).map_err(|e| format!("Couldn’t create the stem folder. {e}"))?;
+    let result = render(&staging).and_then(|summary| {
+        if dest.try_exists().map_err(|e| e.to_string())? {
+            return Err("The stem folder already exists. Choose a new name.".into());
+        }
+        fs::rename(&staging, dest).map_err(|e| format!("Couldn’t save the stems. {e}"))?;
+        Ok(summary)
+    });
+    if result.is_err() {
+        let _ = fs::remove_dir_all(&staging);
+    }
+    result
 }
 
 /// Choose where to save, then render the song to a WAV, reporting progress
@@ -410,14 +442,10 @@ async fn export_audio(app: AppHandle, req: ExportRequest) -> Result<Option<Expor
     .map_err(|e| e.to_string())?;
     let Some(fp) = picked else { return Ok(None) };
     let mut path = fp.into_path().map_err(|e| e.to_string())?;
-    if mode != ExportMode::Mix {
-        fs::create_dir(&path).map_err(|e| format!("Choose a new folder name. {e}"))?;
-    } else if path.extension().and_then(|x| x.to_str()).map(|x| x.to_ascii_lowercase()) != Some("wav".into()) {
+    if mode == ExportMode::Mix && path.extension().and_then(|x| x.to_str()).map(|x| x.to_ascii_lowercase()) != Some("wav".into()) {
         let name = path.file_name().and_then(|f| f.to_str()).unwrap_or("Untitled").to_string();
         path.set_file_name(format!("{name}.wav"));
     }
-    pick(&app, &path);
-
     let pcm = [decode_sample(&req.samples[0])?, decode_sample(&req.samples[1])?];
     let calls: Vec<Call> = req.calls.iter().filter_map(|(f, a)| Call::parse(f, a)).collect();
     let take: Vec<(f64, Call)> = req.take.iter().filter_map(|(at, f, a)| Call::parse(f, a).map(|c| (*at, c))).collect();
@@ -430,40 +458,46 @@ async fn export_audio(app: AppHandle, req: ExportRequest) -> Result<Option<Expor
     };
     let h = app.clone();
     let out = path.clone();
-    tauri::async_runtime::spawn_blocking(move || {
-        let count = if mode == ExportMode::Mix { 1 } else { mixdown::STEM_NAMES.len() };
-        let mut last = None;
-        for (strip, name) in mixdown::STEM_NAMES.iter().take(count).enumerate() {
-            let progress = |p| {
-                let _ = h.emit("pulsar://export", (strip as f32 + p) / count as f32);
-            };
-            let stem = (mode != ExportMode::Mix).then_some(mixdown::Stem { strip, dry: mode == ExportMode::Dry });
-            let (samples, summary) = mixdown::render_with_samples(&calls, &take, spec, stem, [&pcm[0], &pcm[1]], progress);
-            if summary.truncated {
-                return Err("The song exceeds one hour. Export fewer bars.".into());
+    let done = tauri::async_runtime::spawn_blocking(move || {
+        let render = |dest: &Path| {
+            let count = if mode == ExportMode::Mix { 1 } else { mixdown::STEM_NAMES.len() };
+            let mut first = None;
+            for (strip, name) in mixdown::STEM_NAMES.iter().take(count).enumerate() {
+                let progress = |p| {
+                    let _ = h.emit("pulsar://export", (strip as f32 + p) / count as f32);
+                };
+                let stem = (mode != ExportMode::Mix).then_some(mixdown::Stem { strip, dry: mode == ExportMode::Dry });
+                let (samples, summary) = mixdown::render_with_samples(&calls, &take, spec, stem, [&pcm[0], &pcm[1]], progress);
+                if summary.truncated {
+                    return Err("The song exceeds one hour. Export fewer bars.".into());
+                }
+                let file = if mode == ExportMode::Mix { dest.to_path_buf() } else { dest.join(format!("{name}.wav")) };
+                mixdown::write_wav(&file, &samples, spec.sample_rate, spec.bits).map_err(|e| format!("Couldn't write {}: {e}", file.display()))?;
+                first.get_or_insert(summary);
             }
-            let file = if mode == ExportMode::Mix { out.clone() } else { out.join(format!("{name}.wav")) };
-            mixdown::write_wav(&file, &samples, spec.sample_rate, spec.bits).map_err(|e| format!("Couldn't write {}: {e}", file.display()))?;
-            last = Some(summary);
-        }
-        let s = last.expect("at least one output");
+            Ok::<_, String>(first.expect("at least one output"))
+        };
+        let s = if mode == ExportMode::Mix { render(&out)? } else { write_stems(&out, render)? };
         Ok::<_, String>(ExportDone {
             path: out.display().to_string(),
             seconds: s.seconds,
-            tail: s.tail,
-            peak_db: s.peak_db,
-            lufs: s.lufs,
-            true_peak_db: s.true_peak_db,
-            range_lu: s.range_lu,
-            max_short_lufs: s.max_short_lufs,
-            max_reduction_db: s.max_reduction_db,
-            push_db: s.push_db,
-            target_lufs: spec.target_lufs,
+            mix: (mode == ExportMode::Mix).then_some(MixLevels {
+                tail: s.tail,
+                peak_db: s.peak_db,
+                lufs: s.lufs,
+                true_peak_db: s.true_peak_db,
+                range_lu: s.range_lu,
+                max_short_lufs: s.max_short_lufs,
+                max_reduction_db: s.max_reduction_db,
+                push_db: s.push_db,
+                target_lufs: spec.target_lufs,
+            }),
         })
     })
     .await
-    .map_err(|e| e.to_string())?
-    .map(Some)
+    .map_err(|e| e.to_string())??;
+    pick(&app, &path);
+    Ok(Some(done))
 }
 
 /// Show an exported file in the Finder.
@@ -547,7 +581,13 @@ fn build_menu(app: &AppHandle, recent: &[PathBuf]) -> tauri::Result<Menu<Wry>> {
 
     let window = SubmenuBuilder::new(app, "Window").minimize().build()?;
 
-    MenuBuilder::new(app).items(&[&app_menu, &file, &edit, &transport, &view, &window]).build()
+    let help = SubmenuBuilder::new(app, "Help")
+        .item(&item("tutorials", "Pulsar Studio Tutorials", None)?)
+        .item(&item("first-cables", "Your First Cables", None)?)
+        .item(&item("modular-workshop", "Modular Workshop", None)?)
+        .build()?;
+
+    MenuBuilder::new(app).items(&[&app_menu, &file, &edit, &transport, &view, &window, &help]).build()
 }
 
 fn on_menu(app: &AppHandle, id: &str) {
@@ -558,6 +598,13 @@ fn on_menu(app: &AppHandle, id: &str) {
         "recent-clear" => {
             app.state::<Recent>().0.lock().unwrap_or_else(|e| e.into_inner()).clear();
             save_recent(app, &[]);
+        }
+        "tutorials" | "first-cables" | "modular-workshop" => {
+            let guide = app.path().resource_dir().ok().map(|dir| dir.join("docs").join(format!("{id}.html")));
+            if !guide.is_some_and(|p| p.is_file() && std::process::Command::new("open").arg(p).spawn().is_ok()) {
+                let handle = app.clone();
+                tauri::async_runtime::spawn(show_error(handle, "Help".into(), "Couldn’t open the bundled guide.".into()));
+            }
         }
         "songs-folder" => {
             let _ = std::process::Command::new("open").arg(songs_dir(app)).spawn();
@@ -639,6 +686,13 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn window_title_keeps_version_when_song_changes() {
+        let version = env!("CARGO_PKG_VERSION");
+        assert_eq!(super::window_title("Untitled", false), format!("Untitled — Pulsar Studio {version}"));
+        assert_eq!(super::window_title("Roadside", true), format!("Roadside — Edited — Pulsar Studio {version}"));
+    }
+
     use super::*;
 
     #[test]
@@ -655,7 +709,8 @@ mod tests {
         assert!(decode_sample("").unwrap().is_empty());
         assert!(decode_sample("AA==").is_err());
         assert!(decode_sample("../song").is_err());
-        assert!(decode_sample(&"A".repeat(960004)).is_err());
+        assert_eq!(decode_sample(&"A".repeat(1_280_000)).unwrap().len(), 20 * 24_000);
+        assert!(decode_sample(&"A".repeat(57_600_004)).is_err());
     }
 
     #[test]
@@ -667,6 +722,31 @@ mod tests {
         // Older UIs send no take.
         let r: ExportRequest = serde_json::from_str(r#"{"name":"x","calls":[],"bars":1,"sampleRate":44100,"bits":16,"maxTail":0}"#).unwrap();
         assert!(r.take.is_empty());
+    }
+
+    #[test]
+    fn stems_appear_together_and_never_replace_an_existing_folder() {
+        let dir = std::env::temp_dir().join(format!("pulsar-stems-{}", std::process::id()));
+        fs::create_dir(&dir).unwrap();
+        let dest = dir.join("Stems");
+        let result = write_stems(&dest, |stage| {
+            fs::write(stage.join("first.wav"), b"partial").unwrap();
+            assert!(!dest.exists());
+            Err::<(), _>("disk full".into())
+        });
+        assert_eq!(result.unwrap_err(), "disk full");
+        assert_eq!(fs::read_dir(&dir).unwrap().count(), 0);
+        write_stems(&dest, |stage| {
+            for name in mixdown::STEM_NAMES {
+                fs::write(stage.join(format!("{name}.wav")), b"complete").unwrap();
+            }
+            Ok(())
+        }).unwrap();
+        assert!(write_stems(&dest, |_| Ok(())).is_err());
+        assert_eq!(fs::read_dir(&dest).unwrap().count(), 7);
+        fs::remove_dir_all(dir).unwrap();
+        let done = ExportDone { path: "Stems".into(), seconds: 4., mix: None };
+        assert_eq!(serde_json::to_value(done).unwrap(), serde_json::json!({"path":"Stems","seconds":4.0}));
     }
 
     #[test]

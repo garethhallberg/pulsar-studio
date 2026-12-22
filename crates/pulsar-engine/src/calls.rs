@@ -75,7 +75,7 @@ impl Call {
         let n = |i: usize| a.get(i).copied();
         let u = |i: usize| n(i).map(|x| x.max(0.0) as u32);
         let us = |i: usize| n(i).map(|x| x.max(0.0) as usize);
-        let f = |i: usize| n(i).map(|x| x as f32);
+        let f = |i: usize| n(i).map(|x| x as f32).filter(|x| x.is_finite());
         let b = |i: usize| n(i).map(|x| x != 0.0);
         Some(match name {
             "set_param" => Call::SetParam { unit: u(0)?, id: u(1)?, value: f(2)? },

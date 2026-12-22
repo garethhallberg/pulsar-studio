@@ -341,7 +341,7 @@ export function createMixer(engine, units, master, save) {
         const src = o?.strips?.[k];
         merge(x, src);
         x.eq = x.eq.map((d, i) => num(src?.eq?.[i], d, 0, 1));
-        x.drive = clamp(x.drive, 0, 1);
+        for (const field of ['drive', 'pan', 'echo', 'hall', 'duck', 'duckTime']) x[field] = clamp(x[field], 0, 1);
         if (!KEYS.some(([id]) => id === x.key)) x.key = 0;
         const order = src?.order;
         if (Array.isArray(order) && order.length === 4 && x.order.every(id => order.includes(id))) x.order = order.slice();
@@ -354,6 +354,10 @@ export function createMixer(engine, units, master, save) {
       }
       if (!o) return;
       for (const k of ['echo', 'hall', 'glue', 'wall']) merge(st[k], o[k]);
+      for (const k of ['feedback', 'tone', 'wow', 'ret']) st.echo[k] = clamp(st.echo[k], 0, 1);
+      for (const k of ['size', 'damp', 'ret']) st.hall[k] = clamp(st.hall[k], 0, 1);
+      for (const k of ['squash', 'release']) st.glue[k] = clamp(st.glue[k], 0, 1);
+      st.wall.ceiling = clamp(st.wall.ceiling, -12, 0);
       // Stepped controls: whole positions only.
       st.glue.attack = clamp(Math.round(st.glue.attack), 0, GLUE_ATTACKS.length - 1);
       st.glue.ratio = clamp(Math.round(st.glue.ratio), 0, GLUE_RATIOS.length - 1);

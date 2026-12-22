@@ -1,5 +1,7 @@
 // This shelf belongs to the local studio. Loading a patch never changes the mixer.
+import { recall, remember } from '../session.js';
 const key='pulsarCasePatches';
+let library=await recall(key);
 
 export function patchShelf(el,state,load) {
   const toggle=el.querySelector('.patches'), shelf=el.querySelector('.patch-shelf');
@@ -13,7 +15,7 @@ export function patchShelf(el,state,load) {
   const [save,recall,del]=shelf.querySelectorAll('button'), status=shelf.querySelector('span');
   let items=[], pending=null;
   try {
-    const data=JSON.parse(localStorage.getItem(key) || '[]');
+    const data=library;
     if (Array.isArray(data)) items=data.filter(x=>typeof x?.name==='string' && Array.isArray(x.patch?.inputs));
   } catch { status.textContent='Could not read the patch library.'; }
   function reset() {
@@ -31,9 +33,11 @@ export function patchShelf(el,state,load) {
     status.textContent=message;
     return false;
   }
-  function write(next,index,message) {
-    try { localStorage.setItem(key,JSON.stringify(next)); }
+  async function write(next,index,message) {
+    save.disabled=del.disabled=true;
+    try { await remember(key,next); library=next; }
     catch { status.textContent='Could not save changes on this Mac.'; return; }
+    finally { save.disabled=del.disabled=false; }
     items=next; list(index); reset(); status.textContent=message;
   }
   toggle.onclick=()=>{

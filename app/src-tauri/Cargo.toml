@@ -1,6 +1,6 @@
 [package]
 name = "pulsar-studio"
-version = "0.1.0"
+version = "0.1.3"
 edition = "2021"
 description = "Pulsar Studio for the Mac: the rack UI in a native window, the Rust engine on Core Audio"
 license = "MIT"

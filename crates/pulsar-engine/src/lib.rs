@@ -355,6 +355,7 @@ impl Engine {
                 }
             }
             unit::SQ => {
+                let v = if id == param::SQ_TUNE { clamp(v, -12., 12.) } else { clamp(v, 0., 1.) };
                 let mut p = self.sq.voice.params();
                 match id {
                     param::SQ_CUTOFF => p.cutoff = v,
@@ -365,7 +366,7 @@ impl Engine {
                     param::SQ_DRIVE => p.drive = v,
                     param::SQ_VOLUME => p.volume = v,
                     param::SQ_SQUARE => p.square = v >= 0.5,
-                    param::SQ_TUNE => p.tune = clamp(v, -12.0, 12.0),
+                    param::SQ_TUNE => p.tune = v,
                     _ => return,
                 }
                 self.sq.voice.set_params(p);
@@ -388,6 +389,7 @@ impl Engine {
                     }
                     _ => {}
                 }
+                let v = clamp(v, 0., if id == param::NV_CHORUS { 3. } else { 1. });
                 let mut p = self.nv.synth.params();
                 let on = v >= 0.5;
                 match id {
@@ -411,7 +413,7 @@ impl Engine {
                     param::NV_DECAY => p.decay = v,
                     param::NV_SUSTAIN => p.sustain = v,
                     param::NV_RELEASE => p.release = v,
-                    param::NV_CHORUS => p.chorus = (v as u32).min(3) as u8,
+                    param::NV_CHORUS => p.chorus = v as u8,
                     _ => return,
                 }
                 self.nv.synth.set_params(p);
@@ -434,21 +436,27 @@ impl Engine {
                     param::OB_TRANSPOSE => return self.ob.transpose = { let t = clamp(v, -24.0, 24.0); (if t < 0.0 { t - 0.5 } else { t + 0.5 }) as i8 },
                     _ => {}
                 }
+                // Keep switch positions and semitones out of the normalised range.
+                let v = match id {
+                    param::OB_TUNE => clamp(v, -12., 12.),
+                    param::OB_RANGE | param::OB_LFO_WAVE => clamp(v, 0., 3.),
+                    param::OB_PWM_SRC | param::OB_SUB_MODE | param::OB_PORTA_MODE => clamp(v, 0., 2.),
+                    _ => clamp(v, 0., 1.),
+                };
                 let mut p = self.ob.voice.params();
                 let on = v >= 0.5;
-                let pick = |n: u32| (v.max(0.0) as u32).min(n) as u8;
                 match id {
-                    param::OB_RANGE => p.range = pick(3),
-                    param::OB_TUNE => p.tune = clamp(v, -12.0, 12.0),
+                    param::OB_RANGE => p.range = v as u8,
+                    param::OB_TUNE => p.tune = v,
                     param::OB_LFO_RATE => p.lfo_rate = v,
-                    param::OB_LFO_WAVE => p.lfo_wave = pick(3),
+                    param::OB_LFO_WAVE => p.lfo_wave = v as u8,
                     param::OB_VIBRATO => p.vibrato = v,
                     param::OB_PW => p.pw = v,
-                    param::OB_PWM_SRC => p.pwm_src = pick(2),
+                    param::OB_PWM_SRC => p.pwm_src = v as u8,
                     param::OB_PULSE => p.pulse = v,
                     param::OB_SAW => p.saw = v,
                     param::OB_SUB => p.sub = v,
-                    param::OB_SUB_MODE => p.sub_mode = pick(2),
+                    param::OB_SUB_MODE => p.sub_mode = v as u8,
                     param::OB_NOISE => p.noise = v,
                     param::OB_CUTOFF => p.cutoff = v,
                     param::OB_RESONANCE => p.resonance = v,
@@ -461,7 +469,7 @@ impl Engine {
                     param::OB_RELEASE => p.release = v,
                     param::OB_VCA_GATE => p.gate_vca = on,
                     param::OB_PORTA => p.porta = v,
-                    param::OB_PORTA_MODE => p.porta_mode = pick(2),
+                    param::OB_PORTA_MODE => p.porta_mode = v as u8,
                     param::OB_VOLUME => p.volume = v,
                     _ => return,
                 }

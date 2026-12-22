@@ -4,7 +4,7 @@ import { toFile, fromFile, FORMAT, VERSION } from '../web/studio/songfile.js';
 
 import { readConductor, pushConductor } from '../web/studio/units/conductor.js';
 
-import { readSample, excerpt } from '../web/studio/units/samples.js';
+import { readSample, excerpt, sampleSizeError } from '../web/studio/units/samples.js';
 import { lessons, modularUnit } from '../web/studio/units/modular.js';
 import { readLayout, movePanel, factory, showSamples } from '../web/studio/units/case-layout.js';
 
@@ -150,16 +150,34 @@ test('Undertow keeps the written rhythm through both sides of the switch for fou
   }
 });
 
+test('sample import accepts a 69 MiB source and enforces the 128 MiB boundary', () => {
+  const MiB = 1024 * 1024;
+  assert.equal(sampleSizeError(69 * MiB), '');
+  assert.equal(sampleSizeError(128 * MiB), '');
+  assert.match(sampleSizeError(128 * MiB + 1), /128 MiB/);
+});
+
 test('sample import averages stereo, crops and bounds the embedded PCM', () => {
   const channels = [[1, 1, -1, 0, Infinity], [1, -1, -1, 1, -Infinity]];
   const data = excerpt({numberOfChannels:2, length:5, getChannelData:i=>channels[i]}, 1, 12);
   assert.deepEqual([...Buffer.from(data, 'base64')], [0,0,1,128,0,64,0,0]);
   const clip = {name:'<speech>',data,loop:true};
   assert.deepEqual(readSample({...clip,path:'/tmp/not-a-sample'}), clip);
-  for (const bad of [null, 1, 'AA==', '../speech', 'A'.repeat(960004)]) {
+  for (const bad of [null, 1, 'AA==', '../speech', 'A'.repeat(57_600_004)]) {
     assert.equal(readSample({...clip,data:bad}).data, '');
   }
-  assert.equal(excerpt({numberOfChannels:1,length:480000,getChannelData:()=>new Float32Array(480000)},0,480000).length, 960000);
+});
+
+test('a song keeps the final frame of a long recording', () => {
+  const pcm = new Float32Array(20 * 24000);
+  pcm[pcm.length-1]=1;
+  const data=excerpt({numberOfChannels:1,length:pcm.length,getChannelData:()=>pcm},0,pcm.length);
+  const song=structuredClone(state);
+  song.units.mod.samples=[{name:'Long',data,loop:false}];
+  const clip=readSample(fromFile(toFile('Long',song)).state.units.mod.samples[0]);
+  const bytes=Buffer.from(clip.data,'base64');
+  assert.equal(bytes.length,pcm.length*2);
+  assert.equal(bytes.readInt16LE(bytes.length-2),32767);
 });
 
 test('both recordings, loop modes and trigger cables restore and clear on older files', () => {
@@ -281,7 +299,17 @@ test('moving and adding panels survives a song round trip without changing the p
 });
 
 // ---- untrusted files: the helpers every restore() goes through ----
-const { merge, num, noteStep, esc } = await import('../web/studio/ui.js');
+const { merge, restoreSynth, num, noteStep, esc } = await import('../web/studio/ui.js');
+
+test('synth restore bounds finite extremes and retains tuning, switches and valid waveforms', () => {
+  const p = { res: 0.2, cut: 0.4, tune: 0, range: 1, vca: 'env', wave: 'square' };
+  const song = structuredClone(state);
+  song.units.nv.p = { res: 1e38, cut: -1e30, tune: -9, range: 1e300, vca: 'gate', wave: 'bad', extra: true };
+  restoreSynth(p, fromFile(toFile('Range', song)).state.units.nv.p, { range: 3 });
+  assert.deepEqual(p, { res: 1, cut: 0, tune: -9, range: 3, vca: 'gate', wave: 'square' });
+  restoreSynth(p, { res: Infinity, tune: 1e30, range: 2, wave: 'sawtooth' }, { range: 3 });
+  assert.deepEqual(p, { res: 1, cut: 0, tune: 12, range: 2, vca: 'gate', wave: 'sawtooth' });
+});
 
 test('merge takes only known keys of the same type', () => {
   const voice = { id: 'BD', n: 'Bass drum', lv: 0.7, tu: 0.5, dc: 0.5 };
@@ -344,6 +372,9 @@ test('insert order round trips, ignores hostile fields and resets for old songs'
   const x = mixer.state().strips.sq;
   assert.deepEqual(x.order, [0, 1, 2, 3]);
   assert.deepEqual([x.key, x.slots[0].on, x.slots[0].attack, x.slots[0].mix], [0, true, 0, 1]);
+  mixer.restore({ strips: { sq: { pan: -1e38, echo: 1e30 } }, glue: { release: 1e38 }, wall: { ceiling: -1e38 } });
+  const restored = mixer.state();
+  assert.deepEqual([restored.strips.sq.pan, restored.strips.sq.echo, restored.glue.release, restored.wall.ceiling], [0, 1, 1, -12]);
   mixer.restore(state.mixer);
   assert.ok(mixer.state().strips.sq.slots.every(p => !p.present));
 });

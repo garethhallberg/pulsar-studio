@@ -4,10 +4,12 @@
 // They come from the Mac app's File menu (`pulsar://menu` events) and use
 // native panels and files in ~/Music/Pulsar.
 
+import { recall, remember } from './session.js';
 import { toFile, fromFile } from './songfile.js';
 
 const TAURI = typeof window !== 'undefined' && window.__TAURI__ && window.__TAURI__.core ? window.__TAURI__ : null;
 const STORE = 'pulsarDoc';
+let restored = await recall(STORE);
 const invoke = (cmd, args) => TAURI.core.invoke(cmd, args);
 
 /**
@@ -15,11 +17,25 @@ const invoke = (cmd, args) => TAURI.core.invoke(cmd, args);
  */
 export function createDoc(studio) {
   let doc = { name: 'Untitled', path: null, clean: null };
-  try { Object.assign(doc, JSON.parse(localStorage.getItem(STORE) || '{}')); } catch (e) { /* fine */ }
+  if (restored) { doc = restored; restored = null; }
   const current = () => JSON.stringify(studio.snapshot());
   if (doc.clean === null) doc.clean = current();
 
-  const isDirty = () => current() !== doc.clean;
+  // Compare immutable audio strings directly. Serialising a long recording
+  // for each knob movement would stall the transport display.
+  function comparable(s) {
+    const mod = s.units?.mod;
+    if (!mod?.samples) return { text: JSON.stringify(s), audio: [] };
+    const audio = mod.samples.map(clip => clip.data);
+    const samples = mod.samples.map(clip => ({ ...clip, data: '' }));
+    const text = JSON.stringify({ ...s, units: { ...s.units, mod: { ...mod, samples } } });
+    return { text, audio };
+  }
+  let baseline = comparable(JSON.parse(doc.clean));
+  function isDirty() {
+    const now = comparable(studio.snapshot());
+    return now.text !== baseline.text || now.audio.some((data,i) => data !== baseline.audio[i]);
+  }
   const nameEl = document.getElementById('docname');
 
   function show() {
@@ -32,8 +48,9 @@ export function createDoc(studio) {
     if (TAURI) invoke('set_doc', { name: doc.name, edited }).catch(() => {});
   }
   function keep() {
-    try { localStorage.setItem(STORE, JSON.stringify(doc)); } catch (e) { /* fine */ }
+    baseline = comparable(studio.snapshot());
     show();
+    return remember(STORE, doc).catch(e => console.warn('Document autosave failed:', e));
   }
   const markClean = (name, path) => { doc = { name, path, clean: current() }; keep(); };
 
@@ -136,9 +153,9 @@ export function createDoc(studio) {
     if (a === 'discard') {
       try { studio.apply(JSON.parse(doc.clean)); } catch (e) { /* keep what's there */ }
     }
-    studio.flush();
+    await studio.flush();
     doc.clean = current();
-    keep();
+    await keep();
     await invoke('close_app');
   }
 

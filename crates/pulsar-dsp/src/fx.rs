@@ -131,7 +131,14 @@ impl Eq3 {
         self.bands[0].set(Shape::LowShelf, 120.0, 0.7, self.gains[0], self.sr);
         self.bands[1].set(Shape::Peak, 1000.0, 0.7, self.gains[1], self.sr);
         self.bands[2].set(Shape::HighShelf, 8000.0, 0.7, self.gains[2], self.sr);
-        self.flat = self.gains.iter().all(|g| g.abs() < 0.05);
+        let flat = self.gains.iter().all(|g| g.abs() < 0.05);
+        if flat && !self.flat {
+            for band in &mut self.bands {
+                band.z1 = [0.; 2];
+                band.z2 = [0.; 2];
+            }
+        }
+        self.flat = flat;
     }
 
     #[inline]
@@ -158,6 +165,9 @@ impl Default for Eq3 {
 // Tape echo
 // ---------------------------------------------------------------------------
 
+const RIGHT_STRETCH: f32 = 1.012;
+const WOW_SECONDS: f32 = 0.0025;
+const FLUTTER: f32 = 0.15;
 const DELAY_LEN: usize = 1 << 18; // ~2.7 s at 96 kHz
 
 /// A Space Echo-style tape delay: one long delay line read with wow and
@@ -229,7 +239,10 @@ impl TapeEcho {
 
     /// Delay time in seconds.
     pub fn set_time(&mut self, seconds: f32) {
-        self.time_target = clamp(seconds * self.sr, 16.0, (DELAY_LEN - 4) as f32);
+        // Reserve both modulation peaks even if wow is turned up later.
+        let margin = self.sr * WOW_SECONDS * (1. + FLUTTER);
+        let max = ((DELAY_LEN - 2) as f32 - margin) / RIGHT_STRETCH;
+        self.time_target = clamp(seconds * self.sr, 16., max);
     }
 
     /// Jump straight to the target time (no tape-speed glide), e.g. at start.
@@ -249,7 +262,8 @@ impl TapeEcho {
 
     #[inline]
     fn read(&self, d: f32) -> f32 {
-        let pos = self.w as f32 - d;
+        // Only read history we still hold. One wrap then always suffices.
+        let pos = self.w as f32 - clamp(d, 1., (DELAY_LEN - 1) as f32);
         let pos = if pos < 0.0 { pos + DELAY_LEN as f32 } else { pos };
         let i = pos as usize;
         let f = pos - i as f32;
@@ -272,12 +286,12 @@ impl TapeEcho {
         }
         let wow = sinf(2.0 * PI * self.wow_phase);
         let flutter = sinf(2.0 * PI * self.flutter_phase);
-        let depth = self.wow * self.sr * 0.0025;
-        let mod_l = depth * wow + depth * 0.15 * flutter;
-        let mod_r = depth * sinf(2.0 * PI * (self.wow_phase + 0.25)) + depth * 0.15 * flutter;
+        let depth = self.wow * self.sr * WOW_SECONDS;
+        let mod_l = depth * wow + depth * FLUTTER * flutter;
+        let mod_r = depth * sinf(2.0 * PI * (self.wow_phase + 0.25)) + depth * FLUTTER * flutter;
 
         let tap = self.read(self.time + mod_l);
-        let tap_r = self.read(self.time * 1.012 + mod_r);
+        let tap_r = self.read(self.time * RIGHT_STRETCH + mod_r);
         // Feedback path: tape filtering and gentle saturation.
         self.lp += (tap - self.lp) * self.tone_coef;
         self.hp += (self.lp - self.hp) * self.hp_coef;
@@ -851,6 +865,39 @@ impl PeakMeter {
 impl Default for PeakMeter {
     fn default() -> Self {
         Self::new()
+    }
+}
+
+#[cfg(test)]
+mod effect_tests {
+    use super::*;
+
+    #[test]
+    fn flat_eq_does_not_replay_old_audio() {
+        let mut eq = Eq3::new();
+        eq.set_gain(0, 12.);
+        eq.tick(1., -1.);
+        eq.set_gain(0, 0.);
+        assert_eq!(eq.tick(0.25, -0.25), (0.25, -0.25));
+        eq.set_gain(0, 12.);
+        assert_eq!(eq.tick(0., 0.), (0., 0.));
+    }
+
+    #[test]
+    fn stretched_tap_and_full_wow_fit_inside_history() {
+        let mut echo = TapeEcho::new();
+        for sr in [44100., 48000., 96000., 192000.] {
+            echo.prepare(sr);
+            echo.set_time(100.);
+            echo.snap_time();
+            echo.set_wow(1.);
+            assert!(echo.time * RIGHT_STRETCH + sr * WOW_SECONDS * (1. + FLUTTER) < DELAY_LEN as f32);
+            echo.w = 0;
+            echo.buf[1] = 0.25;
+            echo.buf[2] = 0.75;
+            assert_eq!(echo.read(DELAY_LEN as f32 - 1.5), 0.5);
+            assert_eq!(echo.read(DELAY_LEN as f32 + 3000.), 0.25);
+        }
     }
 }
 

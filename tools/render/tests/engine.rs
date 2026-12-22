@@ -790,6 +790,26 @@ fn orbit_arp_32nds_play_twice_a_step() {
 
 // ---- hostile input ---------------------------------------------------------
 
+#[test]
+fn extreme_finite_calls_leave_both_synths_audible() {
+    use pulsar_engine::calls::Call;
+    for (u, res) in [(unit::NV, param::NV_RESONANCE), (unit::OB, param::OB_RESONANCE)] {
+        let set = |v| Call::parse("set_param", &[u as f64, res as f64, v]);
+        assert!(set(1e300).is_none());
+        assert!(set(-1e300).is_none());
+        for v in [1e30, -1e30, 1e38, -1e38] {
+            let mut e = engine();
+            set(v).unwrap().apply(&mut e);
+            if u == unit::NV { e.chord_note_on(60, 1.); } else { e.orbit_key_on(60, 1.); }
+            let (l, r) = render(&mut e, 0.05, SR);
+            assert!(l.iter().chain(&r).all(|s| s.is_finite()));
+            set(0.25).unwrap().apply(&mut e);
+            let (l, _) = render(&mut e, 0.1, SR);
+            assert!(rms(&l) > 0.001, "unit {u} silent after {v}");
+        }
+    }
+}
+
 /// Every parameter of every unit, set to NaN or infinity: ignored, so the
 /// output stays finite (one NaN in a filter would silence everything for good).
 #[test]
@@ -827,7 +847,7 @@ fn random_hostile_calls_never_panic_or_poison() {
         seed
     };
     let vals = [
-        f64::NAN, f64::INFINITY, -f64::INFINITY, 1e300, -1e300, -1.0, 0.0, 0.5, 1.0, 3.0, 7.0, 8.0, 15.0, 16.0, 63.0, 64.0, 65.0,
+        f64::NAN, f64::INFINITY, -f64::INFINITY, 1e300, -1e300, 1e30, -1e30, 1e38, -1e38, -1.0, 0.0, 0.5, 1.0, 3.0, 7.0, 8.0, 15.0, 16.0, 63.0, 64.0, 65.0,
         127.0, 128.0, 255.0, 256.0, 4e9, -4e9, 1e6,
     ];
     for _ in 0..40 {

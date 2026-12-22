@@ -2,7 +2,7 @@
 // Sound comes from the engine; this module is panel, patterns and state.
 
 import { UNIT, P } from '../engine.js';
-import { knob, pct, shell, banked, restoreBanks, BANKS, merge, num, esc } from '../ui.js';
+import { knob, pct, shell, banked, restoreBanks, BANKS, num, esc } from '../ui.js';
 
 const mk = (id, n, lv = 0.7) => ({ id, n, lv, tu: 0.5, dc: 0.5 });
 
@@ -126,10 +126,12 @@ export function drumUnit(key, engine, save) {
   };
   u.state = () => ({ banks: u.banks, bank: u.bank, vol: u.vol, mute: u.mute, v: u.voices.map(({ lv, tu, dc }) => ({ lv, tu, dc })) });
   u.restore = (s) => {
-    restoreBanks(u, s, 'pat', (b, pat) => Object.entries(pat || {}).forEach(([k, a]) => { if (b.pat[k] && Array.isArray(a) && a.length === 16) b.pat[k] = a.map(Boolean); }));
+    restoreBanks(u, s, 'pat', (b, pat) => Object.entries(pat || {}).forEach(([k, a]) => { if (Object.hasOwn(b.pat, k) && Array.isArray(a) && a.length === 16) b.pat[k] = a.map(Boolean); }));
     u.vol = num(s.vol, u.vol, 0, 1); u.mute = !!s.mute;
     // Levels, tunings and decays only: a voice's id and name are the kit's.
-    (Array.isArray(s.v) ? s.v : []).forEach((o, i) => u.voices[i] && merge(u.voices[i], o, ['lv', 'tu', 'dc']));
+    u.voices.forEach((voice, i) => {
+      for (const key of ['lv', 'tu', 'dc']) voice[key] = num(s.v?.[i]?.[key], voice[key], 0, 1);
+    });
   };
   return u;
 }

@@ -1,7 +1,13 @@
 // Import only. The native engine owns playback, timing and loop transitions.
 import { MOD } from '../engine.js';
 
-const rate = 24000, limit = 15 * rate;
+const rate = 24000, minutes = 15, maxSeconds = minutes * 60, limit = maxSeconds * rate;
+// The decoder reads the whole source, even when we keep only a short clip.
+const sourceMiB = 128;
+export function sampleSizeError(bytes) {
+  return bytes > sourceMiB * 1024 * 1024 ? `Choose a file up to ${sourceMiB} MiB` : '';
+}
+
 export function readSample(raw) {
   const empty = {name:'', data:'', loop:false};
   if (!raw || typeof raw.data !== 'string' || !raw.data || raw.data.length > limit * 8 / 3) return empty;
@@ -30,18 +36,25 @@ export function excerpt(buffer, start, frames) {
 
 function waveform(path, data) {
   const bytes=atob(data), n=bytes.length/2;
+  draw(path,n,i=>{
+    const v=bytes.charCodeAt(i*2) | bytes.charCodeAt(i*2+1)<<8;
+    return Math.abs(v<<16>>16);
+  });
+  return n/rate;
+}
+
+function draw(path,n,amplitude) {
   let d='';
   for (let x=0;x<300 && n;x++) {
     let peak=0;
-    for (let i=Math.floor(n*x/300);i<n*(x+1)/300;i++) {
-      const v=bytes.charCodeAt(i*2) | bytes.charCodeAt(i*2+1)<<8;
-      peak=Math.max(peak, Math.abs(v<<16>>16));
+    const stride=Math.max(1,Math.floor(n/300000));
+    for (let i=Math.floor(n*x/300);i<n*(x+1)/300;i+=stride) {
+      peak=Math.max(peak,amplitude(i));
     }
     const h=Math.max(.5,peak/1638.4);
     d+='M'+x+' '+(21-h)+'v'+(2*h);
   }
   path.setAttribute('d',d);
-  return n/rate;
 }
 
 export function samplePanel(row, slot, sample, {send,replace,save,playing,patched}) {
@@ -54,7 +67,7 @@ export function samplePanel(row, slot, sample, {send,replace,save,playing,patche
       <button class="sm">▶ Hit</button><button class="sm">Cut</button><button class="sm">Loop</button></div>
     <div class="trim" hidden>
       <label>From <input type="number" min="0" step="0.01"> s</label>
-      <label>Length <input type="number" min="0.01" max="15" step="0.01"> s</label>
+      <label>Length <input type="number" min="0.01" max="${maxSeconds}" step="0.01"> s</label>
       <button class="sm">Use clip</button><button class="sm">Cancel</button>
     </div>
     <output role="status"></output></div>`;
@@ -74,7 +87,7 @@ export function samplePanel(row, slot, sample, {send,replace,save,playing,patche
     show(sample.name,sample.data);
     loop.setAttribute('aria-pressed',sample.loop);
     clear.disabled=hit.disabled=cut.disabled=loop.disabled=!sample.data;
-    status.textContent=!sample.data ? 'Load audio · up to 15 s per clip' :
+    status.textContent=!sample.data ? `Load audio · up to ${minutes} min per clip` :
       !patched() ? 'Patch Out to an Output input' : 'Press Start, then Hit or use Trig';
   }
   function finish(value) {
@@ -90,19 +103,28 @@ export function samplePanel(row, slot, sample, {send,replace,save,playing,patche
   function selection() {
     const from=Math.max(0,Math.min(source.length-1,Math.round((+start.value||0)*rate)));
     const count=Math.min(source.length-from,limit,Math.max(1,Math.round((+length.value||0)*rate)));
-    return {name:filename,data:excerpt(source,from,count),loop:sample.loop};
+    return {from,count};
   }
   function preview() {
-    const clip=selection();
-    show(clip.name,clip.data);
-    status.textContent='Source '+seconds(source.duration)+' · choose up to 15 s';
+    // Preview directly from the source. Encode only once, on Use clip.
+    const {from,count}=selection();
+    q('span').textContent=q('span').title=filename;
+    q('time').textContent=seconds(count/rate);
+    const channels=Array.from({length:source.numberOfChannels},(_,i)=>source.getChannelData(i));
+    draw(q('path'),count,i=>{
+      let sum=0;
+      for (const c of channels) sum+=c[from+i];
+      return Math.min(1,Math.abs(sum/channels.length))*32767;
+    });
+    status.textContent=`Source ${seconds(source.duration)} · up to ${minutes} min`;
   }
   load.onclick=()=>file.click();
   file.onchange=async()=>{
     const audio=file.files[0];
     file.value='';
     if (!audio) return;
-    if (audio.size>32*1024*1024) { status.textContent='Choose a file under 32 MB'; return; }
+    const error=sampleSizeError(audio.size);
+    if (error) { status.textContent=error; return; }
     const request=++generation;
     status.textContent='Reading audio…';
     load.disabled=true;
@@ -115,7 +137,7 @@ export function samplePanel(row, slot, sample, {send,replace,save,playing,patche
       filename=audio.name.slice(0,120);
       start.value=0;
       start.max=Math.max(0,decoded.duration-.01);
-      length.value=Math.min(15,decoded.duration);
+      length.value=Math.min(maxSeconds,Math.ceil(decoded.duration*100)/100);
       q('.clip-actions').hidden=true;
       trim.hidden=false;
       preview();
@@ -125,10 +147,11 @@ export function samplePanel(row, slot, sample, {send,replace,save,playing,patche
   };
   start.oninput=length.oninput=preview;
   apply.onclick=()=>{
-    if (!start.value || !length.value || +start.value<0 || +start.value>=source.duration || +length.value<=0 || +length.value>15) {
-      status.textContent='Choose a start inside the file and up to 15 s'; return;
+    if (!start.value || !length.value || +start.value<0 || +start.value>=source.duration || +length.value<=0 || +length.value>maxSeconds) {
+      status.textContent=`Choose a start inside the file and up to ${minutes} min`; return;
     }
-    finish(selection());
+    const {from,count}=selection();
+    finish({name:filename,data:excerpt(source,from,count),loop:sample.loop});
   };
   cancel.onclick=()=>finish(null);
   clear.onclick=()=>{generation++;finish(readSample(null));};

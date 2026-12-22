@@ -1,6 +1,7 @@
 // Pulsar Studio rack: wires the units to the engine, runs the transport UI,
 // autosaves state and hands whole-studio snapshots to the song document.
 
+import { recall, remember } from './session.js';
 import { Engine, UNIT, P } from './engine.js';
 import { knob, pct } from './ui.js';
 import { drumUnit } from './units/drums.js';
@@ -22,11 +23,11 @@ const engine = new Engine();
 let tempo = 120, swing = 0, mvol = 0.85, playing = false;
 
 let saveTimer = 0;
-function store() {
+async function store() {
   try {
     const o = { v: 2, tempo, swing, mvol, mix: mixer.state(), song: song.state(), take: take ? take.state() : null };
     units.forEach((u) => (o[u.key] = u.state()));
-    localStorage.setItem(STORE, JSON.stringify(o));
+    await remember(STORE, o);
   } catch (e) { console.warn('Autosave failed:', e); }
 }
 const save = () => {
@@ -34,7 +35,7 @@ const save = () => {
   saveTimer = setTimeout(() => { saveTimer = 0; store(); if (doc) doc.changed(); }, 250);
 };
 /** Autosave now, rather than in 250 ms (before quitting). */
-const flush = () => { clearTimeout(saveTimer); saveTimer = 0; store(); };
+const flush = () => { clearTimeout(saveTimer); saveTimer = 0; return store(); };
 
 const units = [drumUnit('p16', engine, save), drumUnit('v9', engine, save), bassUnit(engine, save), novaUnit(engine, save), orbitUnit(engine, save), modularUnit(engine, save)];
 units.forEach((u) => (u.playing = () => playing));
@@ -54,7 +55,7 @@ let take = null;
 
 // ---- whole-studio state, for song files ----
 const clone = (o) => JSON.parse(JSON.stringify(o));
-const snapshot = () => clone({
+const snapshot = () => ({
   tempo, swing, master: mvol,
   units: Object.fromEntries(units.map((u) => [u.key, u.state()])),
   mixer: mixer.state(),
@@ -62,7 +63,7 @@ const snapshot = () => clone({
   take: take ? take.state() : null,
 });
 // Captured before anything is restored: what New starts from.
-const DEFAULTS = snapshot();
+const DEFAULTS = clone(snapshot());
 /** Replace everything with `s`; parts it lacks go back to their defaults. */
 function applyState(s) {
   tempo = s.tempo ?? DEFAULTS.tempo; swing = s.swing ?? DEFAULTS.swing; mvol = s.master ?? DEFAULTS.master;
@@ -176,14 +177,14 @@ take = createTake({
 });
 const renderAll = () => { masterKnobs(); units.forEach((u) => u.render()); mixer.render(); };
 
-let saved = null;
-try { saved = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e) { saved = null; }
+let saved = await recall(STORE);
 if (saved) {
   tempo = saved.tempo || 120; swing = saved.swing || 0; mvol = saved.mvol ?? 0.85;
   units.forEach((u) => saved[u.key] && u.restore(saved[u.key]));
   mixer.restore(saved.mix);
   take.restore(saved.take);
   song.restore(saved.song);
+  saved = null;
   pushAll(); renderAll();
 } else {
   loadSong('Acid house');
@@ -219,4 +220,4 @@ try { startView = sessionStorage.getItem('pulsarView') || 'rack'; } catch (e) { 
 showView(startView);
 
 // For debugging and tests in the web inspector.
-window.pulsar = { engine, snapshot };
+window.pulsar = { engine, snapshot: () => clone(snapshot()) };

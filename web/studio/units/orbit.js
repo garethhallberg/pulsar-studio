@@ -7,7 +7,7 @@
 // instead of playing.
 
 import { UNIT, P, OB } from '../engine.js';
-import { knob, fader, shell, NN, clamp, banked, restoreBanks, BANKS, playable, hasKeys, typing, merge, num, noteStep } from '../ui.js';
+import { knob, fader, shell, NN, clamp, banked, restoreBanks, BANKS, playable, hasKeys, typing, merge, restoreSynth, num, noteStep } from '../ui.js';
 
 const THEME = { pn: 'linear-gradient(180deg,#4a4d52,#3a3d41 35%,#2f3236)', tx: '#f2f2ee', sub: '#b9bcc0', led: '#ff5a3a', btn: '#2a2c30',
   key1: '#e2ddd0', key1b: '#c6c0b0', key2: '#3c7fc9', key2b: '#2d65a3', k1: '#a7abb0', k2: '#2a2c30', kp: '#ff5a3a' };
@@ -264,7 +264,7 @@ export function orbitUnit(engine, save) {
     restoreBanks(u, s, 'notes', (b, notes) => {
       if (Array.isArray(notes)) b.notes = Array.from({ length: MAX }, (_, i) => noteStep(notes[i]));
     });
-    merge(u.p, s.p);
+    restoreSynth(u.p, s.p, { range: 3, lfoWave: 3, pwmSrc: 2, subMode: 2, portaMode: 2, vca: 1 });
     if (Object.hasOwn(PATCHES, s.patch)) u.patch = s.patch;
     u.gate = num(s.gate, u.gate, 0.05, 1);
     u.vol = num(s.vol, u.vol, 0, 1); u.mute = !!s.mute;

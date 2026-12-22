@@ -156,6 +156,6 @@ Stop. Use **Sample B → Load…** to open **wind.wav**. Click **Use clip**. Che
 
 **If it's silent**, check the transport reads Stop, the player's display shows a duration and its Out has a cable to the matching Output input. Try Hit. If that works, check the trigger cable. A patched Loop waits for a trigger. A section with Modular set to **—** leaves the whole case out.
 
-Each player keeps up to **15 seconds** in mono. Start with a WAV file up to **32 MB**. Save the song to keep the actual clips. Anyone you share it with gets the audio too.
+Each player keeps up to **15 minutes** in mono. Start with a WAV file up to **128 MiB**. Save the song to keep the actual clips. Anyone you share it with gets the audio too.
 
 **Hear the finished patch.** Open [Roadside](../songs/Roadside.pulsar.json) with **File › Open…**. Press Start. Listen for the second car at eight seconds. The recordings live inside the song. The **Samples** button brings missing players back without resetting your layout or changing the patch.

@@ -445,18 +445,18 @@ impl Case {
         v[48] = self.glide[0] as f32;
         v[4] = (orbit.pitch() - 48.) / 12.;
         v[5] = if orbit.is_gated() { 5. } else { 0. };
-        if self.inputs == [0; INS] {
-            return (0., 0.);
-        }
-
         let count = if self.expanded { 2 } else { 0 };
         // Share the processors while preserving the original socket and knob ids.
         let mut k = [0.; KNOBS];
         for (dst, knob) in k[..18].iter_mut().zip(voice) {
             *dst = knob.tick();
         }
-        for (dst, knob) in k[21..21 + count * 12].iter_mut().zip(extra) {
+        for (dst, knob) in k[21..45].iter_mut().zip(extra) {
             *dst = knob.tick();
+        }
+        // A cable can be added at any time, including to the extra voices.
+        if self.inputs == [0; INS] {
+            return (0., 0.);
         }
         for i in 0..2 + count {
             let (pitch, gate, amp, tune, a, saw, env, vca) = if i < 2 {
@@ -534,6 +534,21 @@ impl Default for Case {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn unpatched_voice_controls_reach_their_targets() {
+        let mut case = Case::new();
+        case.prepare(48000.);
+        case.set_bank(Some(0));
+        let orbit = Orbit::new();
+        case.set(MOD_KNOB, 0.73);
+        case.set(MOD_EXTRA_KNOB, 0.83);
+        for _ in 0..2400 {
+            case.tick(&orbit, &Studio::default(), 0., None, 6000., [&[], &[]]);
+        }
+        assert!((case.knobs[0].value() - 0.73).abs() < 0.001);
+        assert!((case.knobs[21].value() - 0.83).abs() < 0.001);
+    }
 
     #[test]
     fn nearest_scale_note_across_octaves_and_keys() {

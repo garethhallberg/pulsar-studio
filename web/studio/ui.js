@@ -33,6 +33,22 @@ export function merge(target, src, keys = Object.keys(target)) {
 /** A finite number within lo..hi, or `d`. */
 export const num = (v, d, lo, hi) => (typeof v === 'number' && Number.isFinite(v) ? clamp(v, lo, hi) : d);
 
+// Normalised knobs share a range. Switches and tuning keep their own units.
+export function restoreSynth(p, source, switches = {}) {
+  for (const key of Object.keys(p)) {
+    const v = source?.[key];
+    if (key === 'wave') {
+      if (v === 'square' || v === 'sawtooth') p.wave = v;
+    } else if (key === 'vca' && typeof p.vca === 'string') {
+      if (v === 'env' || v === 'gate') p.vca = v;
+    } else if (typeof p[key] === 'number') {
+      if (key === 'tune') p[key] = num(v, p[key], -12, 12);
+      else if (Object.hasOwn(switches, key)) p[key] = Math.round(num(v, p[key], 0, switches[key]));
+      else p[key] = num(v, p[key], 0, 1);
+    }
+  }
+}
+
 /** A sequencer step from a file: note 0..12, octave -1..1, the rest flags. */
 export const noteStep = (x) => {
   const o = x && typeof x === 'object' ? x : {};

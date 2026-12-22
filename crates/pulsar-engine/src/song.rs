@@ -126,6 +126,12 @@ impl Song {
     }
 
     pub fn stop(&mut self) {
+        // The most recently tapped Live pad becomes the stopped cue.
+        if let Some(next) = self.queued.take() {
+            if self.mode == Mode::Live {
+                self.section = next;
+            }
+        }
         self.playing = false;
     }
 
@@ -258,6 +264,23 @@ mod tests {
         s.start();
         let seq: Vec<Option<usize>> = (0..4).map(|bar| s.bar_line(bar * 16).banks[2]).collect();
         assert_eq!(seq, [Some(0), Some(0), Some(0), Some(7)]);
+    }
+
+    #[test]
+    fn stop_turns_pending_live_pad_into_a_replaceable_cue() {
+        let mut s = song_with(&[], &[4, 4]);
+        s.mode = Mode::Live;
+        s.start();
+        s.trigger(1);
+        s.stop();
+        assert_eq!(s.queued(), None);
+        s.start();
+        assert_eq!(s.bar_line(0).banks[0], Some(1));
+        s.trigger(0);
+        s.stop();
+        s.trigger(1);
+        s.start();
+        assert_eq!(s.bar_line(0).banks[0], Some(1));
     }
 
     #[test]

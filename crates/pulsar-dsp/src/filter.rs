@@ -29,6 +29,7 @@ impl Ladder4 {
     /// `cutoff` in Hz, `k` feedback amount (0 = none, ~4 = self-oscillation).
     #[inline]
     pub fn tick(&mut self, input: f32, cutoff: f32, k: f32) -> f32 {
+        let k = clamp(k, 0., 5.);
         let fc = clamp(cutoff, 10.0, self.sr * 0.45);
         let g = tanf(PI * fc / self.sr);
         let big_g = g / (1.0 + g);

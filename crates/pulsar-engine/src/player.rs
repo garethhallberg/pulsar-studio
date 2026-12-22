@@ -1,6 +1,6 @@
 //! The host owns the PCM. Borrowing it per block keeps the case allocation-free.
 pub const RATE: usize = 24_000;
-pub const MAX_FRAMES: usize = 15 * RATE;
+pub const MAX_FRAMES: usize = 15 * 60 * RATE;
 
 #[derive(Clone, Copy)]
 pub(crate) struct Player {
@@ -93,6 +93,22 @@ impl Player {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn one_shot_reaches_the_tail_of_a_long_recording() {
+        extern crate std;
+        let mut pcm = std::vec![0; 21 * RATE];
+        pcm[20 * RATE..].fill(16384);
+        let mut p = Player::NEW;
+        p.trigger(true);
+        let mut sounding = 0;
+        for _ in 0..22 * 48000 {
+            sounding += (p.tick(&pcm, None, 48000.) > 0.) as usize;
+        }
+        // At double rate, interpolation starts half a source frame before the step.
+        assert_eq!(sounding, 48001);
+        assert!(!p.playing);
+    }
 
     #[test]
     fn a_held_gate_plays_once_at_the_original_speed() {

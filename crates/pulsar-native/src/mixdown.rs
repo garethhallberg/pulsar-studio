@@ -258,14 +258,25 @@ fn push(out: &mut Vec<f32>, l: &[f32], r: &[f32], n: usize) {
     }
 }
 
+fn wav_size(samples: usize, bytes_per: u32) -> io::Result<u32> {
+    u32::try_from(samples).ok()
+        .and_then(|n| n.checked_mul(bytes_per))
+        .filter(|&len| len <= u32::MAX - 36)
+        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "Audio exceeds the WAV file size limit"))
+}
+
 /// Write interleaved stereo as a PCM WAV, 16-bit (with TPDF dither) or 24-bit.
 pub fn write_wav(path: &Path, samples: &[f32], sample_rate: u32, bits: u16) -> io::Result<()> {
     let bits: u16 = if bits == 16 { 16 } else { 24 };
     let bytes_per = (bits / 8) as u32;
-    let data_len = samples.len() as u32 * bytes_per;
+    let data_len = wav_size(samples.len(), bytes_per)?;
+    let byte_rate = sample_rate.checked_mul(2 * bytes_per)
+        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "Invalid WAV sample rate"))?;
     let tmp = path.with_extension("wav.saving");
-    {
-        let mut w = BufWriter::new(File::create(&tmp)?);
+    // Never truncate or clean up another writer's temporary file.
+    let file = File::create_new(&tmp)?;
+    let result = (|| {
+        let mut w = BufWriter::new(file);
         w.write_all(b"RIFF")?;
         w.write_all(&(36 + data_len).to_le_bytes())?;
         w.write_all(b"WAVEfmt ")?;
@@ -273,7 +284,7 @@ pub fn write_wav(path: &Path, samples: &[f32], sample_rate: u32, bits: u16) -> i
         w.write_all(&1u16.to_le_bytes())?; // PCM
         w.write_all(&2u16.to_le_bytes())?;
         w.write_all(&sample_rate.to_le_bytes())?;
-        w.write_all(&(sample_rate * 2 * bytes_per).to_le_bytes())?;
+        w.write_all(&byte_rate.to_le_bytes())?;
         w.write_all(&((2 * bytes_per) as u16).to_le_bytes())?;
         w.write_all(&bits.to_le_bytes())?;
         w.write_all(b"data")?;
@@ -298,8 +309,13 @@ pub fn write_wav(path: &Path, samples: &[f32], sample_rate: u32, bits: u16) -> i
             }
         }
         w.flush()?;
+        drop(w);
+        std::fs::rename(&tmp, path)
+    })();
+    if result.is_err() {
+        let _ = std::fs::remove_file(tmp);
     }
-    std::fs::rename(&tmp, path)
+    result
 }
 
 #[cfg(test)]
@@ -440,6 +456,19 @@ mod tests {
             assert!(prog.windows(2).all(|w| w[1] >= w[0]), "progress only goes up");
             assert_eq!(*prog.last().unwrap(), 1.0);
         }
+    }
+
+    #[test]
+    fn wav_header_reserves_room_for_riff_and_failed_rename_leaves_no_temp() {
+        let max = (u32::MAX - 36) as usize / 3;
+        assert!(wav_size(max, 3).is_ok());
+        assert!(wav_size(max + 1, 3).is_err());
+        assert!(wav_size(usize::MAX, 2).is_err());
+        let p = std::env::temp_dir().join(format!("pulsar-blocked-{}.wav", std::process::id()));
+        std::fs::create_dir(&p).unwrap();
+        assert!(write_wav(&p, &[0., 0.], 48000, 24).is_err());
+        assert!(!p.with_extension("wav.saving").exists());
+        std::fs::remove_dir(p).unwrap();
     }
 
     #[test]
