@@ -16,9 +16,9 @@ More docs: [design and roadmap](docs/design.md) · [modular case](docs/modular.m
 
 Open [the offline guide](docs/tutorials.html) in a browser alongside the Mac app. After editing a guide in Markdown, run `python3 tools/tutorials.py` with Python-Markdown installed to refresh the offline pages.
 
-## Pulsar Native — SwiftUI experiment
+## Pulsar Native — SwiftUI migration
 
-The [SwiftUI roadmap](docs/swiftui-roadmap.md) covers the two-window trial, Modular patch leads and the decision on migrating the full studio.
+The [SwiftUI roadmap](docs/swiftui-roadmap.md) tracks the migration to native windows, starting with the shared Rust engine and moving next to song compatibility.
 
 On macOS 14 or later with Xcode, Swift 6 and Rust installed, run `app/squelch/build.sh` and then `open "target/Pulsar Native.app"`. The build runs the offline checks at 44.1 and 48 kHz and renders previews of all four windows and an expanded Modular rack in `target/`. Choose **Help → Pulsar Native Tutorials** for the illustrated [native guide](docs/native/guide.md), including a practice recording. This prototype saves its own patterns separately from Pulsar Studio and the earlier Squelch app.
 

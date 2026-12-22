@@ -8,7 +8,7 @@ The docs live in the repo's `docs/` folder: this design and roadmap, [modular.md
 
 ## Where it stands
 
-The [SwiftUI roadmap](swiftui-roadmap.md) covers the two-window trial, Modular patch leads and the decision on migrating the full studio.
+The [SwiftUI roadmap](swiftui-roadmap.md) tracks the migration to native windows, starting with the shared Rust engine and moving next to song compatibility.
 
 **0.1.3 stability and reliability.** Synth controls are bounded at restore and in the engine. Calls reject values that overflow when narrowed to an audio parameter. Tape echo reserves space for stereo spread and modulation. Flat EQ clears its history and unpatched voice controls keep smoothing. Stopping Live turns the last queued pad into the starting cue. Stem exports are staged beside the chosen folder and published together. Only mix exports report loudness.
 
@@ -20,7 +20,7 @@ The rack exposes the engine’s 51 inputs and 73 outputs in a scrollable grid. O
 
 The C bridge translates control changes into existing engine calls. Rust publishes the step and two sounding banks in one atomic value. A single display task reads it during playback. The build checks the shared clock with a seven-step bass pattern and 16-step drums, bank changes, mute, audition and separate drum playback. The prototype has its own preferences domain and does not open or modify studio songs.
 
-The full studio keeps its Tauri interface. Before deciding on a migration, compare CPU use, memory, control response and accessibility under the same musical load. Test cable dragging and moving sockets separately in a small modular layout.
+SwiftUI is the chosen direction for the Mac interface. Keep the full Tauri studio available until existing songs round-trip safely and reproduce the same audio. Compare performance, reliability and accessibility under the same musical load before retiring it.
 
 Pulsar Native has its own [illustrated tutorials](native/guide.md) under Help. The build bundles the generated HTML, four panel screenshots and the passing car recording. Run `python3 tools/tutorials.py` after editing the Markdown. When controls change, review the offline snapshots in `target/` and refresh the matching images in `docs/native/`.
 

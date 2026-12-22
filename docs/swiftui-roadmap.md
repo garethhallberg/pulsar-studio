@@ -2,7 +2,7 @@
 
 **Pulsar Native 0.2.2 — the Modular rack now expands.** Pulsar-16, Squelch-03 and a configurable Modular case share one Rust clock. Open Modular with ⌘6, unmute it and press Space to hear the case follow the bass line.
 
-The full [Pulsar Studio app](design.md) remains available throughout the experiment. The next step is to try patching by hand and compare performance before deciding whether to move the whole studio to SwiftUI.
+SwiftUI is the chosen direction for Pulsar Studio. The next milestone is opening and saving existing songs safely. Keep the [full studio](design.md) available throughout the migration.
 
 The [Pulsar Native tutorials](native/guide.md) are available offline from **Help → Pulsar Native Tutorials**. Keep the lessons and screenshots in step with each new panel.
 
@@ -54,20 +54,20 @@ The SwiftUI case exposes studio signals, an LFO, oscillator, filter, envelope, V
 - [ ] Move panels, scroll, resize and change display scale during playback. Check both ends stay attached and the routing stays unchanged.
 - [ ] Try overlapping leads, hover highlighting, Escape and keyboard patching by hand.
 
-## 4. Decide whether to migrate
+## 4. Migration decision — 22 December 2026
 
 Compare release builds on the same Mac, output device, buffer size, sample rate and musical loop. Record idle and playing CPU, memory, control response, redraws and audio dropouts. Repeat while moving windows and editing patterns. Compare keyboard access, readability and ease of playing by hand.
 
-Proceed when the two-window trial preserves timing and saved work, the cable trial is usable and the measurements support a move. Record the results and decision here. If a trial falls short, keep the current studio and address the specific problem before porting more panels.
+Before retiring the original app, open existing songs in both apps and compare the audio at the same sample rate. Repeat after saving and reopening copies in SwiftUI. Check timing, instrument settings, automation, sample playback and levels. Resolve differences and verify performance, reliability and recovery before switching users over.
 
-## 5. Expand the studio — conditional
+## 5. Migration order
 
 | Order | Work | Evidence for completion |
 | --- | --- | --- |
-| 1 | Song files, autosave, recovery and takes | Open existing fixtures, round-trip copies and compare playback. Reject malformed data and preserve unknown future versions by refusing unsafe saves. |
+| 1 | Song loading, saving, backwards compatibility, autosave and recovery | Open existing fixtures, round-trip copies and compare playback. Reject malformed data and preserve unknown future versions by refusing unsafe saves. |
 | 2 | Vector-9, Nova-6 and Orbit-1 | Match the original patterns, keyboard focus, live notes and recorded controls. |
-| 3 | Mixer, effects, meters and export | Compare mixdowns, loudness and seven aligned stems with the existing renderer. |
-| 4 | Song arranger, Live pads and full Modular | Replay section cues, layouts, cables and embedded recordings from example songs. |
+| 3 | Mixer, effects, meters and mastering | Compare levels, dynamics and loudness with the existing renderer. |
+| 4 | Arrangement, Live pads, takes, remaining Modular features and export | Replay section cues, takes, cables and embedded recordings. Compare mixdowns and seven aligned stems. |
 | 5 | Packaging, Help and workspace presets | Test a clean install and an upgrade with existing songs. Try saved layouts for writing, mixing and performance. |
 
 ### Native app icons
