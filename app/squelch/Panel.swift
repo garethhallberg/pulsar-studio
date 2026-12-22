@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct Panel: View {
-    @ObservedObject var synth: Instrument
+    let synth: Studio
     @State private var clearing = false
     var body: some View {
         VStack(spacing: 20) {
@@ -78,17 +78,7 @@ struct Panel: View {
             .background(ink, in: RoundedRectangle(cornerRadius: 6))
             .overlay(RoundedRectangle(cornerRadius: 6).stroke(.black.opacity(0.75), lineWidth: 2))
             key("MUTE", active: synth.muted, tint: coral, height: 48) { synth.mute() }.frame(width: 65)
-            if let error = synth.error {
-                key("Retry audio", active: true, tint: coral, height: 48) { synth.retry() }
-                    .frame(width: 124).help(error)
-            } else {
-                Button { synth.transport() } label: {
-                    Label(synth.running ? "STOP" : "START", systemImage: synth.running ? "stop.fill" : "play.fill")
-                        .font(.system(size: 16, weight: .heavy)).foregroundStyle(ink)
-                }
-                .buttonStyle(Cap(fill: synth.running ? coral : amber, height: 48))
-                .frame(width: 124).keyboardShortcut(.space, modifiers: [])
-            }
+            TransportButton(studio: synth)
         }
     }
     private func readout(_ c: Control, _ label: String) -> some View {

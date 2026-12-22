@@ -1,8 +1,8 @@
 # Pulsar Studio — SwiftUI roadmap
 
-**Next milestone — play Squelch-03 and Pulsar-16 in separate Mac windows, together on one Rust clock.** Keep both instruments visible, switch focus with a click or shortcut, and close either panel without interrupting the music.
+**Pulsar Native 0.2.0 — Squelch-03 and Pulsar-16 now play in separate windows on one Rust clock.** Keep both instruments visible, switch focus with a click or shortcut, and close either panel without interrupting the music.
 
-The full [Pulsar Studio app](design.md) remains available throughout the experiment. The first prototype is playable. A decision on moving the whole studio to SwiftUI comes after the two-instrument trial and a separate test of Modular patch leads.
+The full [Pulsar Studio app](design.md) remains available throughout the experiment. The two-instrument build is playable. The next experiment is the Modular cable trial. A decision on moving the whole studio to SwiftUI comes after the two-instrument trial and a separate test of Modular patch leads.
 
 ## 1. Standalone Squelch-03 — built
 
@@ -11,18 +11,13 @@ The full [Pulsar Studio app](design.md) remains available throughout the experim
 - [x] Keep the prototype's settings and patterns separate from studio songs.
 - [x] Exercise audio output, mute, audition, bar changes and seven-step wrap with the offline renderer.
 
-Run `app/squelch/build.sh` from the project root, then `open target/Squelch-03.app`. The build writes a panel preview to `target/squelch-panel.png`. [Tutorial 3](tutorials.md#tutorial-3-squelch-03-an-acid-bass-line) gives the starting pattern.
+The [original single-window build](https://github.com/garethhallberg/pulsar-studio/tree/f461daf/app/squelch) is retained in Git history. [Tutorial 3](tutorials.md#tutorial-3-squelch-03-an-acid-bass-line) gives the starting pattern.
 
 The first hands-on comparison favoured the native controls. We still need measurements under the same musical load.
 
-## 2. Shared transport and two windows — next
+## 2. Shared transport and two instruments — built, workspace checks pending
 
-Build this in small changes so the standalone instrument stays playable.
-
-1. **Move engine ownership into the app.** Move connection, retry, transport and shutdown out of [Instrument.swift](../app/squelch/Instrument.swift). Extend the [Rust bridge](../app/squelch/src/lib.rs) to report both playing banks from the same engine step. Keep the offline host for tests.
-2. **Add a Studio window.** Show Start/Stop, tempo, swing, master level, audio status and buttons that open or focus each instrument. Give each instrument one window. Keep transport available from the keyboard in every window.
-3. **Add Pulsar-16.** Bring across its kit, voice controls, accent row, step editor, mute, level and pattern banks. Match the existing drum voice order. Wire it to the same engine as Squelch.
-4. **Restore the workspace.** Remember open windows, positions and sizes across launches. Bring stranded windows back onto the available screen when a monitor is disconnected.
+Run `app/squelch/build.sh` and `open "target/Pulsar Native.app"`. The app has a Studio launcher and two independently resizable instrument windows. Each has its own window shortcut. AppKit saves panel frames. The app keeps its local patterns separate from the standalone Squelch prototype and full studio.
 
 ### Who owns what
 
@@ -34,14 +29,16 @@ Build this in small changes so the standalone instrument stays playable.
 | Rust engine | Own the audio clock, note scheduling, bank changes, synthesis and mixing. Keep allocation, locks and UI callbacks off the audio thread. |
 | Playhead and meter views | Observe small, separate status updates. Avoid redrawing every knob whenever a meter changes. |
 
-Use `@Observable` for the proposed shared Swift models and `@Environment` to read them in the views. The current prototype uses `@StateObject` and `@ObservedObject`. Preserve the existing call names, parameter IDs and take format across the bridge.
+The app delegate owns one `@Observable` Studio shared through the SwiftUI environment. The bass panel receives it as an explicit input. The table describes the intended division as more instruments are added. Preserve the existing call names, parameter IDs and take format across the bridge.
 
 ### Acceptance test
 
-- [ ] Play a 16-step drum pattern against a seven-step bass line at 120 BPM. Verify the rendered downbeats coincide again after 112 steps, or 14 seconds, at both 44.1 and 48 kHz.
-- [ ] Change tempo and swing during playback. Verify both instruments follow the same clock. Queue a bass bank and check the change lands on the next bar.
-- [ ] Close and reopen each instrument, then the launcher. Confirm playback continues, edits survive and only one audio stream is active.
-- [ ] Use Space from each window. Each press should change transport state exactly once. Check keyboard navigation and VoiceOver labels.
+- [x] Play a 16-step drum pattern against a seven-step bass line at 120 BPM. Verify the rendered downbeats coincide again after 112 steps, or 14 seconds, at both 44.1 and 48 kHz.
+- [x] Change tempo and swing during playback. Verify both instruments follow the same clock. Queue a bass bank and check the change lands on the next bar.
+- [x] Close and reopen each instrument and the launcher during muted playback. Verify the transport keeps running. The offline test also rejects a second host.
+- [ ] Listen for dropouts during panel changes and verify edits across a relaunch.
+- [x] Use Space from each window and verify one transport change per press. Switch drum banks with the keyboard while keeping the bass on A.
+- [ ] Check complete keyboard navigation and VoiceOver labels.
 - [ ] Quit and relaunch with a second display attached, then without it. Restore the workspace with playback stopped.
 
 ## 3. Modular cable trial
@@ -77,4 +74,4 @@ Proceed when the two-window trial preserves timing and saved work, the cable tri
 | ⌘3 / ⌘4 / ⌘5 | Squelch-03 / Nova-6 / Orbit-1 |
 | ⌘6 / ⌘7 / ⌘8 | Modular / Mixer / Song |
 
-These conflict with the standalone prototype's ⌘1–8 bank selectors. Choose a separate bank shortcut before introducing window shortcuts, and keep both actions visible in the menus. The current studio retains its existing shortcuts.
+Studio, Pulsar-16 and Squelch-03 use the shortcuts above. The focused instrument takes ⌥1–8 for banks, ⌘C for copy and ⌘V for paste. The full studio retains its existing shortcuts.

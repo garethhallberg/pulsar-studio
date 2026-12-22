@@ -45,7 +45,7 @@ struct Lamp: View {
 }
 
 struct Adjust: ViewModifier {
-    @ObservedObject var synth: Instrument
+    let synth: Studio
     let c: Control
     @State private var origin: Double?
     func body(content: Content) -> some View {
@@ -68,14 +68,46 @@ struct Adjust: ViewModifier {
 }
 
 struct Dial: View {
-    @ObservedObject var synth: Instrument
+    let synth: Studio
     let c: Control
-    private var fraction: Double {
-        (synth.value(c) - c.range.lowerBound) / (c.range.upperBound - c.range.lowerBound)
+    var body: some View {
+        Rotary(title: c.name, fraction: (synth.value(c) - c.range.lowerBound) / (c.range.upperBound - c.range.lowerBound),
+               text: c.display(synth.value(c)), tint: amber)
+            .modifier(Adjust(synth: synth, c: c))
     }
+}
+
+struct LevelDial: View {
+    let title: String
+    let value: Double
+    let initial: Double
+    var tint = amber
+    var tune = false
+    let update: (Double) -> Void
+    @State private var origin: Double?
+    var body: some View {
+        let text = tune ? String(format: "%+d st", Int(((value * 2 - 1) * 7).rounded())) : "\(Int((value * 100).rounded()))%"
+        Rotary(title: title, fraction: value, text: text, tint: tint)
+            .contentShape(Rectangle())
+            .gesture(DragGesture(minimumDistance: 1).onChanged { drag in
+                let start = origin ?? value
+                origin = start
+                update(start - drag.translation.height / 170)
+            }.onEnded { _ in origin = nil })
+            .onTapGesture(count: 2) { update(initial) }
+            .accessibilityElement(children: .ignore).accessibilityLabel(title).accessibilityValue(text)
+            .accessibilityAdjustableAction { update(value + ($0 == .increment ? 0.01 : -0.01)) }
+    }
+}
+
+struct Rotary: View {
+    let title: String
+    let fraction: Double
+    let text: String
+    let tint: Color
     var body: some View {
         VStack(spacing: 6) {
-            Text(c.name.uppercased()).font(.system(size: 11, weight: .bold)).tracking(1.3)
+            Text(title.uppercased()).font(.system(size: 11, weight: .bold)).tracking(1.3)
             ZStack {
                 Canvas { ctx, size in
                     ctx.translateBy(x: size.width / 2, y: size.height / 2)
@@ -83,7 +115,7 @@ struct Dial: View {
                     for i in 0...30 {
                         let major = i % 5 == 0
                         let mark = CGRect(x: -0.8, y: -45, width: 1.6, height: major ? 7 : 3)
-                        let colour = Double(i) / 30 <= fraction ? amber : silver.opacity(0.48)
+                        let colour = Double(i) / 30 <= fraction ? tint : silver.opacity(0.48)
                         ctx.fill(Path(mark), with: .color(colour))
                         ctx.rotate(by: .degrees(9))
                     }
@@ -98,15 +130,13 @@ struct Dial: View {
                 Capsule().fill(cream).frame(width: 4, height: 24).offset(y: -22)
                     .rotationEffect(.degrees(-135 + fraction * 270))
             }.frame(width: 94, height: 94)
-            Text(c.display(synth.value(c))).font(mono(14)).foregroundStyle(amber).padding(.top, -12)
-        }
-        .frame(maxWidth: .infinity)
-        .modifier(Adjust(synth: synth, c: c))
+            Text(text).font(mono(14)).foregroundStyle(tint).padding(.top, -12)
+        }.frame(maxWidth: .infinity)
     }
 }
 
 struct Piano: View {
-    @ObservedObject var synth: Instrument
+    let synth: Studio
     private let white = [0,2,4,5,7,9,11,12]
     private let black = [1,3,6,8,10]
     private func pianoKey(_ n: Int, dark: Bool) -> some View {

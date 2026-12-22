@@ -66,63 +66,99 @@ struct Patch: Codable {
     }
 }
 
-@MainActor final class Instrument: ObservableObject {
-    @Published private(set) var patch: Patch
-    @Published private(set) var selected = 0
-    @Published private(set) var running = false
-    @Published private(set) var muted = false
-    @Published private(set) var clipboard: Pattern?
-    @Published private(set) var position: Int64 = -1
-    @Published private(set) var error: String?
-    private let offline: Bool
+@Observable @MainActor final class Studio {
+    private(set) var patch: Patch
+    private(set) var selected = 0
+    private(set) var running = false
+    private(set) var muted = false
+    private(set) var clipboard: Pattern?
+    private(set) var position: Int64 = -1
+    private(set) var error: String?
+    private let testRate: UInt32
+    private var offline: Bool { testRate != 0 }
+    private(set) var sampleRate: UInt32 = 0
+    private(set) var master: Double = 0.75
+    var kit: Kit
+    var drumMuted = false
+    var drumClipboard: Rhythm?
+    @ObservationIgnored private var monitor: Task<Void, Never>?
     private let key = "squelch.patch.v1"
-    private var saveTask: Task<Void, Never>?
+    @ObservationIgnored private var saveTask: Task<Void, Never>?
     var bank: Int { patch.bank }
     var pattern: Pattern { patch.banks[bank] }
     var note: Step { pattern.notes[selected] }
     var sounding: Int { running && position >= 0 ? Int(position % 16) : -1 }
-    var head: Int { sounding == bank ? Int(position / 16) % pattern.length : -1 }
+    var head: Int { sounding == bank ? globalStep % pattern.length : -1 }
 
-    init(offline: Bool = false) {
-        self.offline = offline
-        patch = offline ? Patch() : Patch.restore(UserDefaults.standard.data(forKey: key))
-        connect()
+    var globalStep: Int { position < 0 ? -1 : Int(position >> 8) }
+    var playingDrums: Int { running && position >= 0 ? Int(position >> 4) & 15 : -1 }
+    var drumHead: Int { playingDrums == kit.bank ? globalStep % kit.current.length : -1 }
+
+    init(testRate: UInt32 = 0) {
+        self.testRate = testRate
+        let defaults = UserDefaults.standard
+        kit = testRate == 0 ? Kit.restore(defaults.data(forKey: "pulsar16.v1")) : Kit()
+        patch = testRate == 0 ? Patch.restore(defaults.data(forKey: "squelch.patch.v1")) : Patch()
+        if testRate == 0, let v = defaults.object(forKey: "master") as? Double, (0...1).contains(v) {
+            master = v
+        }
     }
 
+    // Connect once, after SwiftUI has established the app's model identity.
     func connect() {
-        guard sq_open(offline) else { error = "Audio unavailable"; return }
+        guard sampleRate == 0 else { return }
+        guard studio_open(testRate) else { error = "Audio unavailable"; return }
+        sampleRate = studio_rate()
         error = nil
-        for c in Control.allCases { send(sq_control(UInt32(c.rawValue), value(c))) }
-        send(sq_control(10, patch.square ? 1 : 0))
-        send(sq_control(11, muted ? 1 : 0))
-        send(sq_control(12, 0.8))
+        for c in Control.allCases { send(studio_control(UInt32(c.rawValue), value(c))) }
+        send(studio_control(10, patch.square ? 1 : 0))
+        send(studio_control(11, muted ? 1 : 0))
+        send(studio_control(12, 0.8))
         for b in patch.banks.indices { sync(b) }
         send(sq_bank(UInt32(bank)))
+        send(studio_control(13, master))
+        syncDrums()
     }
 
-    private func send(_ ok: Bool) {
+    func setMaster(_ v: Double) {
+        guard v.isFinite else { return }
+        master = min(1, max(0, v))
+        send(studio_control(13, master))
+        changed()
+    }
+
+    func shutdown() {
+        monitor?.cancel()
+        save()
+        studio_close()
+        sampleRate = 0
+        running = false
+        position = -1
+    }
+
+    func send(_ ok: Bool) {
         if !ok && error == nil { error = "Audio queue unavailable" }
     }
 
     func retry() {
-        sq_close()
-        running = false
-        position = -1
+        shutdown()
         connect()
     }
 
     func poll() {
         guard running else { return }
-        let next = sq_position()
+        let next = studio_position()
         if next != position { position = next }
     }
 
     func save() {
         guard !offline else { return }
+        UserDefaults.standard.set(master, forKey: "master")
+        if let data = try? JSONEncoder().encode(kit) { UserDefaults.standard.set(data, forKey: "pulsar16.v1") }
         if let data = try? JSONEncoder().encode(patch) { UserDefaults.standard.set(data, forKey: key) }
     }
 
-    private func changed() {
+    func changed() {
         guard !offline else { return }
         saveTask?.cancel()
         saveTask = Task { [weak self] in
@@ -136,22 +172,31 @@ struct Patch: Codable {
         let x = c.bounded(v)
         guard x != value(c) else { return }
         patch.values[c.rawValue] = x
-        send(sq_control(UInt32(c.rawValue), x))
+        send(studio_control(UInt32(c.rawValue), x))
         changed()
     }
 
     func transport() {
-        guard sq_play(!running) else { send(false); return }
+        guard studio_play(!running) else { send(false); return }
         running.toggle()
         position = -1
+        monitor?.cancel()
+        guard running && !offline else { return }
+        // The display follows the engine even when every instrument is closed.
+        monitor = Task { [weak self] in
+            while !Task.isCancelled {
+                self?.poll()
+                do { try await Task.sleep(for: .milliseconds(16)) } catch { return }
+            }
+        }
     }
 
     func wave(_ square: Bool) {
         patch.square = square
-        send(sq_control(10, square ? 1 : 0))
+        send(studio_control(10, square ? 1 : 0))
         changed()
     }
-    func mute() { muted.toggle(); send(sq_control(11, muted ? 1 : 0)) }
+    func mute() { muted.toggle(); send(studio_control(11, muted ? 1 : 0)) }
 
     private func sync(_ b: Int) {
         send(sq_length(UInt32(b), UInt32(patch.banks[b].length)))
