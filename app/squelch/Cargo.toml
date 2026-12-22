@@ -1,0 +1,13 @@
+[package]
+name = "squelch-bridge"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+crate-type = ["staticlib"]
+
+[dependencies]
+pulsar-native = { path = "../../crates/pulsar-native" }
+pulsar-engine = { path = "../../crates/pulsar-engine" }

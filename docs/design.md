@@ -8,9 +8,13 @@ The docs live in the repo's `docs/` folder: this design and roadmap, [modular.md
 
 ## Where it stands
 
+The [SwiftUI roadmap](swiftui-roadmap.md) covers the two-window trial, Modular patch leads and the decision on migrating the full studio.
+
 **0.1.3 stability and reliability.** Synth controls are bounded at restore and in the engine. Calls reject values that overflow when narrowed to an audio parameter. Tape echo reserves space for stereo spread and modulation. Flat EQ clears its history and unpatched voice controls keep smoothing. Stopping Live turns the last queued pad into the starting cue. Stem exports are staged beside the chosen folder and published together. Only mix exports report loudness.
 
-The first planned SwiftUI experiment is Squelch, using the existing Rust engine. The current app keeps its Tauri interface.
+**SwiftUI experiment.** `app/squelch` builds a standalone, single-window Squelch-03 for macOS 14 and later. A Rust static library exposes a small C interface to Swift, translating controls into existing engine calls. The Core Audio host owns playback. The status thread publishes one atomic snapshot of the global step and playing bank. SwiftUI reads it only while playing. The build exercises the same calls against the device-free renderer, including the bar boundary, seven-step wrap and audition. The panel keeps eight banks and its settings in a separate preferences domain. It does not open or modify studio songs.
+
+The full studio keeps its Tauri interface. Before deciding on a migration, compare CPU use, memory, control response and accessibility under the same musical load. Test cable dragging and moving sockets separately in a small modular layout.
 
 The Help menu opens the three offline HTML guides in the default browser. The app bundles their practice audio and song files with the same relative paths.
 

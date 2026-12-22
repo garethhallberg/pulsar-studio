@@ -1,0 +1,215 @@
+import SwiftUI
+
+let pitches = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B", "C"]
+let letters = Array("ABCDEFGH").map(String.init)
+
+struct Step: Codable, Equatable {
+    var note = 0, octave = 0
+    var accent = false, slide = false, gate = false
+    var label: String { gate ? pitches[note] + (note == 12 ? "⁺" : "") : "–" }
+}
+
+struct Pattern: Codable, Equatable {
+    var notes = Array(repeating: Step(), count: 16)
+    var length = 16
+
+    // The line in Tutorial 3. Start stopped so the first sound is deliberate.
+    static let lesson = Pattern(notes: [0,0,-1,0,3,5,-1,0,0,-1,7,10,0,-1,3,5].enumerated().map { i,n in
+        Step(note: max(0,n), octave: [1,7,12].contains(i) ? 1 : 0,
+             accent: [0,7,12].contains(i), slide: [4,10,15].contains(i), gate: n >= 0)
+    })
+}
+
+enum Control: Int, CaseIterable {
+    case tempo, swing, tune, cutoff, resonance, envelope, decay, accent, drive, level
+    var name: String { ["Tempo","Swing","Tune","Cutoff","Resonance","Env mod","Decay","Accent","Drive","Level"][rawValue] }
+    var initial: Double { [124,0,0,0.32,0.7,0.55,0.35,0.6,0.35,0.7][rawValue] }
+    var range: ClosedRange<Double> {
+        switch self {
+        case .tempo: 60...180
+        case .swing: 0...0.6
+        case .tune: -12...12
+        default: 0...1
+        }
+    }
+    var increment: Double { self == .tempo || self == .tune ? 1 : 0.01 }
+    func bounded(_ v: Double) -> Double {
+        guard v.isFinite else { return initial }
+        let n = min(range.upperBound, max(range.lowerBound, v))
+        return increment == 1 ? n.rounded() : n
+    }
+    func display(_ v: Double) -> String {
+        switch self {
+        case .tempo: String(Int(v))
+        case .tune: String(format: "%+d", Int(v))
+        default: "\(Int((v * 100).rounded()))%"
+        }
+    }
+}
+
+struct Patch: Codable {
+    var banks = [Pattern.lesson] + Array(repeating: Pattern(), count: 7)
+    var bank = 0
+    var values = Control.allCases.map(\.initial)
+    var square = false
+
+    static func restore(_ data: Data?) -> Patch {
+        guard let data, let p = try? JSONDecoder().decode(Self.self, from: data),
+              p.banks.count == 8, p.banks.indices.contains(p.bank),
+              p.values.count == Control.allCases.count,
+              Control.allCases.allSatisfy({ p.values[$0.rawValue] == $0.bounded(p.values[$0.rawValue]) }),
+              p.banks.allSatisfy({ b in
+                  (1...16).contains(b.length) && b.notes.count == 16 &&
+                  b.notes.allSatisfy { (0...12).contains($0.note) && (-1...1).contains($0.octave) }
+              }) else { return Patch() }
+        return p
+    }
+}
+
+@MainActor final class Instrument: ObservableObject {
+    @Published private(set) var patch: Patch
+    @Published private(set) var selected = 0
+    @Published private(set) var running = false
+    @Published private(set) var muted = false
+    @Published private(set) var clipboard: Pattern?
+    @Published private(set) var position: Int64 = -1
+    @Published private(set) var error: String?
+    private let offline: Bool
+    private let key = "squelch.patch.v1"
+    private var saveTask: Task<Void, Never>?
+    var bank: Int { patch.bank }
+    var pattern: Pattern { patch.banks[bank] }
+    var note: Step { pattern.notes[selected] }
+    var sounding: Int { running && position >= 0 ? Int(position % 16) : -1 }
+    var head: Int { sounding == bank ? Int(position / 16) % pattern.length : -1 }
+
+    init(offline: Bool = false) {
+        self.offline = offline
+        patch = offline ? Patch() : Patch.restore(UserDefaults.standard.data(forKey: key))
+        connect()
+    }
+
+    func connect() {
+        guard sq_open(offline) else { error = "Audio unavailable"; return }
+        error = nil
+        for c in Control.allCases { send(sq_control(UInt32(c.rawValue), value(c))) }
+        send(sq_control(10, patch.square ? 1 : 0))
+        send(sq_control(11, muted ? 1 : 0))
+        send(sq_control(12, 0.8))
+        for b in patch.banks.indices { sync(b) }
+        send(sq_bank(UInt32(bank)))
+    }
+
+    private func send(_ ok: Bool) {
+        if !ok && error == nil { error = "Audio queue unavailable" }
+    }
+
+    func retry() {
+        sq_close()
+        running = false
+        position = -1
+        connect()
+    }
+
+    func poll() {
+        guard running else { return }
+        let next = sq_position()
+        if next != position { position = next }
+    }
+
+    func save() {
+        guard !offline else { return }
+        if let data = try? JSONEncoder().encode(patch) { UserDefaults.standard.set(data, forKey: key) }
+    }
+
+    private func changed() {
+        guard !offline else { return }
+        saveTask?.cancel()
+        saveTask = Task { [weak self] in
+            do { try await Task.sleep(for: .milliseconds(250)) } catch { return }
+            self?.save()
+        }
+    }
+
+    func value(_ c: Control) -> Double { patch.values[c.rawValue] }
+    func set(_ c: Control, _ v: Double) {
+        let x = c.bounded(v)
+        guard x != value(c) else { return }
+        patch.values[c.rawValue] = x
+        send(sq_control(UInt32(c.rawValue), x))
+        changed()
+    }
+
+    func transport() {
+        guard sq_play(!running) else { send(false); return }
+        running.toggle()
+        position = -1
+    }
+
+    func wave(_ square: Bool) {
+        patch.square = square
+        send(sq_control(10, square ? 1 : 0))
+        changed()
+    }
+    func mute() { muted.toggle(); send(sq_control(11, muted ? 1 : 0)) }
+
+    private func sync(_ b: Int) {
+        send(sq_length(UInt32(b), UInt32(patch.banks[b].length)))
+        for i in 0..<16 { sync(b, i) }
+    }
+    private func sync(_ b: Int, _ i: Int) {
+        let s = patch.banks[b].notes[i]
+        send(sq_step(UInt32(b), UInt32(i), UInt32(s.note), Int32(s.octave), s.accent, s.slide, s.gate))
+    }
+
+    func choose(_ b: Int) {
+        patch.bank = b
+        selected = min(selected, pattern.length - 1)
+        send(sq_bank(UInt32(b)))
+        changed()
+    }
+    func length(_ n: Int) {
+        guard (1...16).contains(n) else { return }
+        patch.banks[bank].length = n
+        selected = min(selected, n - 1)
+        send(sq_length(UInt32(bank), UInt32(n)))
+        changed()
+    }
+    func copy() { clipboard = pattern }
+    func replace(_ line: Pattern) {
+        patch.banks[bank] = line
+        selected = 0
+        sync(bank)
+        changed()
+    }
+    func randomise() {
+        var line = pattern
+        let scale = [0,0,3,5,7,10,12]
+        for i in 0..<line.length {
+            line.notes[i] = Step(note: scale.randomElement()!, octave: [-1,0,0,0,0,1].randomElement()!,
+                                 accent: Int.random(in: 0..<4) == 0, slide: Int.random(in: 0..<5) == 0,
+                                 gate: i == 0 || Int.random(in: 0..<5) != 0)
+        }
+        replace(line)
+    }
+
+    private func audition() {
+        if !running && note.gate { send(sq_audition(UInt32(note.note), Int32(note.octave), note.accent)) }
+    }
+    func select(_ i: Int) {
+        selected = (i + pattern.length) % pattern.length
+        audition()
+    }
+    func edit(_ update: (inout Step) -> Void) {
+        var s = note
+        update(&s)
+        patch.banks[bank].notes[selected] = s
+        sync(bank, selected)
+        audition()
+        changed()
+    }
+    func enter(_ pitch: Int) {
+        edit { $0.note = pitch; $0.gate = true }
+        selected = (selected + 1) % pattern.length
+    }
+}

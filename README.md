@@ -16,6 +16,12 @@ More docs: [design and roadmap](docs/design.md) · [modular case](docs/modular.m
 
 Open [the offline guide](docs/tutorials.html) in a browser alongside the Mac app. After editing a guide in Markdown, run `python3 tools/tutorials.py` with Python-Markdown installed to refresh the offline pages.
 
+## Standalone SwiftUI experiment
+
+The [SwiftUI roadmap](docs/swiftui-roadmap.md) covers the two-window trial, Modular patch leads and the decision on migrating the full studio.
+
+On macOS 14 or later with Xcode, Swift 6 and Rust installed, run `app/squelch/build.sh` and then `open target/Squelch-03.app`. The build also runs the device-free audio check and draws `target/squelch-panel.png`. [Playing the prototype](docs/tutorials.md#tutorial-3-squelch-03-an-acid-bass-line) uses the same Rust voice and clock as the full studio. The prototype has separate local patterns and settings.
+
 ## What's in the rack
 
 | Unit | Style | Engine |
