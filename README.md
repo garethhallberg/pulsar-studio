@@ -18,9 +18,9 @@ Open [the offline guide](docs/tutorials.html) in a browser alongside the Mac app
 
 ## Pulsar Native — SwiftUI migration
 
-The [SwiftUI roadmap](docs/swiftui-roadmap.md) tracks the migration to native windows, starting with the shared Rust engine and moving next to song compatibility.
+The [SwiftUI roadmap](docs/swiftui-roadmap.md) tracks the migration to native windows, including song compatibility and arrangement editing.
 
-On macOS 14 or later with Xcode, Swift 6 and Rust installed, run `app/squelch/build.sh` and then `open "target/Pulsar Native.app"`. The build runs the offline checks at 44.1 and 48 kHz and renders previews of all four windows and an expanded Modular rack in `target/`. Choose **Help → Pulsar Native Tutorials** for the illustrated [native guide](docs/native/guide.md), including a practice recording. This prototype saves its own patterns separately from Pulsar Studio and the earlier Squelch app.
+On macOS 14 or later with Xcode, Swift 6, Rust and Node.js installed, run `app/squelch/build.sh` and then `open "target/Pulsar Native.app"`. The build runs the offline checks at 44.1 and 48 kHz and renders previews of the launcher, instruments and an expanded Modular rack in `target/`. Choose **Help → Pulsar Native Tutorials** for the illustrated [native guide](docs/native/guide.md), including a practice recording. Press **⌘O** to open a version 1 song, **⇧⌘S** to save a copy and **⌘S** to save edits. Use **⌘8** to edit sections, arrange the song and cue sections live. Press **⌘2** for Vector-9, **⌘4** for Nova-6 or **⌘5** for Orbit-1. Press **⌘7** to mix all seven channels, edit inserts and master effects, and monitor loudness. Native plays all six instruments and preserves recorded takes for the full studio. Choose **File → Return to Local Session** to resume your previous local patterns.
 
 ## What's in the rack
 

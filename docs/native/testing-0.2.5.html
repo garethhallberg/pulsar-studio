@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pulsar Native 0.2.5 — Song Arranger test sheet</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#141619;color:#e6e5df;font:17px/1.65 system-ui,sans-serif}
+.layout{max-width:1250px;margin:auto;display:grid;grid-template-columns:310px minmax(0,1fr)}
+aside{position:sticky;top:0;height:100vh;overflow:auto;background:#1c2025;border-inline:1px solid #32383c;padding:22px 12px}
+.brand{display:flex;gap:12px;align-items:center;padding:6px 12px 18px;font-weight:750;font-size:20px;color:white;text-decoration:none}
+audio{display:block;width:min(100%,420px)}
+svg{width:46px;color:#78e3cd}
+nav a{display:flex;gap:11px;align-items:baseline;padding:9px 10px;border-radius:5px;color:#c3cbd2;text-decoration:none;font-size:14px;line-height:1.4}
+nav b,small{color:#79e3cd;font:600 13px ui-monospace,monospace}
+nav b{min-width:19px}
+nav a:hover,nav a[aria-current]{background:#303b40;color:white}
+main{padding:48px clamp(20px,5vw,72px) 35vh;min-width:0}
+h1,h2,h3{line-height:1.18;letter-spacing:-.03em;text-wrap:balance;color:#fff}
+h1{font-size:clamp(36px,5vw,56px);margin:0 0 10px}
+h2{display:flex;gap:16px;align-items:baseline;font-size:clamp(28px,3vw,38px);margin:0 0 24px}
+small{font-size:20px}
+h3{font-size:24px;margin:40px 0 14px}
+strong{color:#ffcf82}
+a{color:#79e3cd;text-underline-offset:4px}
+section{border-top:1px solid #41464d;margin-top:44px;padding-top:32px;scroll-margin-top:16px}
+li{padding-left:5px;margin:9px 0}
+li::marker{color:#79e3cd;font-weight:bold}
+ol,ul{padding-left:1.5em}
+.scroll{overflow:auto;margin:24px 0}
+table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;vertical-align:top;padding:9px 12px;border-bottom:1px solid #41464d}
+th{background:#273336;color:#9ff3dd}
+tr:nth-child(even){background:#1c2025}
+.top{display:none}
+@media(max-width:840px){
+.layout{display:flex;flex-direction:column}
+aside{position:static;height:auto;width:100%}
+main{padding-top:26px}
+nav{columns:2 235px}
+nav a{break-inside:avoid}
+.top{display:block;position:fixed;bottom:10px;right:12px;padding:7px 13px;background:#273336;border-radius:5px;font-size:14px}
+}
+@media print{
+aside,.top,audio{display:none}
+.layout{display:block}
+main{padding:0}
+body{font-size:11pt}
+*{color:black!important;background:white!important}
+section{break-before:page;margin:0}
+h2,h3,tr{break-inside:avoid}
+.scroll{overflow:visible}
+}
+main img{display:block;max-width:100%;height:auto;margin:24px auto;border-radius:8px}
+</style>
+<div class="layout">
+<aside id="contents">
+<a class="brand" href="#guide"><svg viewBox="0 0 48 34" aria-hidden="true"><path d="M0 18H10L15 7L22 29L28 3L34 18H48" fill="none" stroke="currentColor" stroke-width="3"/></svg>Pulsar Native</a>
+<nav aria-label="Tutorials"><a href="#open-a-safe-copy"><b>01</b>Open a safe copy</a>
+<a href="#build-a-three-part-arrangement"><b>02</b>Build a three-part arrangement</a>
+<a href="#check-playback-and-live-cues"><b>03</b>Check playback and Live cues</a>
+<a href="#move-repeat-and-remove-blocks"><b>04</b>Move, repeat and remove blocks</a>
+<a href="#save-reopen-and-check-deletion"><b>05</b>Save, reopen and check deletion</a>
+<a href="#check-an-existing-drum-arrangement"><b>06</b>Check an existing drum arrangement</a>
+<a href="#start-from-an-empty-song"><b>07</b>Start from an empty song</a>
+<a href="#optional-recovery-drill"><b>08</b>Optional recovery drill</a>
+<a href="#report-a-problem"><b>09</b>Report a problem</a></nav>
+</aside>
+<main id="guide">
+<h1>Pulsar Native 0.2.5 — Song Arranger test sheet</h1>
+<p><strong>Allow 10–15 minutes for checks 1–5.</strong> Start with Roadside. It has one section and two embedded recordings, so you can check timing without wiring a patch. Checks 6–8 cover a second song, a blank arrangement and recovery.</p>
+<p>Use <strong>Pass</strong>, <strong>Fail</strong> or <strong>Skipped</strong> for each check. Print this sheet or save a working copy of the Markdown file for your notes.</p>
+<p><strong>Date</strong> <strong><em>_</em></strong><strong><em>   <strong>Tester</strong> </em></strong><strong><em>_</em></strong>   <strong>macOS</strong> <strong><em>_</em></strong><strong><em>   <strong>Audio output</strong> </em></strong><strong><em>_</em></strong></p>
+<section id="open-a-safe-copy"><h2><small>01</small>Open a safe copy</h2>
+<ol>
+<li>Save any work in progress. Quit the previous build and open <strong>target/Pulsar Native.app</strong>. Choose <strong>Pulsar Native → About Pulsar Native</strong> and check the version is <strong>0.2.5</strong>. Start with the volume low.</li>
+<li>Press <strong>⌘O</strong> and open <a href="../../songs/Roadside.pulsar.json">Roadside.pulsar.json</a> from the project’s <strong>songs</strong> folder. Immediately use <strong>⇧⌘S</strong> to save <strong>Roadside Test.pulsar.json</strong> in a separate folder. Make all changes to this copy.</li>
+<li>Press <strong>⌘6</strong> and scroll down. Look for <strong>Sample A</strong> (passing-car.wav), <strong>Sample B</strong> (wind.wav) and <strong>Conductor 1–4</strong>. Output 4 on the Conductor should feed <strong>Trig</strong> on Sample A. The two sample outputs should feed Out 1 and Out 2.</li>
+<li>If you see only the car with an empty Trig socket, <strong>Play</strong> on Sample A will audition it. <strong>Start</strong> alone cannot trigger that patch. Save any edits separately and reopen the project’s <strong>songs/Roadside.pulsar.json</strong> before continuing.</li>
+<li>Press <strong>⌘8</strong>. Choose <strong>Song</strong> and click <strong>Start</strong>. Listen through the first loop, then stop.</li>
+</ol>
+<p><strong>Expect</strong> one Roadside block, 8 bars at 120 BPM. Modular uses A and the other five banks show Off. Listen for wind and a passing car, then another car about eight seconds in. The bar counter should return to 1 after about 16 seconds. If you see <strong>Local session</strong>, check the file opened before reporting an empty order.</p>
+<p><strong>Result</strong> <strong><em>_</em></strong><strong><em>   <strong>Notes</strong> </em></strong><strong><em>_</em></strong><strong><em>_</em></strong><strong><em>_</em></strong><strong><em>_</em></strong><strong><em>_</em></strong>__</p></section>
+<section id="build-a-three-part-arrangement"><h2><small>02</small>Build a three-part arrangement</h2>
+<ol>
+<li>Select <strong>Roadside</strong> in the section list. Click <strong>Duplicate</strong> and rename the copy <strong>Passing cars</strong>. Set it to <strong>4 bars</strong>, enable <strong>Tempo</strong> and set <strong>132 BPM</strong>. Choose <strong>B</strong> for Modular’s <strong>Last Fill</strong>. Turn <strong>Echo</strong> on.</li>
+<li>Click <strong>+ Song</strong> once. Click the <strong>Roadside</strong> section name, then <strong>+ Song</strong> once more.</li>
+<li>Change Roadside to <strong>7 bars</strong>. Check both Roadside blocks change and the total drops to <strong>18</strong>. Put it back to <strong>8 bars</strong>.</li>
+</ol>
+<p><strong>Expect</strong> two sections, three blocks and <strong>20 bars</strong>. The two Roadside blocks share one section. Passing cars stays at four bars. The picture shows the intended order. Your title and pedal settings may differ.</p>
+<p><img alt="Roadside for eight bars, Passing cars for four and Roadside for eight" src="song-panel.png" /></p>
+<p><strong>Result</strong> <strong><em>_</em></strong><strong><em>   <strong>Notes</strong> </em></strong><strong><em>_</em></strong><strong><em>_</em></strong><strong><em>_</em></strong><strong><em>_</em></strong><strong><em>_</em></strong>__</p></section>
+<section id="check-playback-and-live-cues"><h2><small>03</small>Check playback and Live cues</h2>
+<ol>
+<li>Start in <strong>Song</strong>. Watch the solid playing block move from Roadside to Passing cars after eight bars. The readout should change from <strong>120</strong> to <strong>132 BPM</strong>. Roadside’s <strong>Keep</strong> setting carries the current tempo forward when it returns.</li>
+<li>While Roadside plays, click the <strong>Passing cars</strong> name. The editor should change immediately and playback should stay on Roadside.</li>
+<li>Halfway through a bar, click <strong>Cue</strong> beside Passing cars. It should start on the next bar in <strong>Live</strong> and loop after four bars. Cue Roadside and check the same transition.</li>
+<li>Choose <strong>Song</strong>. The order should restart at the first block on the next bar. Close the Song window and reopen it with <strong>⌘8</strong>. Playback should continue. Stop.</li>
+</ol>
+<p><strong>Listen for</strong> gaps, clicks, double triggers or a late change. Roadside triggers samples, so changing the sequencer fill may be inaudible. Check 6 uses a drum fill.</p>
+<p><strong>Result</strong> <strong><em>_</em></strong><strong><em>   <strong>Notes</strong> </em></strong><strong><em>_</em></strong><strong><em>_</em></strong><strong><em>_</em></strong><strong><em>_</em></strong><strong><em>_</em></strong>__</p></section>
+<section id="move-repeat-and-remove-blocks"><h2><small>04</small>Move, repeat and remove blocks</h2>
+<ol>
+<li>Drag the last Roadside block onto Passing cars. Expect <strong>Roadside / Roadside / Passing cars</strong>.</li>
+<li>Select the middle block. Click <strong>Remove</strong>. Expect <strong>Roadside / Passing cars</strong>, <strong>12 bars</strong> and both section names still available.</li>
+<li>Select Passing cars and press <strong>⌘D</strong>. Expect <strong>16 bars</strong>. Use <strong>⌘←</strong> twice to move the selected copy to the front, then <strong>⌘→</strong> twice to return it to the end. Press <strong>⌘Delete</strong> to remove that copy.</li>
+<li>Start Song playback. Select Roadside and press <strong>Repeat</strong>. Playback should stop when the order changes. Remove the extra occurrence.</li>
+</ol>
+<p><strong>Expect</strong> two blocks totalling <strong>12 bars</strong>, Roadside first. Click a block before testing shortcuts so the name field has no text cursor.</p>
+<p><strong>Result</strong> <strong><em>_</em></strong><strong><em>   <strong>Notes</strong> </em></strong><strong><em>_</em></strong><strong><em>_</em></strong><strong><em>_</em></strong><strong><em>_</em></strong><strong><em>_</em></strong>__</p></section>
+<section id="save-reopen-and-check-deletion"><h2><small>05</small>Save, reopen and check deletion</h2>
+<ol>
+<li>Select Passing cars. Set Vector-9 to <strong>C</strong> and mute Squelch-03 with <strong>M</strong>. Press <strong>⌘S</strong>. The unsaved dot should disappear. Quit normally, reopen Native and open your test copy with <strong>⌘O</strong>.</li>
+<li>Check the two blocks and 12 bars. Passing cars should retain 132 BPM, Modular fill B, Echo on, Vector-9 C and the Squelch mute. Check both recordings still play.</li>
+<li>Select Roadside, click <strong>Repeat</strong>, then <strong>Delete…</strong>. The warning should count two occurrences. <strong>Cancel</strong> should preserve all three blocks. Repeat the deletion and confirm it. Only Passing cars should remain, lasting four bars.</li>
+<li>Save this shortened version <strong>under another name</strong> with <strong>⇧⌘S</strong>. Reopen it and check that deleted blocks stay gone. Open the original 12-bar test copy in the full studio and compare the order, banks, fill, mute and pedals.</li>
+</ol>
+<p><strong>Expect</strong> Vector-9, Nova-6 and Orbit-1 settings to survive saving. These instruments play only in the full studio. Stop one app before starting playback in the other.</p>
+<p><strong>Result</strong> <strong><em>_</em></strong><strong><em>   <strong>Notes</strong> </em></strong><strong><em>_</em></strong><strong><em>_</em></strong><strong><em>_</em></strong><strong><em>_</em></strong><strong><em>_</em></strong>__</p></section>
+<section id="check-an-existing-drum-arrangement"><h2><small>06</small>Check an existing drum arrangement</h2>
+<p>Open <a href="../../songs/Ghost%20Circuit.pulsar.json">Ghost Circuit.pulsar.json</a> in Native. Choose Song and start from the beginning. Press <strong>⌘1</strong> to watch Pulsar-16 alongside <strong>⌘8</strong>. Leave the patterns untouched.</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>When</th>
+<th>Expected result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Start</td>
+<td>6 parts, 64 bars, 120 BPM</td>
+</tr>
+<tr>
+<td>Footsteps, bars 1–8</td>
+<td>Drums B, Squelch muted</td>
+</tr>
+<tr>
+<td>Circuit, bars 1–15</td>
+<td>Drums A, Squelch unmuted</td>
+</tr>
+<tr>
+<td>Circuit, bar 16</td>
+<td>Drums switch to fill C for one bar</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Result</strong> <strong><em>_</em></strong><strong><em>   <strong>Notes</strong> </em></strong><strong><em>_</em></strong><strong><em>_</em></strong><strong><em>_</em></strong><strong><em>_</em></strong><strong><em>_</em></strong>__</p></section>
+<section id="start-from-an-empty-song"><h2><small>07</small>Start from an empty song</h2>
+<p>Choose <strong>File → New Song</strong>. Press <strong>⌘8</strong>. Click <strong>+ New Section</strong>, name it <strong>Night drive</strong>, set four bars and click <strong>+ Song</strong>. Choose Song and start. Switch to Pattern, then back to Song. Stop, resize the window and reopen it.</p>
+<p><strong>Expect</strong> one four-bar block. The name should accept the space without starting playback. The empty drum and bass patterns may be silent. Check that every control remains reachable and the section survives closing the window.</p>
+<p><strong>Result</strong> <strong><em>_</em></strong><strong><em>   <strong>Notes</strong> </em></strong><strong><em>_</em></strong><strong><em>_</em></strong><strong><em>_</em></strong><strong><em>_</em></strong><strong><em>_</em></strong>__</p></section>
+<section id="optional-recovery-drill"><h2><small>08</small>Optional recovery drill</h2>
+<p><strong>Use a disposable copy only.</strong> Save all other work in Native first. Skip this check if you have unsaved work you need to keep.</p>
+<ol>
+<li>Open the saved 12-bar test copy. Rename Passing cars to <strong>Recovery test</strong>. Leave the edit unsaved, check the dot appears and wait five seconds.</li>
+<li>Force Quit <strong>Pulsar Native only</strong>. Relaunch it and choose <strong>Recover</strong>. Check that the edited name and order return.</li>
+<li>Save the recovery under a new name. Reopen the 12-bar test copy. It should still say <strong>Passing cars</strong>.</li>
+</ol>
+<p><strong>Result</strong> <strong><em>_</em></strong><strong><em>   <strong>Notes</strong> </em></strong><strong><em>_</em></strong><strong><em>_</em></strong><strong><em>_</em></strong><strong><em>_</em></strong><strong><em>_</em></strong>__</p></section>
+<section id="report-a-problem"><h2><small>09</small>Report a problem</h2>
+<p>Copy this block for each failure. Include a screenshot of <strong>⌘8</strong> if the readout and the sound disagree.</p>
+<ul>
+<li><strong>Check number and song</strong> —</li>
+<li><strong>Mode, section, bar and BPM</strong> —</li>
+<li><strong>Steps to reproduce</strong> —</li>
+<li><strong>Expected</strong> —</li>
+<li><strong>Saw or heard instead</strong> —</li>
+<li><strong>Happens every time or intermittently</strong> —</li>
+<li><strong>Still happens after reopening</strong> —</li>
+<li><strong>Impact</strong> — data loss, crash, wrong playback, confusing control or visual issue</li>
+</ul>
+<p><strong>Overall</strong>   Passed <strong><em>_   Failed </em></strong>_   Skipped <strong><em>_   <strong>Most important fix</strong> </em></strong><strong><em>_</em></strong><strong><em>_</em></strong>___</p></section>
+</main>
+</div>
+<a class="top" href="#contents">↑ Contents</a>
+<script>
+const sections = [...document.querySelectorAll('section')];
+const links = document.querySelectorAll('nav a');
+let active = -1;
+function markChapter() {
+  const i = sections.findLastIndex(section => section.getBoundingClientRect().top <= 100);
+  if (i === active) return;
+  links[active]?.removeAttribute('aria-current');
+  active = i;
+  if (i < 0) return;
+  links[i].setAttribute('aria-current','location');
+  const side = document.querySelector('aside');
+  if (getComputedStyle(side).position === 'sticky') {
+    const rect = links[i].getBoundingClientRect();
+    if (rect.bottom > innerHeight || rect.top < 0) side.scrollTop += rect.top - innerHeight / 2;
+  }
+}
+addEventListener('scroll',markChapter,{passive:true});
+markChapter();
+</script>
+</html>

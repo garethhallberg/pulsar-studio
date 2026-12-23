@@ -218,7 +218,7 @@ struct ModularPanel: View {
                 key("FOLLOW SQ", height: 40) { preset(Rack.follow) }.frame(width: 100)
                 key("DRONE", height: 40) { preset([.filter: .saw, .first: .low]) }.frame(width: 78)
                 key("CLEAR", height: 40) { preset([:]) }.frame(width: 74)
-                key(studio.rack.muted ? "UNMUTE" : "MUTE", active: studio.rack.muted,
+                key(studio.rack.bothMuted ? "UNMUTE" : "MUTE", active: studio.rack.bothMuted,
                     tint: coral, height: 40, action: studio.muteRack).frame(width: 90)
                 TransportButton(studio: studio)
             }
@@ -232,8 +232,8 @@ struct ModularPanel: View {
                 }.frame(minHeight: 380, idealHeight: 478, maxHeight: .infinity)
             }
             HStack {
-                Lamp(on: !studio.rack.muted, tint: aqua)
-                Text(studio.rack.muted ? "MUTED" : "LIVE").foregroundStyle(aqua)
+                Lamp(on: !studio.rack.bothMuted, tint: aqua)
+                Text(studio.rack.bothMuted ? "MUTED" : "LIVE").foregroundStyle(aqua)
                 Text(status).foregroundStyle(cream).lineLimit(2)
                 Spacer()
                 Menu("\(studio.rack.columns ?? 5) across") {

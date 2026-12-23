@@ -19,7 +19,7 @@ mkdir -p "$guides/native" "$guides/audio"
 cp docs/native/guide.html docs/native/*.png "$guides/native/"
 cp docs/audio/passing-car.wav "$guides/audio/"
 codesign --force --sign - "$out"
-"$out/Contents/MacOS/PulsarNative" --check --snapshot target/squelch-panel.png
+"$out/Contents/MacOS/PulsarNative" --check --songs songs --snapshot target/squelch-panel.png
 
 # Finder shows the bundle directory date even when only its contents change.
 touch "$out"

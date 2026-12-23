@@ -179,6 +179,8 @@ struct Rack: Codable {
     var settings: [UInt32: Double]?
     var knobs = Dictionary(uniqueKeysWithValues: RackDial.allCases.map { ($0, $0.initial) })
     var muted = true
+    var secondMuted: Bool?
+    var bothMuted: Bool { muted && (secondMuted ?? muted) }
 
     static func restore(_ data: Data?) -> Rack {
         guard let data, let rack = try? JSONDecoder().decode(Rack.self, from: data),
@@ -217,12 +219,14 @@ extension Studio {
         changed()
     }
 
-    private func sendRackMute() {
-        for id: UInt32 in [19, 20] { send(studio_control(id, rack.muted ? 1 : 0)) }
+    func sendRackMute() {
+        send(studio_control(19, rack.muted ? 1 : 0))
+        send(studio_control(20, (rack.secondMuted ?? rack.muted) ? 1 : 0))
     }
 
     func muteRack() {
-        rack.muted.toggle()
+        rack.muted = !rack.bothMuted
+        rack.secondMuted = nil
         sendRackMute()
         changed()
     }

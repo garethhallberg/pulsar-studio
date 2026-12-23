@@ -1,9 +1,22 @@
 import SwiftUI
 
 // Match the Rust kit order. The final row controls emphasis across the kit.
-let voices = ["Bass drum", "Snare", "Low tom", "Mid tom", "High tom", "Rimshot",
-              "Clap", "Cowbell", "Cymbal", "Open hat", "Closed hat", "Accent"]
-let voiceIDs = ["BD", "SD", "LT", "MT", "HT", "RS", "CP", "CB", "CY", "OH", "CH", "AC"]
+enum DrumMachine {
+    case pulsar, vector
+
+    var voices: [String] {
+        let common = ["Bass drum", "Snare", "Low tom", "Mid tom", "High tom", "Rimshot", "Clap"]
+        return common + (self == .vector ? ["Closed hat", "Open hat", "Crash", "Ride", "Accent"]
+                                          : ["Cowbell", "Cymbal", "Open hat", "Closed hat", "Accent"])
+    }
+
+    var ids: [String] {
+        let common = ["BD", "SD", "LT", "MT", "HT", "RS", "CP"]
+        return common + (self == .vector ? ["CH", "OH", "CR", "RD", "AC"] : ["CB", "CY", "OH", "CH", "AC"])
+    }
+
+    var levelControl: UInt32 { self == .vector ? 21 : 14 }
+}
 
 struct Rhythm: Codable, Equatable {
     var rows = Array(repeating: UInt16(0), count: 12)
@@ -25,88 +38,101 @@ struct Kit: Codable, Equatable {
     var settings = [0.9,0.7,0.7,0.7,0.7,0.6,0.7,0.5,0.45,0.45,0.5,0.6].map { Voice(level: $0) }
     var current: Rhythm { banks[bank] }
 
-    static func restore(_ data: Data?) -> Kit {
+    // A new kit must leave existing local grooves unchanged.
+    static let vector = Kit(banks: Array(repeating: Rhythm(), count: 8),
+        settings: [0.95,0.7,0.7,0.7,0.7,0.55,0.7,0.5,0.45,0.4,0.4,0.6].map { Voice(level: $0) })
+
+    static func restore(_ data: Data?, fallback: Kit = Kit()) -> Kit {
         guard let data, let k = try? JSONDecoder().decode(Self.self, from: data),
               k.banks.count == 8, k.banks.indices.contains(k.bank),
               k.banks.allSatisfy({ $0.rows.count == 12 && (1...16).contains($0.length) }),
               k.settings.count == 12, (0...1).contains(k.level),
               k.settings.allSatisfy({ v in [v.level,v.tune,v.decay].allSatisfy { (0...1).contains($0) } })
-        else { return Kit() }
+        else { return fallback }
         return k
     }
 }
 
 extension Studio {
-    func syncDrums() {
-        send(studio_control(14, kit.level))
-        send(studio_control(15, drumMuted ? 1 : 0))
-        for r in voices.indices { sendVoice(r) }
-        for b in kit.banks.indices { sendRhythm(b) }
-        send(drum_bank(UInt32(kit.bank)))
+    subscript(machine: DrumMachine) -> Kit {
+        get { machine == .vector ? vectorKit : kit }
+        set { if machine == .vector { vectorKit = newValue } else { kit = newValue } }
     }
 
-    private func sendVoice(_ row: Int) {
-        let v = kit.settings[row]
-        if row == 11 { send(studio_control(16, v.level)) }
-        else { send(drum_voice(UInt32(row), v.level, v.tune, v.decay)) }
+    func syncDrums(_ machine: DrumMachine) {
+        send(studio_control(machine.levelControl, self[machine].level))
+        send(studio_control(machine.levelControl + 1, (machine == .vector ? vectorMuted : drumMuted) ? 1 : 0))
+        for r in self[machine].settings.indices { sendVoice(r, machine: machine) }
+        for b in self[machine].banks.indices { sendRhythm(b, machine: machine) }
+        send(drum_bank(machine == .vector, UInt32(self[machine].bank)))
     }
 
-    func voice(_ row: Int, _ field: WritableKeyPath<Voice, Double>, _ value: Double) {
+    private func sendVoice(_ row: Int, machine: DrumMachine) {
+        let v = self[machine].settings[row]
+        if row == 11 { send(studio_control(machine.levelControl + 2, v.level)) }
+        else { send(drum_voice(machine == .vector, UInt32(row), v.level, v.tune, v.decay)) }
+    }
+
+    func voice(_ row: Int, _ field: WritableKeyPath<Voice, Double>, _ value: Double, machine: DrumMachine = .pulsar) {
         guard value.isFinite else { return }
-        kit.settings[row][keyPath: field] = min(1, max(0, value))
-        sendVoice(row)
+        self[machine].settings[row][keyPath: field] = min(1, max(0, value))
+        sendVoice(row, machine: machine)
         changed()
     }
 
-    func drumLevel(_ value: Double) {
+    func drumLevel(_ value: Double, machine: DrumMachine = .pulsar) {
         guard value.isFinite else { return }
-        kit.level = min(1, max(0, value))
-        send(studio_control(14, kit.level))
+        self[machine].level = min(1, max(0, value))
+        send(studio_control(machine.levelControl, self[machine].level))
         changed()
     }
 
-    func muteDrums() {
-        drumMuted.toggle()
-        send(studio_control(15, drumMuted ? 1 : 0))
+    func muteDrums(machine: DrumMachine = .pulsar) {
+        if machine == .vector { vectorMuted.toggle() } else { drumMuted.toggle() }
+        send(studio_control(machine.levelControl + 1, (machine == .vector ? vectorMuted : drumMuted) ? 1 : 0))
+        changed()
     }
 
-    private func sendRhythm(_ b: Int) {
-        let rhythm = kit.banks[b]
-        send(drum_length(UInt32(b), UInt32(rhythm.length)))
-        for r in voices.indices {
-            for i in 0..<16 { send(drum_step(UInt32(b), UInt32(r), UInt32(i), rhythm.on(r, i))) }
+    private func sendRhythm(_ b: Int, machine: DrumMachine) {
+        let rhythm = self[machine].banks[b]
+        send(drum_length(machine == .vector, UInt32(b), UInt32(rhythm.length)))
+        for r in self[machine].settings.indices {
+            for i in 0..<16 { send(drum_step(machine == .vector, UInt32(b), UInt32(r), UInt32(i), rhythm.on(r, i))) }
         }
     }
 
-    func chooseDrums(_ b: Int) {
-        kit.bank = b
-        send(drum_bank(UInt32(b)))
+    func chooseDrums(_ b: Int, machine: DrumMachine = .pulsar) {
+        self[machine].bank = b
+        send(drum_bank(machine == .vector, UInt32(b)))
         changed()
     }
 
-    func drumLength(_ n: Int) {
+    func drumLength(_ n: Int, machine: DrumMachine = .pulsar) {
         guard (1...16).contains(n) else { return }
-        kit.banks[kit.bank].length = n
-        send(drum_length(UInt32(kit.bank), UInt32(n)))
+        let b = self[machine].bank
+        self[machine].banks[b].length = n
+        send(drum_length(machine == .vector, UInt32(b), UInt32(n)))
         changed()
     }
 
-    func replaceDrums(_ line: Rhythm) {
-        kit.banks[kit.bank] = line
-        sendRhythm(kit.bank)
+    func replaceDrums(_ line: Rhythm, machine: DrumMachine = .pulsar) {
+        let b = self[machine].bank
+        self[machine].banks[b] = line
+        sendRhythm(b, machine: machine)
         changed()
     }
 
-    func toggle(_ row: Int, _ i: Int) {
-        guard i < kit.current.length else { return }
-        kit.banks[kit.bank].rows[row] ^= 1 << i
-        let on = kit.current.on(row, i)
-        send(drum_step(UInt32(kit.bank), UInt32(row), UInt32(i), on))
-        if on && !running { hit(row, accent: kit.current.on(11, i)) }
+    func toggle(_ row: Int, _ i: Int, machine: DrumMachine = .pulsar) {
+        guard i < self[machine].current.length else { return }
+        let b = self[machine].bank
+        self[machine].banks[b].rows[row] ^= 1 << i
+        let on = self[machine].current.on(row, i)
+        send(drum_step(machine == .vector, UInt32(b), UInt32(row), UInt32(i), on))
+        if on && !running { hit(row, accent: self[machine].current.on(11, i), machine: machine) }
         changed()
     }
 
-    func hit(_ row: Int, accent: Bool = false) {
-        if row != 11 { send(drum_hit(UInt32(row), accent)) }
+    func hit(_ row: Int, accent: Bool = false, machine: DrumMachine = .pulsar) {
+        if row != 11 { send(drum_hit(machine == .vector, UInt32(row), accent)) }
     }
 }

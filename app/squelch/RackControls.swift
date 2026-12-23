@@ -67,11 +67,10 @@ struct RackControls: View {
                     choice(256, notes)
                     choice(257, ["Minor","Major","Minor pentatonic","Major pentatonic","Dorian","Phrygian","Lydian","Mixolydian","Locrian","Chromatic"])
                 }
-            case .external, .vector, .song: Text("Reserved for future\nstudio windows").foregroundStyle(silver)
             case .logic: Text("A  ∧  B\nA  ∨  B\nA  ⊻  B").font(mono(20))
             case .toggle: Text("Clock alternates A / B\nReset cues A")
             case .hold: Text("Capture signal\non each clock pulse")
-            case .drums, .accents: Text("STUDIO IN").foregroundStyle(silver)
+            case .drums, .accents, .vector, .song, .external: Text("STUDIO IN").foregroundStyle(silver)
             default:
                 if module.controls.count <= 2 {
                     HStack(spacing: 0) {

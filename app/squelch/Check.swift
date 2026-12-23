@@ -5,8 +5,22 @@ import AppKit
     try checkClock(rate: 44100)
     try checkClock(rate: 48000)
     try checkRack()
+    try checkArrangement()
+    try checkVector()
+    try checkNova()
+    try checkOrbit()
+    try checkMixer()
+    if let i = CommandLine.arguments.firstIndex(of: "--vector-song"), i+1 < CommandLine.arguments.count {
+        try checkVectorSong(URL(fileURLWithPath: CommandLine.arguments[i+1]))
+    }
+    if let i = CommandLine.arguments.firstIndex(of: "--songs") {
+        let directory = URL(fileURLWithPath: CommandLine.arguments[i+1])
+        try checkSongs(directory)
+        try checkGlassHarbour(directory.appendingPathComponent("Glass Harbour.pulsar.json"))
+    }
     let s = Studio(testRate: 48000)
     s.connect()
+    s.bypassSendsForTest()
     defer { s.shutdown() }
     precondition(s.error == nil)
     if let i = CommandLine.arguments.firstIndex(of: "--snapshot") {
@@ -22,12 +36,47 @@ import AppKit
         }
         try draw(Panel(synth: s), to: url)
         try draw(DrumPanel(), to: url.deletingLastPathComponent().appendingPathComponent("pulsar16-panel.png"))
+        s.vectorKit.banks[0] = vectorBeat
+        try draw(DrumPanel(machine: .vector), to: url.deletingLastPathComponent().appendingPathComponent("vector9-panel.png"))
+        s.vectorKit = .vector
+        s.nova.banks[0].steps = [0,-2,-1,-1,1,-2,-1,-1,2,-2,-1,-1,3,-2,-1,-1]
+        try draw(NovaPanel(), to: url.deletingLastPathComponent().appendingPathComponent("nova6-panel.png"))
+        s.nova = Nova()
+        for (i,n) in [0,-1,3,7,10,-1,7,-1,0,3,-1,7,5,-1,3,-1].enumerated() where n >= 0 {
+            s.orbit.banks[0].notes[i] = Step(note: n, accent: i % 4 == 0, slide: i == 3, gate: true)
+        }
+        try draw(OrbitPanel(), to: url.deletingLastPathComponent().appendingPathComponent("orbit1-panel.png"))
+        s.editMix { $0 = Mix(); $0.strips[0].slots[0].present = true }
+        s.transport()
+        _ = studio_test_rms(96000)
+        try draw(MixerPanel(), to: url.deletingLastPathComponent().appendingPathComponent("mixer-panel.png"))
+        try draw(MixerPanel(selection: 7), to: url.deletingLastPathComponent().appendingPathComponent("effects-panel.png"))
+        s.transport()
+        s.editMix { $0 = Mix() }
+        s.bypassSendsForTest()
+        _ = studio_test_rms(192000)
+        s.orbit = Orbit()
         try draw(ModularPanel(preview: true), to: url.deletingLastPathComponent().appendingPathComponent("modular-panel.png"))
         let starter = s.rack
         s.rack.order += [.sampleA, .sampleB, .sequence, .clock, .scope, .quant, .ampB, .euclid, .vcoC, .toggle]
         try draw(ModularPanel(preview: true), to: url.deletingLastPathComponent().appendingPathComponent("expanded-panel.png"))
         s.rack = starter
         try draw(Launcher(), to: url.deletingLastPathComponent().appendingPathComponent("studio-launcher.png"))
+        s.arrangement = roadside()
+        // ImageRenderer cannot capture AppKit text fields and steppers.
+        let view = NSHostingView(rootView: SongPanel().environment(s).preferredColorScheme(.dark))
+        view.frame = NSRect(x: 0, y: 0, width: 920, height: 700)
+        view.appearance = NSAppearance(named: .darkAqua)
+        view.layoutSubtreeIfNeeded()
+        guard let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) else {
+            fatalError("Could not capture the arranger")
+        }
+        view.cacheDisplay(in: view.bounds, to: bitmap)
+        guard let png = bitmap.representation(using: .png, properties: [:]) else {
+            fatalError("Could not encode the arranger")
+        }
+        try png.write(to: url.deletingLastPathComponent().appendingPathComponent("song-panel.png"))
+        s.arrangement = Arrangement()
     }
     s.muteDrums()
     s.set(.tempo, 120)
@@ -91,6 +140,7 @@ import AppKit
     s.poll()
     precondition(s.globalStep == 112 && s.head == 0 && s.drumHead == 0)
     s.chooseDrums(2)
+    s.chooseDrums(5, machine: .vector)
     s.choose(3)
     s.set(.tempo, 90)
     s.set(.swing, 0.2)
@@ -99,10 +149,10 @@ import AppKit
     precondition(s.sounding == 0 && s.playingDrums == 0 && s.globalStep == 124)
     _ = studio_test_rms(rate * 2 / 3 - 64)
     s.poll()
-    precondition(s.globalStep == 127 && s.sounding == 0 && s.playingDrums == 0)
+    precondition(s.globalStep == 127 && s.playingVector == 0 && s.sounding == 0 && s.playingDrums == 0)
     _ = studio_test_rms(128)
     s.poll()
-    precondition(s.globalStep == 128 && s.sounding == 3 && s.playingDrums == 2)
+    precondition(s.globalStep == 128 && s.playingVector == 5 && s.sounding == 3 && s.playingDrums == 2)
     s.transport()
     s.toggle(0, 0)
     s.toggle(11, 0)
@@ -122,6 +172,7 @@ import AppKit
 @MainActor private func checkRack() throws {
     let s = Studio(testRate: 48000)
     s.connect()
+    s.bypassSendsForTest()
     defer { s.shutdown() }
     s.muteDrums()
     s.mute()
@@ -200,4 +251,61 @@ import AppKit
     _ = studio_test_rms(48000)
     precondition(studio_test_rms(48000) < 0.0001)
     print("Stereo WAV passed 15 seconds. Scope, second player, loop and cut passed.")
+}
+
+extension Studio {
+    // A muted voice can leave several seconds of wet signal at the master.
+    // Measure the dry signal in tests of note releases and disconnected leads.
+    func bypassSendsForTest() {
+        editMix { $0.fx[0][0] = 0; $0.fx[1][0] = 0 }
+    }
+}
+
+@MainActor private func checkMixer() throws {
+    let s = Studio(testRate: 48000)
+    s.connect()
+    defer { s.shutdown() }
+    precondition(!mixer_control(0, 40, .nan) && !mixer_control(5, 50, 1) && !mixer_control(255,42,1))
+    s.toggleMixMute(5)
+    precondition(!s.rack.muted && s.mixMuted(6))
+    s.toggleMixMute(5)
+    s.setMixLevel(0,0.7)
+    s.editMix {
+        $0.strips[0].hall = 0
+        $0.strips[0].pan = 0
+        $0.strips[0].solo = true
+    }
+    s.transport()
+    _ = studio_test_rms(48000)
+    let left = studio_test_rms(48000)
+    precondition(s.kit.level == 0.7 && left > 0.001 && mixer_meter(0) > 0.01 && mixer_meter(1) < 0.0001)
+    precondition(mixer_meter(4) < 0.0001 && mixer_meter(14) > 0.01 && mixer_meter(49) > -100)
+    s.toggleMixMute(0)
+    _ = studio_test_rms(48000)
+    let quiet = studio_test_rms(12000)
+    precondition(s.drumMuted && quiet < 0.0001)
+    s.editMix {
+        $0.strips[0].pan = 1
+        $0.strips[0].echo = 0.9
+        $0.strips[0].order = [2,0,1,3]
+        $0.strips[0].slots[2] = Squeeze(present: true,sustain: 0.7)
+        $0.fx[0][1] = 3
+        $0.fx[3][1] = -4
+    }
+    s.toggleMixMute(0)
+    _ = studio_test_rms(96000)
+    _ = studio_test_rms(48000)
+    precondition(mixer_meter(1) > 0.01 && mixer_meter(0) < 0.0001)
+    s.toggleMixMute(0)
+    _ = studio_test_rms(12000)
+    let tail = studio_test_rms(24000)
+    precondition(tail > 0.0001 && s.error == nil)
+    let file = SongFile(name: "Mixer", state: s.snapshot)
+    let copy = try SongFile(data: file.encode(s.snapshot))
+    precondition(copy.initial.mixer == s.mixer && Mix.restore(s.mixer.data) == s.mixer)
+    let bad = Mix(["strips":["p16":["key":72,"pan":true,"order":[1,1,2,3],"eq":[2,-1,false]]],
+                   "wall":["ceiling":12],"echo":["time":100,"on":0]])
+    precondition(bad.strips[0].order == [0,1,2,3] && bad.strips[0].key == 0 && bad.strips[0].pan == 0.5)
+    precondition(bad.strips[0].eq == [1,0,0.5] && bad.fx[3][1] == 0 && bad.fx[0][1] == 5 && bad.fx[0][0] == 1)
+    print("Mixer solo, pan, mute, meters, echo tail and restore passed.",left,quiet,tail)
 }

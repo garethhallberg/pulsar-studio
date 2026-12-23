@@ -644,6 +644,8 @@ impl OrbitUnit {
     }
 
     pub fn stop(&mut self) {
+        // Keys can arrive before the next block refreshes the clock state.
+        self.running = false;
         self.voice.stop();
         self.gate_left = 0;
         self.held = 0;

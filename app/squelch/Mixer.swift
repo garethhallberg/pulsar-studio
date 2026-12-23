@@ -1,0 +1,145 @@
+import Foundation
+
+struct Squeeze: Sendable, Equatable {
+    var present = false, on = true
+    var sustain = 0.4, attack = 4.0, release = 0.4, mix = 1.0, level = 0.5
+
+    var controls: [Double] { [present && on ? 1 : 0, sustain, attack, release, mix, level] }
+}
+
+struct MixStrip: Sendable, Equatable {
+    var pan = 0.5, eq = [0.5, 0.5, 0.5]
+    var echo: Double, hall: Double
+    var solo = false, duck = 0.0, duckTime = 0.35, key = 0, drive = 0.0
+    var order = [0,1,2,3]
+    var slots = Array(repeating: Squeeze(), count: 4)
+
+    static let keys: [(Int,String)] = {
+        var list = [(0,"Kicks"),(2,"Sequencer"),(3,"Euclidean"),(5,"Orbit gate")]
+        for i in 0..<8 { list.append((17+i,"Conductor \(i+1)")) }
+        list += [(26,"Squelch gate"),(27,"Accent"),(28,"Slide"),(30,"Nova gate")]
+        for (kit,box) in ["P16","V9"].enumerated() {
+            for (row,voice) in ["BD","SD","CP","CH","OH","Acc"].enumerated() {
+                list.append((31+6*kit+row,box+" "+voice))
+            }
+        }
+        return list + [(43,"Bar"),(44,"Section"),(65,"AND"),(66,"OR"),(67,"XOR"),(71,"Switch B")]
+    }()
+
+    // Keep the two disjoint parameter ranges in engine order.
+    var controls: [Double] { [pan, eq[0], eq[1], eq[2], echo, hall, solo ? 1 : 0, duck, duckTime, Double(key)] }
+    var inserts: [Double] {
+        let packed = order.enumerated().reduce(0) { $0 | ($1.element << (2 * $1.offset)) }
+        return [drive, Double(packed)] + slots.flatMap(\.controls)
+    }
+}
+
+struct Mix: Sendable, Equatable {
+    static let names = ["p16","v9","sq","nv","ob","mod","mod2"]
+    var strips = [MixStrip(echo: 0, hall: 0.1), MixStrip(echo: 0, hall: 0.08),
+                  MixStrip(echo: 0.2, hall: 0), MixStrip(echo: 0.15, hall: 0.35),
+                  MixStrip(echo: 0.25, hall: 0.3), MixStrip(echo: 0, hall: 0), MixStrip(echo: 0, hall: 0.2)]
+
+    // File names, defaults and engine IDs share one definition. Echo time is
+    // stored as a menu position in songs and sent as a count of sixteenths.
+    enum Kind: Sendable {
+        case toggle, amount, steps([String]), ceiling
+    }
+    struct Effect: Sendable {
+        let name: String, base: Int
+        let settings: [(String,Double,Kind)]
+    }
+    static let times = [1.0,2,3,4,6,8]
+    static let attacks = ["0.1 ms","0.3 ms","1 ms","3 ms","10 ms","30 ms"]
+    static let effects = [
+        Effect(name: "echo", base: 10, settings: [
+            ("on",1,.toggle),("time",2,.steps(["1/16","1/8","3/16","1/4","3/8","1/2"])),
+            ("feedback",0.45,.amount),("tone",0.5,.amount),("wow",0.3,.amount),("ret",0.6,.amount)]),
+        Effect(name: "hall", base: 20, settings: [
+            ("on",1,.toggle),("size",0.6,.amount),("damp",0.5,.amount),("ret",0.5,.amount)]),
+        Effect(name: "glue", base: 30, settings: [
+            ("on",1,.toggle),("squash",0.35,.amount),("release",0.4,.amount),("attack",4,.steps(attacks)),
+            ("ratio",1,.steps(["2:1","4:1","10:1"])),("hpf",1,.toggle),("mix",1,.amount),("auto",0,.toggle)]),
+        Effect(name: "wall", base: 40, settings: [("on",1,.toggle),("ceiling",-1,.ceiling)])
+    ]
+    var fx = effects.map { $0.settings.map { $0.1 } }
+    var data: Data? { try? JSONSerialization.data(withJSONObject: fields) }
+    static func restore(_ data: Data?) -> Mix {
+        guard let data, let raw = try? JSONSerialization.jsonObject(with: data) as? [String:Any] else { return Mix() }
+        return Mix(raw)
+    }
+}
+
+extension Studio {
+    func editMix(_ edit: (inout Mix) -> Void) {
+        let old = mixer
+        edit(&mixer)
+        guard mixer != old else { return }
+        syncMix(old)
+        changed()
+    }
+
+    func syncMix(_ old: Mix? = nil) {
+        func push(_ channel: Int, _ base: Int, _ values: [Double], _ previous: [Double]?) {
+            for (i,v) in values.enumerated() where previous?[i] != v {
+                let value = channel == 255 && base+i == 11 ? Mix.times[Int(v)] : v
+                send(mixer_control(UInt32(channel), UInt32(base+i), value))
+            }
+        }
+        for (i,x) in mixer.strips.enumerated() where old?.strips[i] != x {
+            push(i, 40, x.controls, old?.strips[i].controls)
+            push(i, 400, x.inserts, old?.strips[i].inserts)
+        }
+        for (i,effect) in Mix.effects.enumerated() {
+            push(255, effect.base, mixer.fx[i], old?.fx[i])
+        }
+    }
+
+    func mixLevel(_ i: Int) -> Double {
+        switch i {
+        case 0: kit.level
+        case 1: vectorKit.level
+        case 2: value(.level)
+        case 3: nova.volume
+        case 4: orbit.volume
+        case 5: rack.knobs[.one] ?? RackDial.one.initial
+        case 6: rack.knobs[.two] ?? RackDial.two.initial
+        default: master
+        }
+    }
+
+    func setMixLevel(_ i: Int, _ v: Double) {
+        guard v.isFinite else { return }
+        switch i {
+        case 0: drumLevel(v)
+        case 1: drumLevel(v, machine: .vector)
+        case 2: set(.level, v)
+        case 3: editNova { $0.volume = v }
+        case 4: editOrbit { $0.volume = v }
+        case 5: adjust(.one,v)
+        case 6: adjust(.two,v)
+        default: setMaster(v)
+        }
+    }
+
+    func mixMuted(_ i: Int) -> Bool {
+        [drumMuted, vectorMuted, muted, nova.muted, orbit.muted, rack.muted, rack.secondMuted ?? rack.muted][i]
+    }
+
+    func toggleMixMute(_ i: Int) {
+        switch i {
+        case 0: muteDrums()
+        case 1: muteDrums(machine: .vector)
+        case 2: mute()
+        case 3: editNova { $0.muted.toggle() }
+        case 4: editOrbit { $0.muted.toggle() }
+        default:
+            // The rack button links both outputs until one is muted separately.
+            let second = rack.secondMuted ?? rack.muted
+            rack.secondMuted = i == 6 ? !second : second
+            if i == 5 { rack.muted.toggle() }
+            sendRackMute()
+            changed()
+        }
+    }
+}
