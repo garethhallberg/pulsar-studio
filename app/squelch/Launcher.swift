@@ -1,5 +1,6 @@
 import SwiftUI
 
+let vectorTint = Color(red: 0.37, green: 0.78, blue: 1)
 let lime = Color(red: 0.73, green: 0.97, blue: 0.29)
 let chassis = Color(red: 0.13, green: 0.14, blue: 0.15)
 
@@ -24,7 +25,7 @@ struct Launcher: View {
     @Environment(Studio.self) private var studio
     @Environment(\.openWindow) private var open
     var body: some View {
-        VStack(spacing: 18) {
+        VStack(spacing: 12) {
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("PULSAR").font(.system(size: 30, weight: .black).italic())
@@ -33,6 +34,21 @@ struct Launcher: View {
                 Spacer()
                 TransportButton(studio: studio)
             }
+            VStack(alignment: .leading, spacing: 5) {
+                HStack {
+                    Text((studio.dirty ? "● " : "") + (studio.document?.name ?? "Local session"))
+                        .lineLimit(1).truncationMode(.middle)
+                    Spacer()
+                    Button("Open…") { studio.openSong() }
+                    Button("Save") { studio.saveSong() }
+                }
+                if let problem = studio.recoveryError { Text(problem).foregroundStyle(coral) }
+            }.font(mono(11))
+            HStack {
+                PlaybackModes()
+                key("ORDER  ⌘8") { open(id: Desk.song.rawValue) }.frame(width: 94)
+            }
+            SongReadout()
             HStack(spacing: 4) {
                 ForEach(0..<16) { i in
                     Capsule().fill(studio.globalStep % 16 == i ? amber : .white.opacity(i % 4 == 0 ? 0.42 : 0.12))
@@ -44,9 +60,12 @@ struct Launcher: View {
                 Dial(synth: studio, c: .swing)
                 LevelDial(title: "Master", value: studio.master, initial: 0.75, update: studio.setMaster)
             }
-            instrument(.drums, lime, "⌘1", studio.kit.bank, studio.playingDrums, studio.drumMuted, studio.muteDrums)
+            instrument(.drums, lime, "⌘1", studio.kit.bank, studio.playingDrums, studio.drumMuted) { studio.muteDrums() }
+            instrument(.vector, vectorTint, "⌘2", studio.vectorKit.bank, studio.playingVector, studio.vectorMuted) {
+                studio.muteDrums(machine: .vector)
+            }
             instrument(.bass, amber, "⌘3", studio.bank, studio.sounding, studio.muted, studio.mute)
-            instrument(.modular, aqua, "⌘6", 0, 0, studio.rack.muted, studio.muteRack)
+            instrument(.modular, aqua, "⌘6", Int(studio.rack.bank ?? 0), studio.playingRack, studio.rack.bothMuted, studio.muteRack)
             HStack {
                 Lamp(on: studio.error == nil, tint: lime)
                 Text(studio.error ?? "CORE AUDIO   \(studio.sampleRate) Hz")
@@ -64,7 +83,7 @@ struct Launcher: View {
                 HStack {
                     Text(desk.title.uppercased()).font(.system(size: 16, weight: .heavy).italic())
                     Spacer()
-                    Text(desk == .modular ? "\(studio.rack.wires.count) LEADS" : playing >= 0 && playing < 8 && bank != playing
+                    Text(studio.hasPart ? (letters.indices.contains(playing) ? letters[playing] : "—") : desk == .modular ? "\(studio.rack.wires.count) LEADS" : playing >= 0 && playing < 8 && bank != playing
                          ? letters[playing] + " → " + letters[bank] : letters[bank]).font(mono(13))
                     Text(shortcut).font(mono(12)).padding(.leading, 6)
                 }.foregroundStyle(ink).padding(.horizontal, 13)

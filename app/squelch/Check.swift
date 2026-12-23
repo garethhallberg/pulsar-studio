@@ -5,6 +5,14 @@ import AppKit
     try checkClock(rate: 44100)
     try checkClock(rate: 48000)
     try checkRack()
+    try checkArrangement()
+    try checkVector()
+    if let i = CommandLine.arguments.firstIndex(of: "--vector-song"), i+1 < CommandLine.arguments.count {
+        try checkVectorSong(URL(fileURLWithPath: CommandLine.arguments[i+1]))
+    }
+    if let i = CommandLine.arguments.firstIndex(of: "--songs") {
+        try checkSongs(URL(fileURLWithPath: CommandLine.arguments[i+1]))
+    }
     let s = Studio(testRate: 48000)
     s.connect()
     defer { s.shutdown() }
@@ -22,12 +30,30 @@ import AppKit
         }
         try draw(Panel(synth: s), to: url)
         try draw(DrumPanel(), to: url.deletingLastPathComponent().appendingPathComponent("pulsar16-panel.png"))
+        s.vectorKit.banks[0] = vectorBeat
+        try draw(DrumPanel(machine: .vector), to: url.deletingLastPathComponent().appendingPathComponent("vector9-panel.png"))
+        s.vectorKit = .vector
         try draw(ModularPanel(preview: true), to: url.deletingLastPathComponent().appendingPathComponent("modular-panel.png"))
         let starter = s.rack
         s.rack.order += [.sampleA, .sampleB, .sequence, .clock, .scope, .quant, .ampB, .euclid, .vcoC, .toggle]
         try draw(ModularPanel(preview: true), to: url.deletingLastPathComponent().appendingPathComponent("expanded-panel.png"))
         s.rack = starter
         try draw(Launcher(), to: url.deletingLastPathComponent().appendingPathComponent("studio-launcher.png"))
+        s.arrangement = roadside()
+        // ImageRenderer cannot capture AppKit text fields and steppers.
+        let view = NSHostingView(rootView: SongPanel().environment(s).preferredColorScheme(.dark))
+        view.frame = NSRect(x: 0, y: 0, width: 920, height: 700)
+        view.appearance = NSAppearance(named: .darkAqua)
+        view.layoutSubtreeIfNeeded()
+        guard let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) else {
+            fatalError("Could not capture the arranger")
+        }
+        view.cacheDisplay(in: view.bounds, to: bitmap)
+        guard let png = bitmap.representation(using: .png, properties: [:]) else {
+            fatalError("Could not encode the arranger")
+        }
+        try png.write(to: url.deletingLastPathComponent().appendingPathComponent("song-panel.png"))
+        s.arrangement = Arrangement()
     }
     s.muteDrums()
     s.set(.tempo, 120)
@@ -91,6 +117,7 @@ import AppKit
     s.poll()
     precondition(s.globalStep == 112 && s.head == 0 && s.drumHead == 0)
     s.chooseDrums(2)
+    s.chooseDrums(5, machine: .vector)
     s.choose(3)
     s.set(.tempo, 90)
     s.set(.swing, 0.2)
@@ -99,10 +126,10 @@ import AppKit
     precondition(s.sounding == 0 && s.playingDrums == 0 && s.globalStep == 124)
     _ = studio_test_rms(rate * 2 / 3 - 64)
     s.poll()
-    precondition(s.globalStep == 127 && s.sounding == 0 && s.playingDrums == 0)
+    precondition(s.globalStep == 127 && s.playingVector == 0 && s.sounding == 0 && s.playingDrums == 0)
     _ = studio_test_rms(128)
     s.poll()
-    precondition(s.globalStep == 128 && s.sounding == 3 && s.playingDrums == 2)
+    precondition(s.globalStep == 128 && s.playingVector == 5 && s.sounding == 3 && s.playingDrums == 2)
     s.transport()
     s.toggle(0, 0)
     s.toggle(11, 0)

@@ -16,11 +16,11 @@ int64_t studio_position(void);
 double studio_test_rms(uint32_t frames);
 
 uint32_t studio_rate(void);
-bool drum_voice(uint32_t row, double level, double tune, double decay);
-bool drum_hit(uint32_t row, bool accent);
-bool drum_step(uint32_t bank, uint32_t row, uint32_t index, bool on);
-bool drum_bank(uint32_t bank);
-bool drum_length(uint32_t bank, uint32_t length);
+bool drum_voice(bool vector, uint32_t row, double level, double tune, double decay);
+bool drum_hit(bool vector, uint32_t row, bool accent);
+bool drum_step(bool vector, uint32_t bank, uint32_t row, uint32_t index, bool on);
+bool drum_bank(bool vector, uint32_t bank);
+bool drum_length(bool vector, uint32_t bank, uint32_t length);
 
 bool rack_wire(uint32_t input, uint32_t source);
 bool rack_knob(uint32_t index, double value);
@@ -28,3 +28,10 @@ bool rack_setting(uint32_t id, double value);
 bool rack_sample(uint32_t slot, const int16_t *pcm, size_t frames);
 float rack_trace(uint32_t index);
 bool rack_bank(uint32_t bank);
+
+bool studio_section(uint32_t index, uint32_t bars, double tempo, uint32_t banks,
+                    uint32_t fills, uint32_t mutes, uint32_t effects);
+bool studio_entry(uint32_t index, uint32_t section);
+bool studio_order_length(uint32_t length);
+bool studio_mode(uint32_t mode);
+bool studio_cue(uint32_t index);

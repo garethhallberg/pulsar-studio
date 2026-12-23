@@ -119,7 +119,7 @@ def build(filename, first_number=0):
 
     output = page.replace("PAGE_TITLE", heading).replace("INTRO", render(lead))
     output = output.replace("NAVIGATION", "\n".join(links)).replace("CHAPTERS", "\n".join(sections))
-    if filename == "native/guide.md":
+    if filename.startswith("native/"):
         output = output.replace("</svg>Pulsar Studio", "</svg>Pulsar Native")
         output = output.replace("</style>", "main img{display:block;max-width:100%;height:auto;margin:24px auto;border-radius:8px}\n</style>")
     (docs / filename).with_suffix(".html").write_text(output, encoding="utf-8")
@@ -129,3 +129,4 @@ build("tutorials.md")
 build("modular-workshop.md")
 build("first-cables.md", first_number=1)
 build("native/guide.md")
+build("native/testing-0.2.5.md", first_number=1)

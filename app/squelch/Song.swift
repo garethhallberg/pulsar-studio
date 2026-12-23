@@ -1,0 +1,456 @@
+import Foundation
+
+enum SongError: LocalizedError {
+    case invalid(String), newer, tooLarge, conflict
+    var errorDescription: String? {
+        switch self {
+        case .invalid(let part): "Cannot read this Pulsar song. Check the \(part)."
+        case .newer: "This song requires a newer version of Pulsar Native."
+        case .tooLarge: "This song exceeds the 128 MiB file limit."
+        case .conflict: "The file has changed on disk. Use Save As to keep both versions."
+        }
+    }
+}
+
+private typealias Object = [String: Any]
+private func number(_ raw: Any?, _ fallback: Double, _ range: ClosedRange<Double> = 0...1) -> Double {
+    guard let n = raw as? NSNumber, CFGetTypeID(n) != CFBooleanGetTypeID(), n.doubleValue.isFinite else { return fallback }
+    return min(range.upperBound, max(range.lowerBound, n.doubleValue))
+}
+private func flag(_ raw: Any?) -> Bool {
+    guard let n = raw as? NSNumber else { return false }
+    return CFGetTypeID(n) == CFBooleanGetTypeID() && n.boolValue
+}
+private extension Dictionary where Key == String, Value == Any {
+    func object(_ key: String) -> Object { self[key] as? Object ?? [:] }
+    func item(_ key: String, _ index: Int) -> Any? {
+        guard let a = self[key] as? [Any], a.indices.contains(index) else { return nil }
+        return a[index]
+    }
+    func pattern(_ i: Int) -> Object {
+        if self["banks"] == nil && i == 0 { return self }
+        return item("banks", i) as? Object ?? [:]
+    }
+    var length: Int { Int(number(self["len"], 16, 1...16)) }
+    var bankIndex: Int { Int(number(self["bank"], 0, 0...7)) }
+}
+
+private extension Kit {
+    init(song: Object, machine: DrumMachine) {
+        self = machine == .vector ? .vector : Kit()
+        bank = song.bankIndex
+        level = number(song["vol"], 0.8)
+        let ids = machine.ids
+        for row in ids.indices {
+            let v = song.item("v", row) as? Object ?? [:]
+            settings[row] = Voice(level: number(v["lv"], settings[row].level),
+                                  tune: number(v["tu"], 0.5), decay: number(v["dc"], 0.5))
+        }
+        for b in banks.indices {
+            let rhythm = song.pattern(b), rows = rhythm.object("pat")
+            banks[b] = Rhythm(length: rhythm.length)
+            for row in ids.indices {
+                for i in 0..<16 where flag(rows.item(ids[row], i)) { banks[b].rows[row] |= 1 << i }
+            }
+        }
+    }
+
+    func fields(_ machine: DrumMachine, muted: Bool) -> Object {
+        let ids = machine.ids
+        let patterns: [Object] = banks.map { rhythm in
+            var rows: Object = [:]
+            for r in ids.indices { rows[ids[r]] = (0..<16).map { rhythm.on(r, $0) } }
+            return ["len": rhythm.length, "pat": rows]
+        }
+        return ["banks": patterns, "bank": bank, "vol": level, "mute": muted,
+                "v": settings.map { ["lv": $0.level, "tu": $0.tune, "dc": $0.decay] }]
+    }
+}
+
+struct SongState: Sendable {
+    var arrangement = Arrangement()
+    var patch = Patch()
+    var kit = Kit()
+    var vectorKit = Kit.vector
+    var vectorMuted = false
+    var rack = Rack()
+    var master = 0.75
+    var muted = false
+    var drumMuted = false
+    var recordings = [Recording?](repeating: nil, count: 2)
+    private static let synth: [(Control,String)] = [(.tune,"tune"),(.cutoff,"cut"),(.resonance,"res"),
+        (.envelope,"env"),(.decay,"dec"),(.accent,"acc"),(.drive,"dist")]
+
+    init() {}
+
+    fileprivate init(_ root: Object) throws {
+        arrangement = Arrangement(root.object("song"))
+        let units = root.object("units")
+        let sq = units.object("sq"), p = sq.object("p"), drums = units.object("p16")
+        master = number(root["master"], 0.85)
+        patch.values[Control.tempo.rawValue] = number(root["tempo"], 120, 60...180).rounded()
+        patch.values[Control.swing.rawValue] = number(root["swing"], 0, 0...0.6)
+        patch.values[Control.level.rawValue] = number(sq["vol"], 0.7)
+        for (c,key) in Self.synth {
+            patch.values[c.rawValue] = c.bounded(number(p[key], c.initial, c.range))
+        }
+        patch.square = p["wave"] as? String == "square"
+        patch.bank = sq.bankIndex
+        muted = flag(sq["mute"])
+        kit = Kit(song: drums, machine: .pulsar)
+        drumMuted = flag(drums["mute"])
+        let vector = units.object("v9")
+        vectorKit = Kit(song: vector, machine: .vector)
+        vectorMuted = flag(vector["mute"])
+        for b in 0..<8 {
+            let bass = sq.pattern(b)
+            patch.banks[b] = Pattern(length: bass.length)
+            for i in 0..<16 {
+                let step = bass.item("notes", i) as? Object ?? [:]
+                patch.banks[b].notes[i] = Step(note: Int(number(step["n"], 0, 0...12)),
+                    octave: Int(number(step["o"], 0, -1...1)), accent: flag(step["a"]),
+                    slide: flag(step["s"]), gate: flag(step["g"]))
+            }
+        }
+        try readRack(units.object("mod"), layout: root.object("nativeRack"))
+    }
+
+    private mutating func readRack(_ m: Object, layout: Object) throws {
+        rack.wires = [:]
+        rack.bank = UInt32(m.bankIndex)
+        rack.muted = flag(m["mute"])
+        rack.secondMuted = flag(m["mute2"])
+        rack.knobs[.one] = number(m["vol"], 0.6)
+        rack.knobs[.two] = number(m["vol2"], 0.6)
+        if let labels = layout["order"] as? [String] {
+            let order = labels.compactMap(Module.init(rawValue:))
+            if Set(order).count == order.count && Set(Rack.starter).isSubset(of: order) { rack.order = order }
+        }
+        rack.columns = Int(number(layout["columns"], 5, 3...8))
+        func include(_ module: Module) {
+            if !rack.order.contains(module) { rack.order.append(module) }
+        }
+        for i in Inlet.allCases {
+            let id = number(m.item("inputs", Int(i.rawValue)), 0, 0...Double(UInt32.max))
+            guard id.rounded() == id, let o = Outlet(rawValue: UInt32(id)) else { continue }
+            rack.wires[i] = o
+            include(Jack.input(i).details.module)
+            include(Jack.output(o).details.module)
+        }
+        let defaults: [Double] = [0.22,0.04,0.14,0.55,0.04,0.02,0.1,0.08,0.06,0.5,0.502,0.32,0.35]
+        for d in RackDial.allCases where d.rawValue < 13 {
+            let i = Int(d.rawValue)
+            rack.knobs[d] = number(m.item("knobs", i), defaults[i])
+        }
+        let conductor = m.object("conductor")
+        var settings = Rack.defaults
+        for (id, initial) in Rack.defaults {
+            let raw: Any?
+            switch id {
+            case 0...48: raw = m.item("knobs", Int(id))
+            case 100...163: raw = m.item("notes", Int(id-100))
+            case 170...249:
+                let row = conductor.item("channels", Int(id-170)/10) as? [Any] ?? []
+                let field = Int(id-170)%10
+                raw = row.indices.contains(field) ? row[field] : nil
+            case 250: raw = conductor["time"]
+            case 251: raw = conductor["seed"]
+            case 256: raw = m["root"]
+            case 257: raw = m["scale"]
+            default: continue
+            }
+            let v = number(raw, id >= 100 && id < 164 ? 0 : initial, 0...65535)
+            if Rack.valid(id, v) { settings[id] = v }
+        }
+        for slot in 0..<2 {
+            let sample = m.item("samples", slot) as? Object ?? [:]
+            settings[358+UInt32(slot)] = flag(sample["loop"]) ? 1 : 0
+            guard let text = sample["data"] as? String, !text.isEmpty else { continue }
+            guard text.utf8.count <= Recording.limit*8/3, let pcm = Data(base64Encoded: text),
+                  pcm.count.isMultiple(of: 2), pcm.count <= Recording.limit*2 else { throw SongError.invalid("sample data") }
+            recordings[slot] = Recording(name: String((sample["name"] as? String ?? "Sample").prefix(120)), pcm: pcm)
+            include(slot == 0 ? .sampleA : .sampleB)
+        }
+        rack.settings = settings
+    }
+
+    fileprivate func fields() -> Object {
+        var p: Object = ["wave": patch.square ? "square" : "sawtooth"]
+        for (c,key) in Self.synth { p[key] = patch.values[c.rawValue] }
+        let bass: [Object] = patch.banks.map { b in
+            let steps: [Object] = b.notes.map { ["n": $0.note, "o": $0.octave, "g": $0.gate, "a": $0.accent, "s": $0.slide] }
+            return ["len": b.length, "notes": steps]
+        }
+        let sq: Object = ["banks": bass, "p": p, "bank": patch.bank, "mute": muted, "vol": patch.values[Control.level.rawValue]]
+        return ["song": arrangement.fields, "tempo": patch.values[0], "swing": patch.values[1], "master": master,
+                "units": ["sq": sq, "p16": kit.fields(.pulsar, muted: drumMuted),
+                          "v9": vectorKit.fields(.vector, muted: vectorMuted), "mod": rackFields()],
+                "nativeRack": ["order": rack.order.map(\.rawValue), "columns": rack.columns ?? 5] as Object]
+    }
+
+    private func rackFields() -> Object {
+        var inputs = [UInt32](repeating: 0, count: 51)
+        for (i,o) in rack.wires { inputs[Int(i.rawValue)] = o.rawValue }
+        var knobs = (0..<49).map { rack.setting(UInt32($0)) }
+        for d in RackDial.allCases where d.rawValue < 13 { knobs[Int(d.rawValue)] = rack.knobs[d] ?? d.initial }
+        let channels = (0..<8).map { i in (0..<10).map { rack.setting(UInt32(170 + i*10 + $0)) } }
+        let conductor: Object = ["channels": channels, "seed": rack.setting(251), "time": rack.setting(250)]
+        let samples: [Object] = recordings.enumerated().map { i,r in
+            ["name": r?.name ?? "", "data": r?.pcm.base64EncodedString() ?? "", "loop": rack.setting(UInt32(358+i)) == 1]
+        }
+        return ["bank": rack.bank ?? 0, "vol": rack.knobs[.one] ?? 0.42, "vol2": rack.knobs[.two] ?? 0.42,
+                "mute": rack.muted, "mute2": rack.secondMuted ?? rack.muted, "inputs": inputs, "knobs": knobs,
+                "notes": (100..<164).map { rack.setting(UInt32($0)) }, "samples": samples, "conductor": conductor,
+                "root": rack.setting(256), "scale": rack.setting(257)]
+    }
+}
+
+// Preserve the original document, including fields that Native cannot yet play.
+// Only overlay differences between the imported controls and their current values.
+struct SongFile: Sendable {
+    static let limit = 128 * 1024 * 1024
+    let original: Data?
+    let name: String
+    let initial: SongState
+
+    init(name: String, state: SongState) {
+        self.name = name
+        initial = state
+        original = nil
+    }
+
+    init(data: Data) throws {
+        guard data.count <= Self.limit else { throw SongError.tooLarge }
+        guard let root = try JSONSerialization.jsonObject(with: data) as? Object,
+              root["format"] as? String == "pulsar-song" else { throw SongError.invalid("file format") }
+        let version = number(root["version"], 0, 0...65535)
+        if version > 1 { throw SongError.newer }
+        guard version == 1 else { throw SongError.invalid("version") }
+        if let units = root["units"], !(units is Object) { throw SongError.invalid("instrument list") }
+        let title = (root["name"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        name = title.isEmpty ? "Untitled" : title
+        initial = try SongState(root)
+        original = data
+    }
+
+    static func read(_ url: URL) throws -> Data {
+        let f = try FileHandle(forReadingFrom: url)
+        defer { try? f.close() }
+        guard try f.seekToEnd() <= UInt64(limit) else { throw SongError.tooLarge }
+        try f.seek(toOffset: 0)
+        let data = try f.read(upToCount: limit+1) ?? Data()
+        guard data.count <= limit else { throw SongError.tooLarge }
+        return data
+    }
+
+    private static func overlay(_ value: Any, before: Any?, source: Any?) -> Any {
+        guard let source else { return value }
+        if let object = value as? Object, let old = before as? Object, var result = source as? Object {
+            for (key,item) in object {
+                if let previous = old[key] as? NSObject, previous.isEqual(item) { continue }
+                result[key] = overlay(item, before: old[key], source: result[key])
+            }
+            return result
+        }
+        if let array = value as? [Any], let old = before as? [Any], var result = source as? [Any] {
+            for (i,item) in array.enumerated() {
+                if i >= result.count { result.append(item); continue }
+                let previous = old.indices.contains(i) ? old[i] : nil
+                if let previous = previous as? NSObject, previous.isEqual(item) { continue }
+                result[i] = overlay(item, before: previous, source: result[i])
+            }
+            return result
+        }
+        return value
+    }
+
+    func encode(_ state: SongState, title: String? = nil) throws -> Data {
+        var root = state.fields()
+        if let original {
+            let before = initial.fields()
+            if title == nil && state.arrangement.sections == initial.arrangement.sections && NSDictionary(dictionary: before).isEqual(to: root) { return original }
+            let raw = try JSONSerialization.jsonObject(with: original)
+            guard var merged = Self.overlay(root, before: before, source: raw) as? Object else {
+                throw SongError.invalid("document")
+            }
+            // Sections can move or disappear. Match retained metadata by source
+            // section, and replace the variable-length order including any cuts.
+            let a = state.arrangement, old = initial.arrangement
+            var song = merged.object("song")
+            if a.order != old.order { song["order"] = a.order }
+            if a.sections != old.sections {
+                let source = (raw as? Object)?.object("song")["sections"] as? [Any] ?? []
+                song["sections"] = a.sections.map { part -> Any in
+                    guard let i = part.sourceIndex, old.sections.indices.contains(i),
+                          source.indices.contains(i) else { return part.fields }
+                    return Self.overlay(part.fields, before: old.sections[i].fields, source: source[i])
+                }
+            }
+            if a.order != old.order || a.sections != old.sections { merged["song"] = song }
+            root = merged
+        } else {
+            root["format"] = "pulsar-song"
+            root["version"] = 1
+            root["name"] = name
+        }
+        if let title { root["name"] = title }
+        var data = try JSONSerialization.data(withJSONObject: root, options: [.sortedKeys, .withoutEscapingSlashes])
+        data.append(10)
+        guard data.count <= Self.limit else { throw SongError.tooLarge }
+        return data
+    }
+
+    static func writeRecovery(_ data: Data, to url: URL) throws {
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try data.write(to: url, options: .atomic)
+    }
+
+    func write(_ state: SongState, to url: URL, replacing: Bool) throws -> SongFile {
+        let stem = url.deletingPathExtension()
+        let title = (stem.pathExtension == "pulsar" ? stem.deletingPathExtension() : stem).lastPathComponent
+        let data = try encode(state, title: replacing ? nil : title)
+        let result = try SongFile(data: data)
+        if replacing {
+            guard let original, (try? Self.read(url)) == original else { throw SongError.conflict }
+        } else if FileManager.default.fileExists(atPath: url.path) {
+            // Do not let Save As replace a newer song that Open would refuse.
+            let existing = try Self.read(url)
+            if let root = try? JSONSerialization.jsonObject(with: existing) as? Object,
+               root["format"] as? String == "pulsar-song", number(root["version"], 0, 0...65535) > 1 {
+                throw SongError.newer
+            }
+        }
+        try data.write(to: url, options: .atomic)
+        return result
+    }
+}
+
+enum PlayMode: String, CaseIterable, Sendable {
+    case pattern, song, live
+    var id: UInt32 {
+        switch self { case .pattern: 0; case .song: 1; case .live: 2 }
+    }
+}
+
+struct SongPart: Sendable, Equatable {
+    var sourceIndex: Int?
+    var name: String
+    var bars: Int
+    var tempo: Double
+    var banks: [Int]
+    var fills: [Int]
+    var mutes: [Bool]
+    var echo: Bool
+    var hall: Bool
+
+    fileprivate init(_ s: Object) {
+        let title = (s["name"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        name = title.isEmpty ? "Section" : String(title.prefix(20))
+        let length = Int(number(s["bars"], 4, 0...64))
+        bars = length == 0 ? 4 : length
+        let bpm = number(s["tempo"], 0, 0...300)
+        tempo = (60...200).contains(bpm) ? bpm : 0
+        func slots(_ key: String) -> [Int] {
+            (0..<6).map { i in
+                let v = number(s.item(key, i), -1, -1...8)
+                return v.rounded() == v && v < 8 ? Int(v) : -1
+            }
+        }
+        banks = slots("banks")
+        fills = slots("fills")
+        mutes = (0..<6).map { flag(s.item("mutes", $0)) }
+        echo = (s["echo"] as? Bool) ?? true
+        hall = (s["hall"] as? Bool) ?? true
+    }
+
+    fileprivate var fields: Object {
+        ["name": name, "bars": bars, "tempo": tempo, "banks": banks, "fills": fills,
+         "mutes": mutes, "echo": echo, "hall": hall]
+    }
+
+    func sendToEngine(_ index: Int) -> Bool {
+        func pack(_ values: [Int]) -> UInt32 {
+            values.enumerated().reduce(0) { $0 | UInt32($1.element & 15) << (4 * $1.offset) }
+        }
+        let mask = mutes.indices.reduce(UInt32(0)) { $0 | (mutes[$1] ? 1 << $1 : 0) }
+        return studio_section(UInt32(index), UInt32(bars), tempo, pack(banks), pack(fills), mask,
+                              (echo ? 1 : 0) | (hall ? 2 : 0))
+    }
+
+    var hasNativePart: Bool {
+        [0,1,2,5].contains { !mutes[$0] && (banks[$0] >= 0 || fills[$0] >= 0) }
+    }
+}
+
+struct Arrangement: Sendable {
+    var mode = PlayMode.pattern
+    var cue = 0
+    var sections: [SongPart] = []
+    var order: [Int] = []
+
+    init() {}
+
+    var bars: Int { order.reduce(0) { $0 + sections[$1].bars } }
+    var localData: Data? { try? JSONSerialization.data(withJSONObject: fields) }
+
+    init(localData: Data) throws {
+        guard let song = try JSONSerialization.jsonObject(with: localData) as? Object else {
+            throw SongError.invalid("local arrangement")
+        }
+        self.init(song)
+    }
+
+    mutating func add(banks: [Int]) {
+        guard sections.count < 16 else { return }
+        sections.append(SongPart(["name": "Section \(sections.count + 1)", "banks": banks]))
+    }
+
+    mutating func duplicate(_ i: Int) {
+        guard sections.indices.contains(i), sections.count < 16 else { return }
+        var copy = sections[i]
+        copy.name = String(copy.name.prefix(15)) + " copy"
+        sections.append(copy)
+    }
+
+    mutating func delete(_ i: Int) {
+        guard sections.indices.contains(i) else { return }
+        sections.remove(at: i)
+        order = order.filter { $0 != i }.map { $0 > i ? $0 - 1 : $0 }
+        cue = cue == i ? 0 : (cue > i ? cue - 1 : cue)
+        if sections.isEmpty { mode = .pattern }
+    }
+
+    mutating func insert(_ section: Int, at index: Int) {
+        guard sections.indices.contains(section), order.count < 64, (0...order.count).contains(index) else { return }
+        order.insert(section, at: index)
+    }
+
+    mutating func move(_ from: Int, to: Int) {
+        guard order.indices.contains(from), order.indices.contains(to) else { return }
+        let part = order.remove(at: from)
+        order.insert(part, at: to)
+    }
+
+    fileprivate init(_ song: Object) {
+        guard let list = song["sections"] as? [Any], !list.isEmpty else { return }
+        sections = list.prefix(16).enumerated().map { i, raw in
+            var part = SongPart(raw as? Object ?? [:])
+            part.sourceIndex = i
+            return part
+        }
+        mode = PlayMode(rawValue: song["mode"] as? String ?? "") ?? .pattern
+        func index(_ raw: Any?) -> Int? {
+            let n = number(raw, -1, -1...16)
+            return n.rounded() == n && sections.indices.contains(Int(n)) ? Int(n) : nil
+        }
+        cue = index(song["cue"]) ?? 0
+        for raw in song["order"] as? [Any] ?? [] {
+            if let i = index(raw) { order.append(i) }
+            if order.count == 64 { break }
+        }
+    }
+
+    fileprivate var fields: Object {
+        ["mode": mode.rawValue, "cue": cue, "sections": sections.map(\.fields), "order": order]
+    }
+}

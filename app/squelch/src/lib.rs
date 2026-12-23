@@ -33,14 +33,25 @@ fn report(status: Status) {
             dst.store(value.to_bits(), Ordering::Relaxed);
         }
     }
-    if let Status::Step { n, pb, .. } = status {
-        // Keep the sounding bank and global step in a single coherent snapshot.
-        let banks = ((pb >> (4 * unit::SQ)) & 15) | ((pb & 15) << 4);
+    if let Status::Step { n, pb, sp, bpm, .. } = status {
+        // One atomic snapshot for all windows. See Studio.globalStep in Swift.
+        let banks = ((pb >> (4 * unit::SQ)) & 15)
+            | ((pb & 15) << 4)
+            | (((pb >> (4 * unit::MOD)) & 15) << 8);
+        let part = if sp < 0 {
+            0
+        } else {
+            (1 << 16) | (sp & 63) | (((sp >> 8) & 15) << 6) | (((sp >> 16) & 63) << 10)
+        };
         POSITION.store(
             if n < 0 {
                 -1
             } else {
-                n * 256 + i64::from(banks)
+                (n << 41)
+                    | (i64::from((pb >> (4 * unit::V9)) & 15) << 37)
+                    | ((bpm.round() as i64 & 255) << 29)
+                    | (i64::from(part) << 12)
+                    | i64::from(banks)
             },
             Ordering::Relaxed,
         );
@@ -119,6 +130,9 @@ pub extern "C" fn studio_control(control: u32, value: f64) -> bool {
         18 => (unit::MOD2, param::LEVEL),
         19 => (unit::MOD, param::MUTE),
         20 => (unit::MOD2, param::MUTE),
+        21 => (unit::V9, param::LEVEL),
+        22 => (unit::V9, param::MUTE),
+        23 => (unit::V9, param::ACCENT_LEVEL),
         _ => return false,
     };
     send("set_param", &[u as f64, id as f64, value])
@@ -195,33 +209,41 @@ pub extern "C" fn studio_test_rms(frames: u32) -> f64 {
     (samples.iter().map(|&x| f64::from(x).powi(2)).sum::<f64>() / samples.len() as f64).sqrt()
 }
 
+fn drum_unit(vector: bool) -> f64 {
+    if vector {
+        unit::V9 as f64
+    } else {
+        unit::P16 as f64
+    }
+}
+
 #[no_mangle]
-pub extern "C" fn drum_voice(row: u32, level: f64, tune: f64, decay: f64) -> bool {
+pub extern "C" fn drum_voice(vector: bool, row: u32, level: f64, tune: f64, decay: f64) -> bool {
     row < 11
         && send(
             "set_drum_voice",
-            &[unit::P16 as f64, row as f64, level, tune, decay],
+            &[drum_unit(vector), row as f64, level, tune, decay],
         )
 }
 
 #[no_mangle]
-pub extern "C" fn drum_hit(row: u32, accent: bool) -> bool {
+pub extern "C" fn drum_hit(vector: bool, row: u32, accent: bool) -> bool {
     row < 11
         && send(
             "drum_trigger",
-            &[unit::P16 as f64, row as f64, accent as u8 as f64],
+            &[drum_unit(vector), row as f64, accent as u8 as f64],
         )
 }
 
 #[no_mangle]
-pub extern "C" fn drum_step(bank: u32, row: u32, index: u32, on: bool) -> bool {
+pub extern "C" fn drum_step(vector: bool, bank: u32, row: u32, index: u32, on: bool) -> bool {
     bank < 8
         && row < 12
         && index < 16
         && send(
             "set_drum_step",
             &[
-                unit::P16 as f64,
+                drum_unit(vector),
                 bank as f64,
                 row as f64,
                 index as f64,
@@ -231,17 +253,17 @@ pub extern "C" fn drum_step(bank: u32, row: u32, index: u32, on: bool) -> bool {
 }
 
 #[no_mangle]
-pub extern "C" fn drum_bank(bank: u32) -> bool {
-    bank < 8 && send("select_bank", &[unit::P16 as f64, bank as f64])
+pub extern "C" fn drum_bank(vector: bool, bank: u32) -> bool {
+    bank < 8 && send("select_bank", &[drum_unit(vector), bank as f64])
 }
 
 #[no_mangle]
-pub extern "C" fn drum_length(bank: u32, length: u32) -> bool {
+pub extern "C" fn drum_length(vector: bool, bank: u32, length: u32) -> bool {
     bank < 8
         && (1..=16).contains(&length)
         && send(
             "set_length",
-            &[unit::P16 as f64, bank as f64, length as f64],
+            &[drum_unit(vector), bank as f64, length as f64],
         )
 }
 
@@ -311,4 +333,49 @@ pub unsafe extern "C" fn rack_sample(slot: u32, pcm: *const i16, frames: usize) 
 #[no_mangle]
 pub extern "C" fn rack_bank(bank: u32) -> bool {
     bank < 8 && send("select_bank", &[unit::MOD as f64, bank as f64])
+}
+
+// Use the engine's six-unit order. Each nibble is A–H or 15 for no bank.
+#[no_mangle]
+pub extern "C" fn studio_section(
+    index: u32,
+    bars: u32,
+    tempo: f64,
+    banks: u32,
+    fills: u32,
+    mutes: u32,
+    effects: u32,
+) -> bool {
+    if index >= 16 || !(1..=64).contains(&bars) || (tempo != 0. && !(60.0..=200.0).contains(&tempo))
+    {
+        return false;
+    }
+    let mut args = [0.; 17];
+    args[..3].copy_from_slice(&[index as f64, bars as f64, tempo]);
+    for (part, packed) in [banks, fills].into_iter().enumerate() {
+        for unit in 0..6 {
+            let b = (packed >> (unit * 4)) & 15;
+            args[3 + part * 6 + unit] = if b < 8 { b as f64 } else { 255. };
+        }
+    }
+    args[15] = (mutes & 63) as f64;
+    args[16] = (effects & 3) as f64;
+    send("set_section", &args)
+}
+
+#[no_mangle]
+pub extern "C" fn studio_entry(index: u32, section: u32) -> bool {
+    index < 64 && section < 16 && send("set_song_entry", &[index as f64, section as f64])
+}
+#[no_mangle]
+pub extern "C" fn studio_order_length(length: u32) -> bool {
+    length <= 64 && send("set_song_length", &[length as f64])
+}
+#[no_mangle]
+pub extern "C" fn studio_mode(mode: u32) -> bool {
+    mode < 3 && send("set_mode", &[mode as f64])
+}
+#[no_mangle]
+pub extern "C" fn studio_cue(index: u32) -> bool {
+    index < 16 && send("trigger_section", &[index as f64])
 }

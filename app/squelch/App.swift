@@ -15,27 +15,34 @@ enum NativeStudio {
 @MainActor final class Session: NSObject, NSApplicationDelegate {
     let studio = Studio()
     var restored = false
-    func applicationDidFinishLaunching(_ notification: Notification) { studio.connect() }
+    func applicationDidFinishLaunching(_ notification: Notification) { studio.connect(); studio.offerRecovery() }
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        studio.confirmClose() ? .terminateNow : .terminateCancel
+    }
     func applicationWillTerminate(_ notification: Notification) { studio.shutdown() }
 }
 
 enum Desk: String, CaseIterable {
-    case studio, drums, bass, modular
+    case studio, drums, vector, bass, modular, song
     var title: String {
         switch self {
         case .studio: "Studio"
         case .drums: "Pulsar-16"
+        case .vector: "Vector-9"
         case .bass: "Squelch-03"
         case .modular: "Modular"
+        case .song: "Song"
         }
     }
     var shortcut: KeyEquivalent {
         switch self {
         case .studio: "0"
         case .drums: "1"
+        case .vector: "2"
         case .bass: "3"
         case .modular: "6"
+        case .song: "8"
         }
     }
 }
@@ -57,6 +64,8 @@ struct Workspace: View {
             switch desk {
             case .studio: Launcher()
             case .modular: ModularPanel()
+            case .song: SongPanel()
+            case .vector: ScaledPanel(height: 636) { DrumPanel(machine: .vector) }
             case .drums: ScaledPanel(height: 636) { DrumPanel() }
             case .bass: ScaledPanel(height: 620) { Panel(synth: session.studio) }
             }
@@ -68,7 +77,7 @@ struct Workspace: View {
             guard !session.restored else { return }
             session.restored = true
             let defaults = UserDefaults.standard
-            for d in Desk.allCases where d != desk && (defaults.object(forKey: d.rawValue) as? Bool ?? (d != .modular)) {
+            for d in Desk.allCases where d != desk && (defaults.object(forKey: d.rawValue) as? Bool ?? (d != .modular && d != .song && d != .vector)) {
                 open(id: d.rawValue)
             }
         }
@@ -99,7 +108,7 @@ struct WindowFrame: NSViewRepresentable {
             guard let window else { return }
             NotificationCenter.default.removeObserver(self)
             let name = "Native-" + desk.rawValue
-            if desk == .bass || desk == .drums {
+            if desk == .bass || desk == .drums || desk == .vector {
                 window.contentAspectRatio = NSSize(width: 1050, height: desk == .drums ? 636 : 620)
             }
             let restored = window.setFrameUsingName(name)
@@ -139,8 +148,10 @@ struct StudioApp: App {
         window(.studio)
             .commands { StudioCommands(studio: session.studio) }
         window(.drums)
+        window(.vector)
         window(.bass)
         window(.modular)
+        window(.song)
     }
     private func window(_ desk: Desk) -> some Scene {
         Window(desk.title, id: desk.rawValue) {
@@ -154,6 +165,16 @@ struct StudioCommands: Commands {
     let studio: Studio
     @FocusedValue(\.desk) private var focused
     var body: some Commands {
+        CommandGroup(replacing: .newItem) {
+            Button("New Song") { studio.newSong() }.keyboardShortcut("n")
+            Button("Open Song…") { studio.openSong() }.keyboardShortcut("o")
+            Divider()
+            Button("Save Song") { studio.saveSong() }.keyboardShortcut("s")
+            Button("Save Song As…") { studio.saveSong(asCopy: true) }
+                .keyboardShortcut("s", modifiers: [.command, .shift])
+            Divider()
+            Button("Return to Local Session") { studio.returnToLocal() }.disabled(studio.document == nil)
+        }
         CommandGroup(replacing: .help) {
             Button("Pulsar Native Tutorials") {
                 guard let url = Bundle.main.url(forResource: "guide", withExtension: "html",
@@ -177,22 +198,25 @@ struct StudioCommands: Commands {
         }
         CommandMenu("Pattern") {
             Button("Copy Pattern") {
-                if drumsFocused { studio.drumClipboard = studio.kit.current } else { studio.copy() }
+                if focused == .vector { studio.vectorClipboard = studio.vectorKit.current }
+                else if drumsFocused { studio.drumClipboard = studio.kit.current } else { studio.copy() }
             }.keyboardShortcut("c").disabled(!inEditor)
             Button("Paste Pattern") {
-                if drumsFocused {
+                if focused == .vector {
+                    if let rhythm = studio.vectorClipboard { studio.replaceDrums(rhythm, machine: .vector) }
+                } else if drumsFocused {
                     if let rhythm = studio.drumClipboard { studio.replaceDrums(rhythm) }
                 } else if let line = studio.clipboard { studio.replace(line) }
-            }.keyboardShortcut("v").disabled(!inEditor || (drumsFocused ? studio.drumClipboard == nil : studio.clipboard == nil))
+            }.keyboardShortcut("v").disabled(!inEditor || (focused == .vector ? studio.vectorClipboard == nil : drumsFocused ? studio.drumClipboard == nil : studio.clipboard == nil))
             Button("Load Tutorial 3 into Squelch") { studio.replace(.lesson) }
             Divider()
             ForEach(0..<8) { i in
                 Button("Bank " + letters[i]) {
-                    if drumsFocused { studio.chooseDrums(i) } else { studio.choose(i) }
+                    if drumsFocused { studio.chooseDrums(i, machine: focused == .vector ? .vector : .pulsar) } else { studio.choose(i) }
                 }.keyboardShortcut(KeyEquivalent(Character(String(i + 1))), modifiers: .option).disabled(!inEditor)
             }
         }
     }
-    private var drumsFocused: Bool { focused == .drums }
+    private var drumsFocused: Bool { focused == .drums || focused == .vector }
     private var inEditor: Bool { drumsFocused || focused == .bass }
 }

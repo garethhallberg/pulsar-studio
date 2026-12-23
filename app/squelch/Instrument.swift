@@ -67,6 +67,15 @@ struct Patch: Codable {
 }
 
 @Observable @MainActor final class Studio {
+    var arrangement = Arrangement()
+    var document: SongFile?
+    var songURL: URL?
+    var localSession: SongState?
+    var dirty = false
+    var recoveryError: String?
+    var sessionID = UUID()
+    var importCount = 0
+    @ObservationIgnored var recoveryTask: Task<Void, Never>?
     private(set) var patch: Patch
     private(set) var selected = 0
     private(set) var running = false
@@ -80,6 +89,9 @@ struct Patch: Codable {
     private(set) var master: Double = 0.75
     var recordings = [Recording?](repeating: nil, count: 2)
     var rack: Rack
+    var vectorKit = Kit.vector
+    var vectorMuted = false
+    var vectorClipboard: Rhythm?
     var kit: Kit
     var drumMuted = false
     var drumClipboard: Rhythm?
@@ -92,7 +104,15 @@ struct Patch: Codable {
     var sounding: Int { running && position >= 0 ? Int(position % 16) : -1 }
     var head: Int { sounding == bank ? globalStep % pattern.length : -1 }
 
-    var globalStep: Int { position < 0 ? -1 : Int(position >> 8) }
+    // Same bit layout as the bridge status consumer. The engine owns every bar change.
+    var globalStep: Int { position < 0 ? -1 : Int(position >> 41) }
+    var hasPart: Bool { position >= 0 && (position & (1 << 28)) != 0 }
+    var orderIndex: Int { hasPart ? Int(position >> 22) & 63 : 0 }
+    var sectionIndex: Int { hasPart ? Int(position >> 18) & 15 : -1 }
+    var barIndex: Int { hasPart ? Int(position >> 12) & 63 : 0 }
+    var currentBPM: Int { position >= 0 ? Int(position >> 29) & 255 : Int(value(.tempo)) }
+    var playingRack: Int { position >= 0 ? Int(position >> 8) & 15 : -1 }
+    var playingVector: Int { position >= 0 ? Int(position >> 37) & 15 : -1 }
     var playingDrums: Int { running && position >= 0 ? Int(position >> 4) & 15 : -1 }
     var drumHead: Int { playingDrums == kit.bank ? globalStep % kit.current.length : -1 }
 
@@ -100,8 +120,14 @@ struct Patch: Codable {
         self.testRate = testRate
         let defaults = UserDefaults.standard
         rack = testRate == 0 ? Rack.restore(defaults.data(forKey: "rack.v1")) : Rack()
+        if testRate == 0 {
+            vectorKit = Kit.restore(defaults.data(forKey: "vector9.v1"), fallback: .vector)
+            vectorMuted = defaults.bool(forKey: "vector9.muted")
+        }
         kit = testRate == 0 ? Kit.restore(defaults.data(forKey: "pulsar16.v1")) : Kit()
         patch = testRate == 0 ? Patch.restore(defaults.data(forKey: "squelch.patch.v1")) : Patch()
+        if testRate == 0, let data = defaults.data(forKey: "arrangement.v1"),
+           let saved = try? Arrangement(localData: data) { arrangement = saved }
         if testRate == 0, let v = defaults.object(forKey: "master") as? Double, (0...1).contains(v) {
             master = v
         }
@@ -113,6 +139,60 @@ struct Patch: Codable {
         guard studio_open(testRate) else { error = "Audio unavailable"; return }
         sampleRate = studio_rate()
         error = nil
+        if !offline && document == nil {
+            for slot in recordings.indices {
+                if let data = try? Data(contentsOf: Recording.location(slot)),
+                   let sample = try? PropertyListDecoder().decode(Recording.self, from: data) {
+                    recordings[slot] = sample
+                }
+            }
+        }
+        syncSession()
+    }
+
+    var snapshot: SongState {
+        var state = SongState()
+        state.arrangement = arrangement
+        state.patch = patch
+        state.vectorKit = vectorKit
+        state.vectorMuted = vectorMuted
+        state.kit = kit
+        state.rack = rack
+        state.master = master
+        state.muted = muted
+        state.drumMuted = drumMuted
+        state.recordings = recordings
+        return state
+    }
+
+    func loadSession(_ state: SongState, document file: SongFile?, url: URL?) {
+        if running { transport() }
+        saveTask?.cancel()
+        if document == nil && file != nil {
+            save()
+            localSession = snapshot
+        }
+        sessionID = UUID()
+        document = file
+        songURL = url
+        dirty = false
+        if file == nil { localSession = nil }
+        arrangement = state.arrangement
+        patch = state.patch
+        selected = 0
+        vectorKit = state.vectorKit
+        vectorMuted = state.vectorMuted
+        kit = state.kit
+        rack = state.rack
+        master = state.master
+        muted = state.muted
+        drumMuted = state.drumMuted
+        recordings = state.recordings
+        if sampleRate != 0 { syncSession() }
+    }
+
+    private func syncSession() {
+        send(studio_mode(0))
         for c in Control.allCases { send(studio_control(UInt32(c.rawValue), value(c))) }
         send(studio_control(10, patch.square ? 1 : 0))
         send(studio_control(11, muted ? 1 : 0))
@@ -120,16 +200,42 @@ struct Patch: Codable {
         for b in patch.banks.indices { sync(b) }
         send(sq_bank(UInt32(bank)))
         send(studio_control(13, master))
-        syncDrums()
+        syncDrums(.pulsar)
+        syncDrums(.vector)
         syncRack()
-        if !offline {
-            for slot in recordings.indices {
-                if let data = try? Data(contentsOf: Recording.location(slot)),
-                   let sample = try? PropertyListDecoder().decode(Recording.self, from: data), sample.upload(slot) {
-                    recordings[slot] = sample
+        syncArrangement()
+        syncMode()
+        for slot in recordings.indices {
+            send(recordings[slot]?.upload(slot) ?? rack_sample(UInt32(slot), nil, 0))
+        }
+    }
+
+    private func syncArrangement() {
+        for (i,part) in arrangement.sections.enumerated() { send(part.sendToEngine(i)) }
+        for (i,part) in arrangement.order.enumerated() { send(studio_entry(UInt32(i), UInt32(part))) }
+        send(studio_order_length(UInt32(arrangement.order.count)))
+    }
+
+    func arrange(_ edit: (inout Arrangement) -> Void) {
+        var next = arrangement
+        edit(&next)
+        let reindexed = next.sections.count < arrangement.sections.count
+        let reordered = next.order != arrangement.order
+        // A playing order position may no longer exist after a structural edit.
+        if running && (reindexed || (reordered && arrangement.mode == .song)) { transport() }
+        let previous = arrangement
+        arrangement = next
+        if reindexed || reordered {
+            syncArrangement()
+            if reindexed { syncMode() }
+        } else {
+            for (i, part) in next.sections.enumerated() {
+                if !previous.sections.indices.contains(i) || previous.sections[i] != part {
+                    send(part.sendToEngine(i))
                 }
             }
         }
+        changed()
     }
 
     func setMaster(_ v: Double) {
@@ -164,15 +270,23 @@ struct Patch: Codable {
     }
 
     func save() {
-        guard !offline else { return }
+        guard !offline, document == nil else { return }
         if let data = try? JSONEncoder().encode(rack) { UserDefaults.standard.set(data, forKey: "rack.v1") }
+        if let data = arrangement.localData { UserDefaults.standard.set(data, forKey: "arrangement.v1") }
         UserDefaults.standard.set(master, forKey: "master")
+        if let data = try? JSONEncoder().encode(vectorKit) { UserDefaults.standard.set(data, forKey: "vector9.v1") }
+        UserDefaults.standard.set(vectorMuted, forKey: "vector9.muted")
         if let data = try? JSONEncoder().encode(kit) { UserDefaults.standard.set(data, forKey: "pulsar16.v1") }
         if let data = try? JSONEncoder().encode(patch) { UserDefaults.standard.set(data, forKey: key) }
     }
 
     func changed() {
         guard !offline else { return }
+        if document != nil {
+            dirty = true
+            scheduleRecovery()
+            return
+        }
         saveTask?.cancel()
         saveTask = Task { [weak self] in
             do { try await Task.sleep(for: .milliseconds(250)) } catch { return }
@@ -190,6 +304,10 @@ struct Patch: Codable {
     }
 
     func transport() {
+        if !running {
+            send(studio_control(0, value(.tempo)))
+            syncMode()
+        }
         guard studio_play(!running) else { send(false); return }
         running.toggle()
         position = -1
@@ -209,7 +327,7 @@ struct Patch: Codable {
         send(studio_control(10, square ? 1 : 0))
         changed()
     }
-    func mute() { muted.toggle(); send(studio_control(11, muted ? 1 : 0)) }
+    func mute() { muted.toggle(); send(studio_control(11, muted ? 1 : 0)); changed() }
 
     private func sync(_ b: Int) {
         send(sq_length(UInt32(b), UInt32(patch.banks[b].length)))

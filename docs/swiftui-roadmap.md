@@ -1,8 +1,8 @@
 # Pulsar Studio — SwiftUI roadmap
 
-**Pulsar Native 0.2.2 — the Modular rack now expands.** Pulsar-16, Squelch-03 and a configurable Modular case share one Rust clock. Open Modular with ⌘6, unmute it and press Space to hear the case follow the bass line.
+**Pulsar Native 0.2.6 — open Vector-9 with ⌘2.** Pulsar-16, Vector-9, Squelch-03 and a configurable Modular case share one Rust clock. Open Modular with ⌘6, unmute it and press Space to hear the case follow the bass line.
 
-SwiftUI is the chosen direction for Pulsar Studio. The next milestone is opening and saving existing songs safely. Keep the [full studio](design.md) available throughout the migration.
+SwiftUI is the chosen direction for Pulsar Studio. The file compatibility checks now cover all example songs. Vector-9 is ready for hands-on checks. Nova-6 is next. The hands-on recovery and playback checks remain open. Keep the [full studio](design.md) available throughout the migration.
 
 The [Pulsar Native tutorials](native/guide.md) are available offline from **Help → Pulsar Native Tutorials**. Keep the lessons and screenshots in step with each new panel.
 
@@ -19,7 +19,7 @@ The first hands-on comparison favoured the native controls. We still need measur
 
 ## 2. Shared transport and two instruments — built, workspace checks pending
 
-Run `app/squelch/build.sh` and `open "target/Pulsar Native.app"`. The app has a Studio launcher and three independently resizable instrument windows. Each has its own window shortcut. AppKit saves panel frames. The app keeps its local patterns separate from the standalone Squelch prototype and full studio.
+Run `app/squelch/build.sh` and `open "target/Pulsar Native.app"`. The app has a Studio launcher and four independently resizable instrument windows. Each has its own window shortcut. AppKit saves panel frames. The app keeps its local patterns separate from the standalone Squelch prototype and full studio.
 
 ### Who owns what
 
@@ -60,15 +60,51 @@ Compare release builds on the same Mac, output device, buffer size, sample rate 
 
 Before retiring the original app, open existing songs in both apps and compare the audio at the same sample rate. Repeat after saving and reopening copies in SwiftUI. Check timing, instrument settings, automation, sample playback and levels. Resolve differences and verify performance, reliability and recovery before switching users over.
 
-## 5. Migration order
+### Song compatibility
+
+- [x] Open every current example, edit copies, reload them in Native and verify them with the original file reader. Preserve instruments outside Native, mixer, arrangement and takes.
+- [x] Support New, Open, Save, Save As, local session restoration and separate recovery copies. Refuse newer versions and conflicting overwrites.
+- [ ] Check native panels, cancellation, unexpected termination and recovery on a live Mac with a large embedded recording.
+- [x] Play saved arrangements and Live cues for native instruments. Verify section order, fills, loops, tempo changes and mode switching offline.
+- [ ] Compare complete arrangements and rendered audio once all instruments and the mixer are available.
+
+## 5. Native Song Arranger — 0.2.5, hands-on checks pending
+
+In 0.2.4 the Song window (⌘8) follows an existing order and lets you cue sections in Live mode. In 0.2.5 you can build an arrangement from a local session or edit an existing song in the same window.
+
+- [x] Create, name, rename, duplicate and delete sections. Show what happens to repeated entries before deleting a section.
+- [x] Add sections to a colour-coded timeline. Size blocks by bar count, highlight the playing part and show total parts and bars.
+- [x] Drag blocks to reorder them and provide keyboard controls. Repeat or remove an occurrence independently of the section it references.
+- [x] Edit the selected section in an inspector. Set bars and tempo, including the option to keep the current tempo. Choose each instrument’s bank, last-bar fill and mute, and set pedal states.
+- [x] Keep Live pads in sync with section edits. Let Rust handle next-bar cues and playback timing.
+- [x] Save and recover arrangement edits. Preserve settings for instruments that Native cannot yet play, along with mixer data, takes and unknown fields.
+- [x] Update the native guide with an illustrated walkthrough.
+
+### Acceptance test
+
+Use the [0.2.5 test sheet](native/testing-0.2.5.md) or its [printable edition](native/testing-0.2.5.html).
+
+Start with an empty local session. Create **Roadside** with eight bars, Modular bank A and the other instruments silent. Add it to the order and check that it loops. Add a second section with a tempo change and a last-bar fill. Repeat Roadside, move one occurrence and remove the other. Check the bar total and cue both sections in Live mode. Save a copy and reopen it in both apps to verify the order, section settings and playback of the native parts.
+
+## 6. Migration order
 
 | Order | Work | Evidence for completion |
 | --- | --- | --- |
-| 1 | Song loading, saving, backwards compatibility, autosave and recovery | Open existing fixtures, round-trip copies and compare playback. Reject malformed data and preserve unknown future versions by refusing unsafe saves. |
-| 2 | Vector-9, Nova-6 and Orbit-1 | Match the original patterns, keyboard focus, live notes and recorded controls. |
-| 3 | Mixer, effects, meters and mastering | Compare levels, dynamics and loudness with the existing renderer. |
-| 4 | Arrangement, Live pads, takes, remaining Modular features and export | Replay section cues, takes, cables and embedded recordings. Compare mixdowns and seven aligned stems. |
-| 5 | Packaging, Help and workspace presets | Test a clean install and an upgrade with existing songs. Try saved layouts for writing, mixing and performance. |
+| 1 | Song files and playback (0.2.3–0.2.4) | Complete the hands-on recovery and playback checks above. |
+| 2 | Native Song Arranger (0.2.5) | Build and edit the Roadside arrangement above and verify it in both apps. |
+| 3 | Vector-9, Nova-6 and Orbit-1 | Match the original patterns, keyboard focus, live notes and recorded controls. |
+| 4 | Mixer, effects, meters and mastering | Compare levels, dynamics and loudness with the existing renderer. |
+| 5 | Takes, remaining Modular features and export | Replay takes and embedded recordings. Compare mixdowns and seven aligned stems. |
+| 6 | Packaging, Help and workspace presets | Test a clean install and an upgrade with existing songs. Try saved layouts for writing, mixing and performance. |
+
+### Playback benchmark — acid_1.json
+
+Use a working copy of `~/Music/Pulsar/acid_1.json` outside the repository. Keep the original unchanged. The song has eight parts totalling 140 bars at 120 BPM. Compare the same passages in both apps. Disable the take on the comparison copy for the first two checks so recorded moves do not mask differences in the arrangement.
+
+- [x] **0.2.6 — Vector-9 offline.** Checked the sounding bank across 140 bars, the loop and audio on all 15 solo bars.
+- [ ] **Vector-9 listening test.** Start in Song mode. Listen for bank B from the first beat of the 16-bar Intro, fill C on bar 16 and bank A as Acid in starts. Check bank D at Peak. Verify the drum sound and timing against the full studio.
+- [ ] **Nova-6.** Compare bank A in Acid in, Groove, Break and Peak. Check it sits out Build and Outro.
+- [ ] **Recorded takes.** Enable the saved take in both apps. Compare playback of the 7,414 recorded events, including the first parameter moves near the end of bar four. Check that stopping and restarting restores the starting settings.
 
 ### Native app icons
 
@@ -84,4 +120,4 @@ Before retiring the original app, open existing songs in both apps and compare t
 | ⌘3 / ⌘4 / ⌘5 | Squelch-03 / Nova-6 / Orbit-1 |
 | ⌘6 / ⌘7 / ⌘8 | Modular / Mixer / Song |
 
-Studio, Pulsar-16, Squelch-03 and Modular use the shortcuts above. The focused drum or bass window takes ⌥1–8 for banks, ⌘C for copy and ⌘V for paste. The full studio retains its existing shortcuts.
+Studio, Pulsar-16, Vector-9, Squelch-03, Modular and Song use the shortcuts above. The focused drum or bass window takes ⌥1–8 for banks, ⌘C for copy and ⌘V for paste. The full studio retains its existing shortcuts.
