@@ -130,6 +130,11 @@ import Foundation
     state.orbit.mode = 3
     state.orbit.transpose = -7
     state.orbit.keyTranspose = true
+    state.mixer.strips[6].pan = 0.25
+    state.mixer.strips[6].order = [2,1,0,3]
+    state.mixer.strips[6].slots[2] = Squeeze(present: true, on: false)
+    state.mixer.fx[2][7] = 1
+    state.mixer.fx[3][1] = -2.5
     let song = try fresh.write(state, to: temp.appendingPathComponent("Native.pulsar.json"), replacing: false)
     precondition(song.initial.recordings[1]?.pcm == state.recordings[1]?.pcm && song.initial.rack.setting(359) == 1)
     precondition(song.initial.rack.columns == 3 && song.initial.rack.order.prefix(5).elementsEqual(state.rack.order))
@@ -280,6 +285,7 @@ let vectorBeat = Rhythm(rows: [0x1111, 0x1010, 0, 0, 0, 0, 0, 0x1111, 0x4444, 1,
 @MainActor func checkVector() throws {
     let studio = Studio(testRate: 48000)
     studio.connect()
+    studio.bypassSendsForTest()
     defer { studio.shutdown() }
     studio.muteDrums()
     studio.mute()
@@ -324,12 +330,14 @@ let vectorBeat = Rhythm(rows: [0x1111, 0x1010, 0, 0, 0, 0, 0, 0x1111, 0x4444, 1,
     defer { studio.shutdown() }
     studio.loadSession(file.initial, document: file, url: nil)
     let song = studio.arrangement
-    guard song.mode == .song, !song.order.isEmpty, studio.value(.tempo) == 120,
+    guard !song.order.isEmpty, studio.value(.tempo) == 120,
           song.sections.allSatisfy({ $0.tempo == 0 || $0.tempo == 120 }) else {
         throw SongError.invalid("benchmark tempo or order")
     }
     let unchanged = try file.encode(studio.snapshot)
     precondition(unchanged == data)
+    // The benchmark follows the order even if the last performance used Live.
+    if song.mode != .song { studio.mode(.song) }
     studio.transport()
     var novaBars = 0
     var soloBars = 0
@@ -368,7 +376,8 @@ let vectorBeat = Rhythm(rows: [0x1111, 0x1010, 0, 0, 0, 0, 0, 0x1111, 0x4444, 1,
         isolated.rack.muted = true
         isolated.rack.secondMuted = true
         studio.loadSession(isolated, document: file, url: nil)
-        // Let the previous downbeat clear the output delay before measuring rests.
+        // Silence wet returns from the previous section for the isolated attack test.
+        studio.editMix { $0.fx[0][5] = 0; $0.fx[1][3] = 0 }
         _ = studio_test_rms(96000)
         studio.transport()
         let levels = (0..<16).map { _ in studio_test_rms(6000) }
@@ -384,6 +393,7 @@ let vectorBeat = Rhythm(rows: [0x1111, 0x1010, 0, 0, 0, 0, 0, 0x1111, 0x4444, 1,
 @MainActor func checkNova() throws {
     let s = Studio(testRate: 48000)
     s.connect()
+    s.bypassSendsForTest()
     defer { s.shutdown() }
     s.muteDrums()
     s.mute()
@@ -426,6 +436,7 @@ let vectorBeat = Rhythm(rows: [0x1111, 0x1010, 0, 0, 0, 0, 0, 0x1111, 0x4444, 1,
 @MainActor func checkOrbit() throws {
     let s = Studio(testRate: 48000)
     s.connect()
+    s.bypassSendsForTest()
     defer { s.shutdown() }
     s.muteDrums()
     s.mute()

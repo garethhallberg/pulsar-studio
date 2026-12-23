@@ -5,6 +5,8 @@
 // All windows share one engine. A non-zero rate selects the device-free test host.
 bool studio_open(uint32_t test_rate);
 void studio_close(void);
+float mixer_meter(uint32_t index);
+bool mixer_control(uint32_t channel, uint32_t id, double value);
 bool studio_play(bool running);
 bool studio_control(uint32_t control, double value);
 bool sq_bank(uint32_t bank);

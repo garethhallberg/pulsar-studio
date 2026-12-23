@@ -20,6 +20,12 @@ for (const file of readdirSync(fixtures).filter(f => f.endsWith('.pulsar.json'))
   assert.equal(state.units.mod.knobs[11], 0.73);
 }
 const {state} = fromFile(read(copies, 'Native.pulsar.json'));
+assert.equal(state.mixer.strips.mod2.pan, 0.25);
+assert.deepEqual(state.mixer.strips.mod2.order, [2,1,0,3]);
+assert.equal(state.mixer.strips.mod2.slots[2].present, true);
+assert.equal(state.mixer.strips.mod2.slots[2].on, false);
+assert.equal(state.mixer.glue.auto, true);
+assert.equal(state.mixer.wall.ceiling, -2.5);
 assert.equal(state.units.mod.samples[1].data, 'AQIDBA==');
 assert.equal(state.units.mod.samples[1].loop, true);
 assert.equal(state.units.sq.banks.length, 8);

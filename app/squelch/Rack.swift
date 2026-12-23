@@ -219,7 +219,7 @@ extension Studio {
         changed()
     }
 
-    private func sendRackMute() {
+    func sendRackMute() {
         send(studio_control(19, rack.muted ? 1 : 0))
         send(studio_control(20, (rack.secondMuted ?? rack.muted) ? 1 : 0))
     }

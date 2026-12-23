@@ -9,6 +9,7 @@ import AppKit
     try checkVector()
     try checkNova()
     try checkOrbit()
+    try checkMixer()
     if let i = CommandLine.arguments.firstIndex(of: "--vector-song"), i+1 < CommandLine.arguments.count {
         try checkVectorSong(URL(fileURLWithPath: CommandLine.arguments[i+1]))
     }
@@ -19,6 +20,7 @@ import AppKit
     }
     let s = Studio(testRate: 48000)
     s.connect()
+    s.bypassSendsForTest()
     defer { s.shutdown() }
     precondition(s.error == nil)
     if let i = CommandLine.arguments.firstIndex(of: "--snapshot") {
@@ -44,6 +46,15 @@ import AppKit
             s.orbit.banks[0].notes[i] = Step(note: n, accent: i % 4 == 0, slide: i == 3, gate: true)
         }
         try draw(OrbitPanel(), to: url.deletingLastPathComponent().appendingPathComponent("orbit1-panel.png"))
+        s.editMix { $0 = Mix(); $0.strips[0].slots[0].present = true }
+        s.transport()
+        _ = studio_test_rms(96000)
+        try draw(MixerPanel(), to: url.deletingLastPathComponent().appendingPathComponent("mixer-panel.png"))
+        try draw(MixerPanel(selection: 7), to: url.deletingLastPathComponent().appendingPathComponent("effects-panel.png"))
+        s.transport()
+        s.editMix { $0 = Mix() }
+        s.bypassSendsForTest()
+        _ = studio_test_rms(192000)
         s.orbit = Orbit()
         try draw(ModularPanel(preview: true), to: url.deletingLastPathComponent().appendingPathComponent("modular-panel.png"))
         let starter = s.rack
@@ -161,6 +172,7 @@ import AppKit
 @MainActor private func checkRack() throws {
     let s = Studio(testRate: 48000)
     s.connect()
+    s.bypassSendsForTest()
     defer { s.shutdown() }
     s.muteDrums()
     s.mute()
@@ -239,4 +251,61 @@ import AppKit
     _ = studio_test_rms(48000)
     precondition(studio_test_rms(48000) < 0.0001)
     print("Stereo WAV passed 15 seconds. Scope, second player, loop and cut passed.")
+}
+
+extension Studio {
+    // A muted voice can leave several seconds of wet signal at the master.
+    // Measure the dry signal in tests of note releases and disconnected leads.
+    func bypassSendsForTest() {
+        editMix { $0.fx[0][0] = 0; $0.fx[1][0] = 0 }
+    }
+}
+
+@MainActor private func checkMixer() throws {
+    let s = Studio(testRate: 48000)
+    s.connect()
+    defer { s.shutdown() }
+    precondition(!mixer_control(0, 40, .nan) && !mixer_control(5, 50, 1) && !mixer_control(255,42,1))
+    s.toggleMixMute(5)
+    precondition(!s.rack.muted && s.mixMuted(6))
+    s.toggleMixMute(5)
+    s.setMixLevel(0,0.7)
+    s.editMix {
+        $0.strips[0].hall = 0
+        $0.strips[0].pan = 0
+        $0.strips[0].solo = true
+    }
+    s.transport()
+    _ = studio_test_rms(48000)
+    let left = studio_test_rms(48000)
+    precondition(s.kit.level == 0.7 && left > 0.001 && mixer_meter(0) > 0.01 && mixer_meter(1) < 0.0001)
+    precondition(mixer_meter(4) < 0.0001 && mixer_meter(14) > 0.01 && mixer_meter(49) > -100)
+    s.toggleMixMute(0)
+    _ = studio_test_rms(48000)
+    let quiet = studio_test_rms(12000)
+    precondition(s.drumMuted && quiet < 0.0001)
+    s.editMix {
+        $0.strips[0].pan = 1
+        $0.strips[0].echo = 0.9
+        $0.strips[0].order = [2,0,1,3]
+        $0.strips[0].slots[2] = Squeeze(present: true,sustain: 0.7)
+        $0.fx[0][1] = 3
+        $0.fx[3][1] = -4
+    }
+    s.toggleMixMute(0)
+    _ = studio_test_rms(96000)
+    _ = studio_test_rms(48000)
+    precondition(mixer_meter(1) > 0.01 && mixer_meter(0) < 0.0001)
+    s.toggleMixMute(0)
+    _ = studio_test_rms(12000)
+    let tail = studio_test_rms(24000)
+    precondition(tail > 0.0001 && s.error == nil)
+    let file = SongFile(name: "Mixer", state: s.snapshot)
+    let copy = try SongFile(data: file.encode(s.snapshot))
+    precondition(copy.initial.mixer == s.mixer && Mix.restore(s.mixer.data) == s.mixer)
+    let bad = Mix(["strips":["p16":["key":72,"pan":true,"order":[1,1,2,3],"eq":[2,-1,false]]],
+                   "wall":["ceiling":12],"echo":["time":100,"on":0]])
+    precondition(bad.strips[0].order == [0,1,2,3] && bad.strips[0].key == 0 && bad.strips[0].pan == 0.5)
+    precondition(bad.strips[0].eq == [1,0,0.5] && bad.fx[3][1] == 0 && bad.fx[0][1] == 5 && bad.fx[0][0] == 1)
+    print("Mixer solo, pan, mute, meters, echo tail and restore passed.",left,quiet,tail)
 }

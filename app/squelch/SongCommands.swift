@@ -24,7 +24,7 @@ extension Studio {
             let stem = songURL?.deletingPathExtension()
             let label = stem?.pathExtension == "pulsar" ? stem?.deletingPathExtension() : stem
             panel.nameFieldStringValue = (label.map { $0.lastPathComponent + " Copy" } ?? "Untitled") + ".pulsar.json"
-            panel.message = "Save a Pulsar song. Mixer settings and takes are retained but do not play in Native."
+            panel.message = "Save a Pulsar song. Mixer settings are included. Recorded takes are preserved for the full studio."
             guard panel.runModal() == .OK else { return false }
             target = panel.url
         }
@@ -88,7 +88,7 @@ extension Studio {
         panel.allowedContentTypes = [.json]
         panel.canChooseDirectories = false
         panel.allowsMultipleSelection = false
-        panel.message = "Native follows the arrangement for Pulsar-16, Vector-9, Squelch, Nova-6, Orbit-1 and Modular. Mixer settings and takes are preserved on save."
+        panel.message = "Native follows the arrangement for Pulsar-16, Vector-9, Squelch, Nova-6, Orbit-1 and Modular. Native loads the mix and preserves recorded takes on save."
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
             let file = try SongFile(data: SongFile.read(url))

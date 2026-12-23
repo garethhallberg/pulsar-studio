@@ -1,6 +1,6 @@
 # Pulsar Native tutorials
 
-For **Pulsar Native 0.2.8** on Mac. Start with a beat and a bass line, then use them to play a second synth and trigger a recording. Each lesson tells you what to listen for. You can also go straight to [playing a sample](#play-a-recording).
+For **Pulsar Native 0.2.9** on Mac. Start with a beat and a bass line, then use them to play a second synth and trigger a recording. Each lesson tells you what to listen for. You can also go straight to [playing a sample](#play-a-recording).
 
 Open this guide from **Help → Pulsar Native Tutorials**. Keep it beside the instrument you’re playing. Click back into a Pulsar window before using keyboard shortcuts.
 
@@ -15,19 +15,20 @@ Open this guide from **Help → Pulsar Native Tutorials**. Keep it beside the in
 | ⌘4 | Nova-6 | Play chords, pads and arpeggios |
 | ⌘5 | Orbit-1 | Write a lead or play a live arpeggio |
 | ⌘6 | Modular | Connect signals and play samples |
+| ⌘7 | Mixer | Balance seven channels and shape the master |
 | ⌘8 | Song | Arrange sections and cue them live |
-| Space | Any of the eight | Start or stop everything together |
+| Space | Any of the nine | Start or stop everything together |
 
 ![Studio launcher with the shared transport, tempo, swing, master level and six instrument buttons](studio-launcher.png)
 
 **Before changing anything**, press **⌘S** to save a copy of your local session as a song. The drum and bass lessons use spare banks. Check yours first. Modular has one current patch. Save the patch as a song before replacing its wiring. Loading another recording into a sample slot replaces the app’s copy. Your original file stays where it was.
 
-**Coming from Pulsar Studio?** Click an instrument name in Studio to bring its window forward. Closing a window leaves the instrument playing. Use its **Mute** button to silence it. The Studio **Master** knob controls the whole mix. Use the original studio to hear a complete arrangement and to mix or export it.
+**Coming from Pulsar Studio?** Click an instrument name in Studio to bring its window forward. Closing a window leaves the instrument playing. Use its **Mute** button to silence it. The Studio **Master** knob controls the whole mix. Use **⌘7** to mix. Keep the original studio for recorded takes and export.
 
 ## Open a song and save a variation
 
 1. Press **⌘0**. **Local session** is the set of patterns and recordings Native remembers on this Mac. Choose **File → Open Song…** (**⌘O**) and select a version 1 **.pulsar.json** file. If you have the project folder, try **songs/Seven Steps.pulsar.json**.
-2. Playback stops when the song opens. Press **⌘6** and scroll to see the imported patch. Press **Space** to hear it. Native follows the saved mode and section order for Pulsar-16, Vector-9, Squelch-03, Nova-6, Orbit-1 and Modular. Mixer settings and recorded takes are kept in the file. They do not play here yet.
+2. Playback stops when the song opens. Press **⌘6** and scroll to see the imported patch. Press **Space** to hear it. Native follows the saved mode and section order for Pulsar-16, Vector-9, Squelch-03, Nova-6, Orbit-1 and Modular. The saved mix plays too. Recorded takes stay in the file for the original studio.
 3. Change the tempo in Studio. A dot beside the title marks unsaved work. Choose **File → Save Song As…** (**⇧⌘S**) and name the copy **Seven Steps Slow.pulsar.json**. Further saves with **⌘S** update this copy.
 4. Reopen your copy to check the tempo. Choose **File → Return to Local Session** to restore the instruments you had before opening a file. To start with empty drum and bass patterns, choose **File → New Song** (**⌘N**).
 
@@ -144,6 +145,24 @@ Press **⌘5**, unmute Orbit-1 and choose **Pattern** in Studio. The bottom row 
 5. With **Key Transpose** on, the same keys shift the sequence. At octave zero **A** restores the original key. Click the semitone readout to reset it. **Tune** adjusts the sound separately.
 
 **Try an existing arrangement.** Open **songs/Glass Harbour.pulsar.json** and press **⌘8**. Orbit sits out Mist. In Lights it feeds the case while its own output is muted. Listen for the Square lead in Crossing, then a switch to bank B in Far bank. The instrument window can stay on bank A for editing while B plays.
+
+## Mix a beat and a bass line
+
+Press **⌘7** or click **Mix** in Studio. Start a pattern with Pulsar-16 and Squelch playing. Save a copy before experimenting.
+
+![Mixer with seven strips, master, loudness display and the Pulsar-16 insert controls](mixer-panel.png)
+
+1. Click **S** on Pulsar-16 to solo the beat. Drag **Pan** left and watch the right meter fall. Double-click Pan to centre it. Click **Clear Solo** to bring the bass back.
+2. Drag the Squelch fader. Check its Level in **⌘3**. The fader and the instrument control move together. **M** mutes a channel. **Mod 1** and **Mod 2** mute separately here. The Modular window’s Mute button acts on both.
+3. Click the **Squelch** heading. Leave **Key** on Kicks and raise **Duck** until you hear the bass dip beneath each kick. Adjust **Time** to hear it recover faster or slower. Return Duck to zero to stop the effect.
+4. Choose an empty insert and click **+ Squeeze**. Raise Sustain and watch **GR** for gain reduction. Click **Squeeze** to bypass it, or use the arrows to move the compressor in the chain. Each strip has four slots.
+5. Raise **Echo** on Squelch. Mute the strip and listen for repeats dying away. Unmute it. Click **Effects** beneath Master and change Echo’s time. A dark effect button means the effect is off. Song sections can also switch off Echo or Hall.
+
+![Master effects with Echo, Hall, Glue and Wall](effects-panel.png)
+
+**Glue** compresses the whole mix. **Wall** limits true peaks. Set its ceiling in dBTP. The top display shows momentary, short-term and integrated loudness in LUFS, true peak in dBTP and loudness range in LU. Start playback to begin a new measurement.
+
+**Save a variation.** Use **⇧⌘S**, reopen the copy and check the pan, insert order and effects. Solo is saved too. If an instrument seems missing, check **Clear Solo**, the strip mute and the current song section.
 
 ## Make seven steps move against sixteen
 

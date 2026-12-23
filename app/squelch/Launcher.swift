@@ -32,6 +32,7 @@ struct Launcher: View {
                     Text("NATIVE STUDIO").font(mono(11)).tracking(2).foregroundStyle(silver)
                 }
                 Spacer()
+                key("MIX  ⌘7") { open(id: Desk.mixer.rawValue) }.frame(width: 76)
                 TransportButton(studio: studio)
             }
             VStack(alignment: .leading, spacing: 5) {

@@ -88,6 +88,7 @@ struct Patch: Codable {
     private(set) var sampleRate: UInt32 = 0
     private(set) var master: Double = 0.75
     var recordings = [Recording?](repeating: nil, count: 2)
+    var mixer = Mix()
     var rack: Rack
     var orbit = Orbit()
     var orbitStep = 0
@@ -141,6 +142,9 @@ struct Patch: Codable {
         rack = testRate == 0 ? Rack.restore(defaults.data(forKey: "rack.v1")) : Rack()
         if testRate == 0 {
             orbit = Orbit.restore(defaults.data(forKey: "orbit1.v1"))
+            mixer = Mix.restore(defaults.data(forKey: "mix.v1"))
+            muted = defaults.bool(forKey: "squelch.muted")
+            drumMuted = defaults.bool(forKey: "pulsar16.muted")
             nova = Nova.restore(defaults.data(forKey: "nova6.v1"))
             vectorKit = Kit.restore(defaults.data(forKey: "vector9.v1"), fallback: .vector)
             vectorMuted = defaults.bool(forKey: "vector9.muted")
@@ -176,6 +180,7 @@ struct Patch: Codable {
         state.arrangement = arrangement
         state.patch = patch
         state.orbit = orbit
+        state.mixer = mixer
         state.nova = nova
         state.vectorKit = vectorKit
         state.vectorMuted = vectorMuted
@@ -207,6 +212,7 @@ struct Patch: Codable {
         selected = 0
         orbit = state.orbit
         orbitStep = 0
+        mixer = state.mixer
         nova = state.nova
         novaStep = 0
         vectorKit = state.vectorKit
@@ -234,6 +240,7 @@ struct Patch: Codable {
         syncNova()
         syncOrbit()
         syncRack()
+        syncMix()
         syncArrangement()
         syncMode()
         for slot in recordings.indices {
@@ -311,6 +318,9 @@ struct Patch: Codable {
         guard !offline, document == nil else { return }
         if let data = try? JSONEncoder().encode(rack) { UserDefaults.standard.set(data, forKey: "rack.v1") }
         if let data = arrangement.localData { UserDefaults.standard.set(data, forKey: "arrangement.v1") }
+        UserDefaults.standard.set(mixer.data, forKey: "mix.v1")
+        UserDefaults.standard.set(muted, forKey: "squelch.muted")
+        UserDefaults.standard.set(drumMuted, forKey: "pulsar16.muted")
         UserDefaults.standard.set(master, forKey: "master")
         UserDefaults.standard.set(orbit.data, forKey: "orbit1.v1")
         UserDefaults.standard.set(nova.data, forKey: "nova6.v1")

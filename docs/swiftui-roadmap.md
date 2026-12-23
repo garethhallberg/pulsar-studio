@@ -1,8 +1,8 @@
 # Pulsar Studio — SwiftUI roadmap
 
-**Pulsar Native 0.2.8 — open Orbit-1 with ⌘5.** Pulsar-16, Vector-9, Squelch-03, Nova-6, Orbit-1 and a configurable Modular case share one Rust clock. Open Modular with ⌘6, unmute it and press Space to hear the case follow the bass line.
+**Pulsar Native 0.2.9 — open Mixer with ⌘7.** Pulsar-16, Vector-9, Squelch-03, Nova-6, Orbit-1 and a configurable Modular case share one Rust clock. Open Modular with ⌘6, unmute it and press Space to hear the case follow the bass line.
 
-SwiftUI is the chosen direction for Pulsar Studio. The file compatibility checks now cover all example songs. All six instruments have native panels. Mixer, effects and metering are next. The hands-on recovery and playback checks remain open. Keep the [full studio](design.md) available throughout the migration.
+SwiftUI is the chosen direction for Pulsar Studio. The file compatibility checks now cover all example songs. All six instruments have native panels. Mixer, effects and metering are available for comparison. The hands-on recovery and playback checks remain open. Keep the [full studio](design.md) available throughout the migration.
 
 The [Pulsar Native tutorials](native/guide.md) are available offline from **Help → Pulsar Native Tutorials**. Keep the lessons and screenshots in step with each new panel.
 
@@ -26,7 +26,7 @@ Run `app/squelch/build.sh` and `open "target/Pulsar Native.app"`. The app has a 
 | Owner | Responsibility |
 | --- | --- |
 | App-level Studio model | Own one engine connection, song edits, transport controls and instrument models. Create the model once and pass the same instance into every scene through the SwiftUI environment. |
-| Instrument model | Share patterns, parameters, mute and level across the instrument, launcher and future mixer. Keep edited and sounding banks distinct. |
+| Instrument model | Share patterns, parameters, mute and level across the instrument, launcher and mixer. Keep edited and sounding banks distinct. |
 | Individual window | Own focus, selected step, scroll position and panel layout. Closing a window leaves the instrument playing. |
 | Rust engine | Own the audio clock, note scheduling, bank changes, synthesis and mixing. Keep allocation, locks and UI callbacks off the audio thread. |
 | Playhead and meter views | Observe small, separate status updates. Avoid redrawing every knob whenever a meter changes. |
@@ -113,6 +113,18 @@ Use a working copy of `~/Music/Pulsar/acid_1.json` outside the repository. Keep 
 - [ ] Play Glass Harbour in both apps. Check Orbit sits out Mist and its direct output is muted in Lights and Home. Listen for bank A in Crossing and bank B in Far bank and Still water.
 - [ ] Test a 64-step lead, page following, ties, keyboard focus, arpeggiator Hold and key transpose by hand.
 
+### Mixer — 0.2.9
+
+- [x] Share levels and mutes across windows. Load and edit seven strips, inserts, sends, master effects and loudness metering.
+- [x] Test solo, left and right pan, dry mute, wet tails, peak readings and mixer file compatibility offline.
+- [ ] Compare a familiar song in both apps. Check section overrides, independent Modular outputs and insert order after saving a copy.
+- [ ] Compare loudness and rendered output against the full studio before retiring its UI.
+
+### Before retiring the JavaScript UI
+
+- [ ] Review the mixer on the Mac and decide whether to merge the native branch into main.
+- [ ] Audit the full studio feature by feature, including takes, remaining Modular tools, export, stems, recovery and keyboard access. Record any missing workflows and test old songs before removing the existing UI.
+
 ### Native app icons
 
 - [x] Design and bundle a dedicated Pulsar Native app icon set.
@@ -127,4 +139,4 @@ Use a working copy of `~/Music/Pulsar/acid_1.json` outside the repository. Keep 
 | ⌘3 / ⌘4 / ⌘5 | Squelch-03 / Nova-6 / Orbit-1 |
 | ⌘6 / ⌘7 / ⌘8 | Modular / Mixer / Song |
 
-Studio, Pulsar-16, Vector-9, Squelch-03, Nova-6, Orbit-1, Modular and Song use the shortcuts above. The focused drum, bass, chord or lead window takes ⌥1–8 for banks, ⌘C for copy and ⌘V for paste. The full studio retains its existing shortcuts.
+Studio, Pulsar-16, Vector-9, Squelch-03, Nova-6, Orbit-1, Modular, Mixer and Song use the shortcuts above. The focused drum, bass, chord or lead window takes ⌥1–8 for banks, ⌘C for copy and ⌘V for paste. The full studio retains its existing shortcuts.

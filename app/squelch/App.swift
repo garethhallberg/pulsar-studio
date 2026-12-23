@@ -24,7 +24,7 @@ enum NativeStudio {
 }
 
 enum Desk: String, CaseIterable {
-    case studio, drums, vector, bass, nova, orbit, modular, song
+    case studio, drums, vector, bass, nova, orbit, modular, mixer, song
     var title: String {
         switch self {
         case .studio: "Studio"
@@ -34,6 +34,7 @@ enum Desk: String, CaseIterable {
         case .nova: "Nova-6"
         case .orbit: "Orbit-1"
         case .modular: "Modular"
+        case .mixer: "Mixer"
         case .song: "Song"
         }
     }
@@ -46,6 +47,7 @@ enum Desk: String, CaseIterable {
         case .nova: "4"
         case .orbit: "5"
         case .modular: "6"
+        case .mixer: "7"
         case .song: "8"
         }
     }
@@ -68,6 +70,7 @@ struct Workspace: View {
             switch desk {
             case .studio: Launcher()
             case .modular: ModularPanel()
+            case .mixer: ScaledPanel(height: 680) { MixerPanel() }
             case .song: SongPanel()
             case .vector: ScaledPanel(height: 636) { DrumPanel(machine: .vector) }
             case .drums: ScaledPanel(height: 636) { DrumPanel() }
@@ -83,7 +86,7 @@ struct Workspace: View {
             guard !session.restored else { return }
             session.restored = true
             let defaults = UserDefaults.standard
-            for d in Desk.allCases where d != desk && (defaults.object(forKey: d.rawValue) as? Bool ?? (d != .modular && d != .song && d != .vector && d != .nova && d != .orbit)) {
+            for d in Desk.allCases where d != desk && (defaults.object(forKey: d.rawValue) as? Bool ?? (d != .mixer && d != .modular && d != .song && d != .vector && d != .nova && d != .orbit)) {
                 open(id: d.rawValue)
             }
         }
@@ -159,6 +162,7 @@ struct StudioApp: App {
         window(.nova)
         window(.orbit)
         window(.modular)
+        window(.mixer)
         window(.song)
     }
     private func window(_ desk: Desk) -> some Scene {

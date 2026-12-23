@@ -68,6 +68,7 @@ private extension Kit {
 }
 
 struct SongState: Sendable {
+    var mixer = Mix()
     var arrangement = Arrangement()
     var patch = Patch()
     var kit = Kit()
@@ -86,6 +87,7 @@ struct SongState: Sendable {
     init() {}
 
     fileprivate init(_ root: Object) throws {
+        mixer = Mix(root.object("mixer"))
         arrangement = Arrangement(root.object("song"))
         let units = root.object("units")
         let sq = units.object("sq"), p = sq.object("p"), drums = units.object("p16")
@@ -186,7 +188,7 @@ struct SongState: Sendable {
             return ["len": b.length, "notes": steps]
         }
         let sq: Object = ["banks": bass, "p": p, "bank": patch.bank, "mute": muted, "vol": patch.values[Control.level.rawValue]]
-        return ["song": arrangement.fields, "tempo": patch.values[0], "swing": patch.values[1], "master": master,
+        return ["mixer": mixer.fields, "song": arrangement.fields, "tempo": patch.values[0], "swing": patch.values[1], "master": master,
                 "units": ["sq": sq, "nv": nova.fields, "ob": orbit.fields, "p16": kit.fields(.pulsar, muted: drumMuted),
                           "v9": vectorKit.fields(.vector, muted: vectorMuted), "mod": rackFields()],
                 "nativeRack": ["order": rack.order.map(\.rawValue), "columns": rack.columns ?? 5] as Object]
@@ -563,5 +565,75 @@ extension Orbit {
         let arp = ["mode": mode, "rate": rate, "oct": octaves, "hold": hold ? 1 : 0, "tr": transpose]
         return ["banks": patterns, "bank": bank, "vol": volume, "mute": muted, "gate": gate,
                 "patch": Self.patches[patch], "p": p, "arp": arp, "keyTr": keyTranspose]
+    }
+}
+
+extension Mix {
+    init(_ source: [String:Any]) {
+        self.init()
+        func boolean(_ raw: Any?, _ fallback: Bool) -> Bool {
+            guard let n = raw as? NSNumber, CFGetTypeID(n) == CFBooleanGetTypeID() else { return fallback }
+            return n.boolValue
+        }
+        for (i,name) in Self.names.enumerated() {
+            let raw = source.object("strips").object(name)
+            var s = strips[i]
+            s.pan = number(raw["pan"], s.pan)
+            for j in s.eq.indices { s.eq[j] = number(raw.item("eq",j), s.eq[j]) }
+            s.echo = number(raw["echo"], s.echo)
+            s.hall = number(raw["hall"], s.hall)
+            s.solo = flag(raw["solo"])
+            s.duck = number(raw["duck"], s.duck)
+            s.duckTime = number(raw["duckTime"], s.duckTime)
+            s.drive = number(raw["drive"], s.drive)
+            let key = number(raw["key"], 0, -1...72)
+            if MixStrip.keys.contains(where: { Double($0.0) == key }) { s.key = Int(key) }
+            if let order = raw["order"] as? [Any], order.count == 4 {
+                let ids = order.map { number($0,-1,-1...4) }
+                if ids.sorted() == [0,1,2,3] { s.order = ids.map { Int($0) } }
+            }
+            for j in s.slots.indices {
+                guard let p = raw.item("slots",j) as? Object else { continue }
+                s.slots[j] = Squeeze(present: flag(p["present"]), on: boolean(p["on"],true),
+                    sustain: number(p["sustain"],0.4), attack: number(p["attack"],4,0...5).rounded(),
+                    release: number(p["release"],0.4), mix: number(p["mix"],1), level: number(p["level"],0.5))
+            }
+            strips[i] = s
+        }
+        for (i,e) in Self.effects.enumerated() {
+            let values = source.object(e.name)
+            for (j,(name,d,kind)) in e.settings.enumerated() {
+                let raw = values[name]
+                switch kind {
+                case .toggle: fx[i][j] = boolean(raw,d == 1) ? 1 : 0
+                case .amount: fx[i][j] = number(raw,d)
+                case .steps(let options): fx[i][j] = number(raw,d,0...Double(options.count-1)).rounded()
+                case .ceiling: fx[i][j] = number(raw,d,-12...0)
+                }
+            }
+        }
+    }
+
+    var fields: [String:Any] {
+        var channels = Object()
+        for (i,x) in strips.enumerated() {
+            let slots: [Object] = x.slots.map { p in
+                ["present":p.present,"on":p.on,"sustain":p.sustain,"attack":p.attack,
+                 "release":p.release,"mix":p.mix,"level":p.level]
+            }
+            channels[Self.names[i]] = ["pan":x.pan,"eq":x.eq,"echo":x.echo,"hall":x.hall,
+                "solo":x.solo,"duck":x.duck,"duckTime":x.duckTime,"key":x.key,
+                "drive":x.drive,"order":x.order,"slots":slots] as Object
+        }
+        var root: Object = ["strips":channels]
+        for (i,e) in Self.effects.enumerated() {
+            var settings = Object()
+            for (j,(name,_,kind)) in e.settings.enumerated() {
+                if case .toggle = kind { settings[name] = fx[i][j] == 1 }
+                else { settings[name] = fx[i][j] }
+            }
+            root[e.name] = settings
+        }
+        return root
     }
 }

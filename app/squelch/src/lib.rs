@@ -16,6 +16,28 @@ static HOST: Mutex<Option<Host>> = Mutex::new(None);
 static POSITION: AtomicI64 = AtomicI64::new(-1);
 
 // Only the status consumer publishes scope data. Exclude master loudness.
+// The case report sits between the strip peaks and master loudness.
+const MIX_LEN: usize = mixer::AUDIO_METERS + mixer::LOUDNESS;
+static MIX: [AtomicU32; MIX_LEN] = [const { AtomicU32::new(0) }; MIX_LEN];
+
+#[no_mangle]
+pub extern "C" fn mixer_meter(index: u32) -> f32 {
+    MIX.get(index as usize)
+        .map_or(0., |x| f32::from_bits(x.load(Ordering::Relaxed)))
+}
+
+#[no_mangle]
+pub extern "C" fn mixer_control(channel: u32, id: u32, value: f64) -> bool {
+    let valid = if channel == unit::GLOBAL {
+        matches!(id, param::ECHO_ON..=param::ECHO_RETURN | param::HALL_ON..=param::HALL_RETURN
+            | param::GLUE_ON..=param::GLUE_AUTO | param::WALL_ON..=param::WALL_CEILING)
+    } else {
+        channel < mixer::STRIPS as u32
+            && matches!(id, param::PAN..=param::DUCK_KEY | param::DRIVE..=param::INSERT_LAST)
+    };
+    valid && value.is_finite() && send("set_param", &[channel as f64, id as f64, value])
+}
+
 const TRACE_LEN: usize = mixer::METERS - mixer::LOUDNESS - mixer::AUDIO_METERS - modular::OUTS - 2;
 static TRACE: [AtomicU32; TRACE_LEN] = [const { AtomicU32::new(0) }; TRACE_LEN];
 
@@ -28,6 +50,13 @@ pub extern "C" fn rack_trace(index: u32) -> f32 {
 
 fn report(status: Status) {
     if let Status::Meters(m) = &status {
+        let loud = mixer::METERS - mixer::LOUDNESS;
+        let audio = m[..mixer::AUDIO_METERS]
+            .iter()
+            .chain(&m[loud..mixer::METERS]);
+        for (dst, value) in MIX.iter().zip(audio) {
+            dst.store(value.to_bits(), Ordering::Relaxed);
+        }
         let start = mixer::AUDIO_METERS + modular::OUTS + 2;
         for (dst, value) in TRACE.iter().zip(&m[start..start + TRACE_LEN]) {
             dst.store(value.to_bits(), Ordering::Relaxed);
@@ -65,6 +94,10 @@ pub extern "C" fn studio_open(test_rate: u32) -> bool {
     };
     if host.is_some() {
         return false;
+    }
+    for (i, dst) in MIX.iter().enumerate() {
+        let value: f32 = if i < mixer::AUDIO_METERS { 0. } else { -200. };
+        dst.store(value.to_bits(), Ordering::Relaxed);
     }
     POSITION.store(-1, Ordering::Relaxed);
     *host = Some(if test_rate != 0 {

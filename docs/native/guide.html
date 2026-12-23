@@ -66,15 +66,16 @@ main img{display:block;max-width:100%;height:auto;margin:24px auto;border-radius
 <a href="#write-a-squelch-bass-line"><b>07</b>Write a Squelch bass line</a>
 <a href="#write-chords-on-nova-6"><b>08</b>Write chords on Nova-6</a>
 <a href="#play-a-lead-on-orbit-1"><b>09</b>Play a lead on Orbit-1</a>
-<a href="#make-seven-steps-move-against-sixteen"><b>10</b>Make seven steps move against sixteen</a>
-<a href="#patch-a-second-voice"><b>11</b>Patch a second voice</a>
-<a href="#play-a-recording"><b>12</b>Play a recording</a>
-<a href="#give-modular-its-own-melody"><b>13</b>Give Modular its own melody</a>
-<a href="#find-a-missing-sound"><b>14</b>Find a missing sound</a></nav>
+<a href="#mix-a-beat-and-a-bass-line"><b>10</b>Mix a beat and a bass line</a>
+<a href="#make-seven-steps-move-against-sixteen"><b>11</b>Make seven steps move against sixteen</a>
+<a href="#patch-a-second-voice"><b>12</b>Patch a second voice</a>
+<a href="#play-a-recording"><b>13</b>Play a recording</a>
+<a href="#give-modular-its-own-melody"><b>14</b>Give Modular its own melody</a>
+<a href="#find-a-missing-sound"><b>15</b>Find a missing sound</a></nav>
 </aside>
 <main id="guide">
 <h1>Pulsar Native tutorials</h1>
-<p>For <strong>Pulsar Native 0.2.8</strong> on Mac. Start with a beat and a bass line, then use them to play a second synth and trigger a recording. Each lesson tells you what to listen for. You can also go straight to <a href="#play-a-recording">playing a sample</a>.</p>
+<p>For <strong>Pulsar Native 0.2.9</strong> on Mac. Start with a beat and a bass line, then use them to play a second synth and trigger a recording. Each lesson tells you what to listen for. You can also go straight to <a href="#play-a-recording">playing a sample</a>.</p>
 <p>Open this guide from <strong>Help → Pulsar Native Tutorials</strong>. Keep it beside the instrument you’re playing. Click back into a Pulsar window before using keyboard shortcuts.</p>
 <section id="find-your-way-around"><h2><small>•</small>Find your way around</h2>
 <div class="scroll" tabindex="0"><table>
@@ -122,24 +123,29 @@ main img{display:block;max-width:100%;height:auto;margin:24px auto;border-radius
 <td>Connect signals and play samples</td>
 </tr>
 <tr>
+<td>⌘7</td>
+<td>Mixer</td>
+<td>Balance seven channels and shape the master</td>
+</tr>
+<tr>
 <td>⌘8</td>
 <td>Song</td>
 <td>Arrange sections and cue them live</td>
 </tr>
 <tr>
 <td>Space</td>
-<td>Any of the eight</td>
+<td>Any of the nine</td>
 <td>Start or stop everything together</td>
 </tr>
 </tbody>
 </table></div>
 <p><img alt="Studio launcher with the shared transport, tempo, swing, master level and six instrument buttons" src="studio-launcher.png" /></p>
 <p><strong>Before changing anything</strong>, press <strong>⌘S</strong> to save a copy of your local session as a song. The drum and bass lessons use spare banks. Check yours first. Modular has one current patch. Save the patch as a song before replacing its wiring. Loading another recording into a sample slot replaces the app’s copy. Your original file stays where it was.</p>
-<p><strong>Coming from Pulsar Studio?</strong> Click an instrument name in Studio to bring its window forward. Closing a window leaves the instrument playing. Use its <strong>Mute</strong> button to silence it. The Studio <strong>Master</strong> knob controls the whole mix. Use the original studio to hear a complete arrangement and to mix or export it.</p></section>
+<p><strong>Coming from Pulsar Studio?</strong> Click an instrument name in Studio to bring its window forward. Closing a window leaves the instrument playing. Use its <strong>Mute</strong> button to silence it. The Studio <strong>Master</strong> knob controls the whole mix. Use <strong>⌘7</strong> to mix. Keep the original studio for recorded takes and export.</p></section>
 <section id="open-a-song-and-save-a-variation"><h2><small>01</small>Open a song and save a variation</h2>
 <ol>
 <li>Press <strong>⌘0</strong>. <strong>Local session</strong> is the set of patterns and recordings Native remembers on this Mac. Choose <strong>File → Open Song…</strong> (<strong>⌘O</strong>) and select a version 1 <strong>.pulsar.json</strong> file. If you have the project folder, try <strong>songs/Seven Steps.pulsar.json</strong>.</li>
-<li>Playback stops when the song opens. Press <strong>⌘6</strong> and scroll to see the imported patch. Press <strong>Space</strong> to hear it. Native follows the saved mode and section order for Pulsar-16, Vector-9, Squelch-03, Nova-6, Orbit-1 and Modular. Mixer settings and recorded takes are kept in the file. They do not play here yet.</li>
+<li>Playback stops when the song opens. Press <strong>⌘6</strong> and scroll to see the imported patch. Press <strong>Space</strong> to hear it. Native follows the saved mode and section order for Pulsar-16, Vector-9, Squelch-03, Nova-6, Orbit-1 and Modular. The saved mix plays too. Recorded takes stay in the file for the original studio.</li>
 <li>Change the tempo in Studio. A dot beside the title marks unsaved work. Choose <strong>File → Save Song As…</strong> (<strong>⇧⌘S</strong>) and name the copy <strong>Seven Steps Slow.pulsar.json</strong>. Further saves with <strong>⌘S</strong> update this copy.</li>
 <li>Reopen your copy to check the tempo. Choose <strong>File → Return to Local Session</strong> to restore the instruments you had before opening a file. To start with empty drum and bass patterns, choose <strong>File → New Song</strong> (<strong>⌘N</strong>).</li>
 </ol>
@@ -259,7 +265,20 @@ main img{display:block;max-width:100%;height:auto;margin:24px auto;border-radius
 <li>With <strong>Key Transpose</strong> on, the same keys shift the sequence. At octave zero <strong>A</strong> restores the original key. Click the semitone readout to reset it. <strong>Tune</strong> adjusts the sound separately.</li>
 </ol>
 <p><strong>Try an existing arrangement.</strong> Open <strong>songs/Glass Harbour.pulsar.json</strong> and press <strong>⌘8</strong>. Orbit sits out Mist. In Lights it feeds the case while its own output is muted. Listen for the Square lead in Crossing, then a switch to bank B in Far bank. The instrument window can stay on bank A for editing while B plays.</p></section>
-<section id="make-seven-steps-move-against-sixteen"><h2><small>10</small>Make seven steps move against sixteen</h2>
+<section id="mix-a-beat-and-a-bass-line"><h2><small>10</small>Mix a beat and a bass line</h2>
+<p>Press <strong>⌘7</strong> or click <strong>Mix</strong> in Studio. Start a pattern with Pulsar-16 and Squelch playing. Save a copy before experimenting.</p>
+<p><img alt="Mixer with seven strips, master, loudness display and the Pulsar-16 insert controls" src="mixer-panel.png" /></p>
+<ol>
+<li>Click <strong>S</strong> on Pulsar-16 to solo the beat. Drag <strong>Pan</strong> left and watch the right meter fall. Double-click Pan to centre it. Click <strong>Clear Solo</strong> to bring the bass back.</li>
+<li>Drag the Squelch fader. Check its Level in <strong>⌘3</strong>. The fader and the instrument control move together. <strong>M</strong> mutes a channel. <strong>Mod 1</strong> and <strong>Mod 2</strong> mute separately here. The Modular window’s Mute button acts on both.</li>
+<li>Click the <strong>Squelch</strong> heading. Leave <strong>Key</strong> on Kicks and raise <strong>Duck</strong> until you hear the bass dip beneath each kick. Adjust <strong>Time</strong> to hear it recover faster or slower. Return Duck to zero to stop the effect.</li>
+<li>Choose an empty insert and click <strong>+ Squeeze</strong>. Raise Sustain and watch <strong>GR</strong> for gain reduction. Click <strong>Squeeze</strong> to bypass it, or use the arrows to move the compressor in the chain. Each strip has four slots.</li>
+<li>Raise <strong>Echo</strong> on Squelch. Mute the strip and listen for repeats dying away. Unmute it. Click <strong>Effects</strong> beneath Master and change Echo’s time. A dark effect button means the effect is off. Song sections can also switch off Echo or Hall.</li>
+</ol>
+<p><img alt="Master effects with Echo, Hall, Glue and Wall" src="effects-panel.png" /></p>
+<p><strong>Glue</strong> compresses the whole mix. <strong>Wall</strong> limits true peaks. Set its ceiling in dBTP. The top display shows momentary, short-term and integrated loudness in LUFS, true peak in dBTP and loudness range in LU. Start playback to begin a new measurement.</p>
+<p><strong>Save a variation.</strong> Use <strong>⇧⌘S</strong>, reopen the copy and check the pan, insert order and effects. Solo is saved too. If an instrument seems missing, check <strong>Clear Solo</strong>, the strip mute and the current song section.</p></section>
+<section id="make-seven-steps-move-against-sixteen"><h2><small>11</small>Make seven steps move against sixteen</h2>
 <p>Use the beat and eight-step bass line from the previous lessons. Set Swing to zero for this experiment.</p>
 <ol>
 <li>Stop, check that Pulsar-16 has <strong>Length 16</strong>, then change Squelch to <strong>Length 07</strong>.</li>
@@ -267,7 +286,7 @@ main img{display:block;max-width:100%;height:auto;margin:24px auto;border-radius
 <li>Watch the two playheads. At <strong>120 BPM</strong>, both return to step one together after <strong>112 steps</strong>, or <strong>seven bars</strong>. That takes <strong>14 seconds</strong>.</li>
 <li>Return the bass to <strong>08</strong>. Its first note now lands twice in every drum bar.</li>
 </ol></section>
-<section id="patch-a-second-voice"><h2><small>11</small>Patch a second voice</h2>
+<section id="patch-a-second-voice"><h2><small>12</small>Patch a second voice</h2>
 <p><img alt="Modular starter rack with the six coloured Follow SQ leads between the five panels" src="modular-panel.png" /></p>
 <p>Press <strong>⌘6</strong>. If you want to keep your current wiring, photograph it first. <strong>Follow SQ</strong> and <strong>Drone</strong> replace all leads. <strong>Clear</strong> removes all leads. These controls leave the knobs alone.</p>
 <ol>
@@ -312,7 +331,7 @@ main img{display:block;max-width:100%;height:auto;margin:24px auto;border-radius
 </tbody>
 </table></div>
 <p>If the notes run together, shorten <strong>Release</strong>. To hear a continuous tone instead, choose <strong>Drone</strong>. Keep Master low when trying new patches.</p></section>
-<section id="play-a-recording"><h2><small>12</small>Play a recording</h2>
+<section id="play-a-recording"><h2><small>13</small>Play a recording</h2>
 <p><strong>Try this first.</strong> <a href="../audio/passing-car.wav">Save the passing car recording</a> to Downloads, or use your own audio file. If the link opens a player, use its download control or save the link from the browser’s shortcut menu.</p>
 <ol>
 <li>Press <strong>⌘6</strong> and choose <strong>Modules → Sample A</strong>. The panel appears at the end of the rack. Scroll down to find it. If it’s already in the rack, use that panel.</li>
@@ -323,7 +342,7 @@ main img{display:block;max-width:100%;height:auto;margin:24px auto;border-radius
 </ol>
 <p><strong>Make the drums play the sample.</strong> Start the four-kick beat. Click <strong>Studio CV → Kick</strong>, scroll to <strong>Sample A</strong> and click <strong>Trig</strong>. Each kick restarts the recording. If you only hear the beginning, unplug <strong>Trig</strong> and press <strong>Play</strong> again. That lets the whole recording play.</p>
 <p>Sample B works the same way. To hear both together, connect one player’s <strong>Out</strong> to <strong>Out 1</strong> and the other to <strong>Out 2</strong>. Clicking <strong>Out 2</strong> on both players in succession replaces the first connection.</p></section>
-<section id="give-modular-its-own-melody"><h2><small>13</small>Give Modular its own melody</h2>
+<section id="give-modular-its-own-melody"><h2><small>14</small>Give Modular its own melody</h2>
 <ol>
 <li>Choose <strong>Follow SQ</strong> to restore the six leads from the earlier patch. This disconnects any sample leads. Raise <strong>Out 1</strong> again. Mute Squelch in Studio so you can hear the new melody clearly.</li>
 <li>Add <strong>Sequence</strong> from <strong>Modules</strong>. Connect its <strong>Pitch</strong> to <strong>VCO A → Pitch</strong> and its <strong>Gate</strong> to <strong>Env + VCA → Gate</strong>. These replace the two leads from Squelch.</li>
@@ -332,7 +351,7 @@ main img{display:block;max-width:100%;height:auto;margin:24px auto;border-radius
 <li>Add <strong>Scope</strong>. Connect <strong>VCO A → Saw</strong> to <strong>Scope → In</strong> and select <strong>10 ms</strong>. The saw still feeds the filter. One output can feed several inputs.</li>
 </ol>
 <p><strong>Arrange the rack.</strong> Use the <strong>5 across</strong> menu at the bottom to choose between three and eight panels per row. Drag a coloured heading onto another panel to swap them. The leads follow. To put away an added panel, unplug all its leads and click its minus button.</p></section>
-<section id="find-a-missing-sound"><h2><small>14</small>Find a missing sound</h2>
+<section id="find-a-missing-sound"><h2><small>15</small>Find a missing sound</h2>
 <div class="scroll" tabindex="0"><table>
 <thead>
 <tr>
