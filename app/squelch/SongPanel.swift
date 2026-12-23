@@ -58,7 +58,7 @@ struct SongReadout: View {
                         Text("Bar \(studio.barIndex+1)/\(part.bars)  ·  \(studio.currentBPM) BPM")
                     }
                     if !part.hasNativePart {
-                        Text("No native instruments in this section").foregroundStyle(amber)
+                        Text("All instruments sit out this section").foregroundStyle(amber)
                     } else if ordered && !song.order.isEmpty {
                         Text("Next · " + song.sections[song.order[(index+1)%song.order.count]].name)
                     } else if song.cue != section {
@@ -115,7 +115,7 @@ struct SongPanel: View {
                             .onChange(of: selected) { _, i in proxy.scrollTo(i) }
                     }
                     key("+ NEW SECTION", active: true, tint: lime) {
-                        let banks = [studio.kit.bank, studio.vectorKit.bank, studio.bank, -1, -1, Int(studio.rack.bank ?? 0)]
+                        let banks = [studio.kit.bank, studio.vectorKit.bank, studio.bank, studio.nova.bank, studio.orbit.bank, Int(studio.rack.bank ?? 0)]
                         studio.arrange { $0.add(banks: banks) }
                         select(song.sections.count - 1)
                     }.disabled(song.sections.count >= 16)
@@ -314,9 +314,7 @@ private struct SectionSettings: View {
             }.font(mono(11)).foregroundStyle(silver)
             ForEach(units.indices, id: \.self) { i in
                 HStack {
-                    let native = [0,1,2,5].contains(i)
-                    Text(units[i]).font(mono(13)).foregroundStyle(native ? cream : silver)
-                    if !native { Text("File only").font(.caption).foregroundStyle(silver) }
+                    Text(units[i]).font(mono(13)).foregroundStyle(cream)
                     Spacer()
                     bank($part.banks[i], label: units[i] + " bank", empty: "Off")
                     bank($part.fills[i], label: units[i] + " fill", empty: "None")
@@ -326,7 +324,7 @@ private struct SectionSettings: View {
                 }
             }
             Divider()
-            Text(part.hasNativePart ? "File only · These instruments play in the full studio." : "No native instruments in this section.")
+            Text(part.hasNativePart ? "Last Fill replaces the bank on the final bar." : "All instruments sit out this section.")
                 .font(mono(11)).foregroundStyle(part.hasNativePart ? silver : amber)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }

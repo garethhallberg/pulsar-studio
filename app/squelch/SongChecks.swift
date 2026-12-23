@@ -55,6 +55,8 @@ import Foundation
         studio.adjust(.cutoff, 0.73)
         _ = try copy.write(studio.snapshot, to: target, replacing: true)
         let reopened = try SongFile(data: SongFile.read(target))
+        precondition(reopened.initial.orbit == studio.orbit)
+        precondition(reopened.initial.nova == studio.nova)
         precondition(reopened.initial.vectorKit == studio.vectorKit)
         precondition(reopened.initial.kit.banks == studio.kit.banks)
         precondition(reopened.initial.patch.banks == studio.patch.banks)
@@ -117,6 +119,17 @@ import Foundation
     state.vectorKit.banks[3] = vectorBeat
     state.vectorKit.banks[3].rows[10] = 64
     state.vectorKit.bank = 3
+    state.nova.set = 1
+    state.nova.banks[0].steps[2] = 0
+    state.nova.banks[0].steps[3] = -2
+    state.nova.values[14] = 1
+    state.nova.arp = true
+    state.nova.direction = 2
+    state.orbit.banks[7].length = 64
+    state.orbit.banks[7].notes[63] = Step(note: 9, octave: -1, accent: true, slide: true, gate: true)
+    state.orbit.mode = 3
+    state.orbit.transpose = -7
+    state.orbit.keyTranspose = true
     let song = try fresh.write(state, to: temp.appendingPathComponent("Native.pulsar.json"), replacing: false)
     precondition(song.initial.recordings[1]?.pcm == state.recordings[1]?.pcm && song.initial.rack.setting(359) == 1)
     precondition(song.initial.rack.columns == 3 && song.initial.rack.order.prefix(5).elementsEqual(state.rack.order))
@@ -318,6 +331,7 @@ let vectorBeat = Rhythm(rows: [0x1111, 0x1010, 0, 0, 0, 0, 0, 0x1111, 0x4444, 1,
     let unchanged = try file.encode(studio.snapshot)
     precondition(unchanged == data)
     studio.transport()
+    var novaBars = 0
     var soloBars = 0
     var played = Set<Int>()
     for (position, index) in song.order.enumerated() {
@@ -329,8 +343,12 @@ let vectorBeat = Rhythm(rows: [0x1111, 0x1010, 0, 0, 0, 0, 0, 0x1111, 0x4444, 1,
             let bank = bar == section.bars-1 && fill >= 0 ? fill : section.banks[1]
             precondition(studio.orderIndex == position && studio.barIndex == bar && studio.sectionIndex == index)
             precondition(studio.playingVector == (bank < 0 ? 15 : bank) && rms.isFinite)
+            let novaFill = section.fills[3]
+            let nv = bar == section.bars-1 && novaFill >= 0 ? novaFill : section.banks[3]
+            precondition(studio.playingNova == (nv < 0 ? 15 : nv))
+            if nv >= 0 { novaBars += 1 }
             if bank >= 0 { played.insert(bank) }
-            if bank >= 0 && studio.playingDrums == 15 && studio.sounding == 15 && studio.playingRack == 15 {
+            if bank >= 0 && nv < 0 && studio.playingOrbit == 15 && studio.playingDrums == 15 && studio.sounding == 15 && studio.playingRack == 15 {
                 precondition(rms > 0.0001)
                 soloBars += 1
             }
@@ -339,5 +357,148 @@ let vectorBeat = Rhythm(rows: [0x1111, 0x1010, 0, 0, 0, 0, 0, 0x1111, 0x4444, 1,
     _ = studio_test_rms(1024)
     studio.poll()
     precondition(studio.orderIndex == 0 && studio.barIndex == 0 && studio.error == nil)
+    if novaBars > 0 {
+        studio.transport()
+        var isolated = file.initial
+        isolated.arrangement = Arrangement()
+        isolated.orbit.muted = true
+        isolated.muted = true
+        isolated.drumMuted = true
+        isolated.vectorMuted = true
+        isolated.rack.muted = true
+        isolated.rack.secondMuted = true
+        studio.loadSession(isolated, document: file, url: nil)
+        // Let the previous downbeat clear the output delay before measuring rests.
+        _ = studio_test_rms(96000)
+        studio.transport()
+        let levels = (0..<16).map { _ in studio_test_rms(6000) }
+        let attacks = isolated.nova.current.steps.indices.filter { isolated.nova.current.steps[$0] >= 0 }
+        if attacks == [2,10] && !isolated.nova.muted && isolated.nova.patch == 0 {
+            precondition(levels[0] < 0.0001 && levels[2] > 0.001 && levels[10] > 0.001)
+        }
+        print("Nova-6 active bars", novaBars, "isolated attacks", attacks.map { ($0+1, levels[$0]) })
+    }
     print("Vector-9 checked", song.bars, "bars, banks", played.sorted().map { letters[$0] }, "and loop. Audible solo bars", soloBars)
+}
+
+@MainActor func checkNova() throws {
+    let s = Studio(testRate: 48000)
+    s.connect()
+    defer { s.shutdown() }
+    s.muteDrums()
+    s.mute()
+    s.set(.tempo, 120)
+    s.novaKey("a", note: 60)
+    s.novaKey("d", note: 64)
+    let live = studio_test_rms(6000)
+    s.releaseNova()
+    _ = studio_test_rms(96000)
+    let quiet = studio_test_rms(6000)
+    precondition(live > 0.001 && quiet < 0.0001 && s.novaHeld.isEmpty)
+    s.editNova { $0.set = 1; $0.bank = 2; $0.gate = 0.18 }
+    for c in [-1,-1,0,-2,-1,-1,-1,-1,-1,-1,0,-1,-1,-1,-1,-1] { s.enterChord(c) }
+    precondition(s.novaStep == 0 && s.nova.pads[0].1 == [48,55,58,62,65])
+    let local = Nova.restore(s.nova.data)
+    precondition(local == s.nova)
+    let file = SongFile(name: "Chords", state: s.snapshot)
+    let saved = try SongFile(data: file.encode(s.snapshot))
+    precondition(saved.initial.nova == local)
+    s.transport()
+    let levels = (0..<16).map { _ in studio_test_rms(6000) }
+    s.poll()
+    precondition(s.playingNova == 2 && levels[0] < 0.0001 && levels[2] > 0.001 && levels[3] > 0.001 && levels[10] > 0.001)
+    for direction in Nova.directions.indices {
+        s.editNova { $0.arp = true; $0.direction = direction }
+        let rms = studio_test_rms(96000)
+        precondition(rms > 0.001 && rms.isFinite)
+    }
+    s.editNova { $0.muted = true }
+    _ = studio_test_rms(96000)
+    let muted = studio_test_rms(96000)
+    precondition(muted < 0.0001 && s.error == nil)
+    let bad = Nova.restore(Data("""
+    {"bank":500,"patch":"bad","set":"bad","gate":-400,"p":{"chorus":999},"banks":[{"len":-7,"steps":[90]}]}
+    """.utf8))
+    precondition(bad.bank == 7 && bad.patch == 0 && bad.set == 0 && bad.gate == 0.05 && bad.values[20] == 3)
+    print("Nova-6 live notes, release, chord timing, hold, four arps, mute and restore passed.")
+}
+
+@MainActor func checkOrbit() throws {
+    let s = Studio(testRate: 48000)
+    s.connect()
+    defer { s.shutdown() }
+    s.muteDrums()
+    s.mute()
+    s.set(.tempo, 120)
+    s.editOrbit { $0.bank = 7 }
+    s.orbitLength(64)
+    for i in [0,16,32,48,63] {
+        s.orbitStep = i
+        s.editOrbitStep { $0 = Step(note: i%12, accent: true, slide: i == 63, gate: true) }
+    }
+    let local = Orbit.restore(s.orbit.data)
+    precondition(local == s.orbit)
+    s.transport()
+    for i in 0..<65 {
+        let rms = studio_test_rms(6000)
+        s.poll()
+        precondition(s.orbitHead == i%64 && s.playingOrbit == 7)
+        if i%16 == 0 || i == 63 { precondition(rms > 0.0001) }
+    }
+    s.transport()
+    s.editOrbit { $0.keyTranspose = true }
+    s.orbitKey("g", note: 67)
+    precondition(s.orbit.transpose == 7 && s.orbitHeld.isEmpty)
+    s.editOrbit { $0.keyTranspose = false; $0.hold = true; $0.mode = 1; $0.octaves = 2 }
+    s.orbitKey("a", note: 60)
+    s.orbitKey("g", note: 67)
+    s.orbitKey("a", note: nil)
+    s.orbitKey("g", note: nil)
+    _ = studio_test_rms(48000)
+    let held = studio_test_rms(48000)
+    s.releaseOrbit()
+    _ = studio_test_rms(144000)
+    let quiet = studio_test_rms(48000)
+    precondition(held > 0.001 && quiet < 0.0001 && s.error == nil)
+    let file = SongFile(name: "Orbit", state: s.snapshot)
+    let copy = try SongFile(data: file.encode(s.snapshot))
+    precondition(copy.initial.orbit == s.orbit)
+    let hostile = Orbit.restore(Data("""
+    {"bank":99,"banks":[{"len":999,"notes":[{"n":999,"o":-123}]}],"arp":{"mode":42,"tr":999},"p":{"tune":-100,"cut":20}}
+    """.utf8))
+    precondition(hostile.bank == 7 && hostile.banks[0].length == 64 && hostile.banks[0].notes[0].note == 12)
+    precondition(hostile.mode == 0 && hostile.transpose == 24 && hostile.values[1] == -12 && hostile.values[12] == 1)
+    print("Orbit-1 passed four pages, step 64, wrap, transpose, latched arp, release and song restore.")
+}
+
+@MainActor func checkGlassHarbour(_ url: URL) throws {
+    let file = try SongFile(data: SongFile.read(url))
+    var state = file.initial
+    state.muted = true
+    state.drumMuted = true
+    state.vectorMuted = true
+    state.nova.muted = true
+    state.rack.muted = true
+    state.rack.secondMuted = true
+    let s = Studio(testRate: 48000)
+    s.loadSession(state, document: file, url: nil)
+    s.connect()
+    defer { s.shutdown() }
+    s.transport()
+    var levels = [Double]()
+    for (i, bank) in [15,0,0,1,1,0].enumerated() {
+        for bar in 0..<8 {
+            let rms = studio_test_rms(144000)
+            s.poll()
+            precondition(s.orderIndex == i && s.barIndex == bar && s.playingOrbit == bank)
+            if bar == 4 { levels.append(rms) }
+        }
+    }
+    _ = studio_test_rms(512)
+    s.poll()
+    print("Glass Harbour, isolated Orbit-1 levels by section", levels)
+    precondition(s.orderIndex == 0 && s.playingOrbit == 15 && s.error == nil)
+    for i in levels.indices {
+        precondition((2...4).contains(i) ? levels[i] > 0.0001 : levels[i] < 0.0001)
+    }
 }

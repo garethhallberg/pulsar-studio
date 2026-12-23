@@ -35,9 +35,10 @@ fn report(status: Status) {
     }
     if let Status::Step { n, pb, sp, bpm, .. } = status {
         // One atomic snapshot for all windows. See Studio.globalStep in Swift.
-        let banks = ((pb >> (4 * unit::SQ)) & 15)
-            | ((pb & 15) << 4)
-            | (((pb >> (4 * unit::MOD)) & 15) << 8);
+        // Eight banks plus silence. Six base-nine digits fit in 20 bits.
+        let banks = [unit::OB, unit::MOD, unit::NV, unit::SQ, unit::V9, unit::P16]
+            .into_iter()
+            .fold(0, |acc, u| acc * 9 + ((pb >> (4 * u)) & 15).min(8));
         let part = if sp < 0 {
             0
         } else {
@@ -47,10 +48,9 @@ fn report(status: Status) {
             if n < 0 {
                 -1
             } else {
-                (n << 41)
-                    | (i64::from((pb >> (4 * unit::V9)) & 15) << 37)
-                    | ((bpm.round() as i64 & 255) << 29)
-                    | (i64::from(part) << 12)
+                ((n & 0x3ffff) << 45)
+                    | ((bpm.round() as i64 & 255) << 37)
+                    | (i64::from(part) << 20)
                     | i64::from(banks)
             },
             Ordering::Relaxed,
@@ -378,4 +378,115 @@ pub extern "C" fn studio_mode(mode: u32) -> bool {
 #[no_mangle]
 pub extern "C" fn studio_cue(index: u32) -> bool {
     index < 16 && send("trigger_section", &[index as f64])
+}
+
+#[no_mangle]
+pub extern "C" fn nova_control(id: u32, value: f64) -> bool {
+    matches!(
+        id,
+        param::LEVEL | param::MUTE | param::ARP | param::GATE | param::NV_LFO_RATE
+            ..=param::NV_CHORUS
+    ) && value.is_finite()
+        && send("set_param", &[unit::NV as f64, id as f64, value])
+}
+
+#[no_mangle]
+pub extern "C" fn nova_bank(bank: u32) -> bool {
+    bank < 8 && send("select_bank", &[unit::NV as f64, bank as f64])
+}
+
+#[no_mangle]
+pub extern "C" fn nova_length(bank: u32, length: u32) -> bool {
+    bank < 8
+        && (1..=16).contains(&length)
+        && send("set_length", &[unit::NV as f64, bank as f64, length as f64])
+}
+
+#[no_mangle]
+pub extern "C" fn nova_step(bank: u32, step: u32, count: i32, notes: u64) -> bool {
+    if bank >= 8 || step >= 16 || !(-2..=6).contains(&count) || count == 0 {
+        return false;
+    }
+    let mut args = [0.; 10];
+    args[0] = bank as f64;
+    args[1] = step as f64;
+    args[2] = match count {
+        -2 => 1.,
+        -1 => 0.,
+        _ => 2.,
+    };
+    args[3] = count.max(0) as f64;
+    for (i, slot) in args[4..].iter_mut().enumerate() {
+        *slot = ((notes >> (i * 8)) & 127) as f64;
+    }
+    send("set_chord_step", &args)
+}
+
+#[no_mangle]
+pub extern "C" fn nova_note(note: u32, on: bool) -> bool {
+    note < 128
+        && if on {
+            send("chord_note_on", &[note as f64, 0.8])
+        } else {
+            send("chord_note_off", &[note as f64])
+        }
+}
+
+#[no_mangle]
+pub extern "C" fn orbit_control(id: u32, value: f64) -> bool {
+    matches!(
+        id,
+        param::LEVEL | param::MUTE | param::GATE | param::OB_RANGE..=param::OB_TRANSPOSE
+    ) && value.is_finite()
+        && send("set_param", &[unit::OB as f64, id as f64, value])
+}
+
+#[no_mangle]
+pub extern "C" fn orbit_bank(bank: u32) -> bool {
+    bank < 8 && send("select_bank", &[unit::OB as f64, bank as f64])
+}
+
+#[no_mangle]
+pub extern "C" fn orbit_length(bank: u32, length: u32) -> bool {
+    bank < 8
+        && (1..=64).contains(&length)
+        && send("set_length", &[unit::OB as f64, bank as f64, length as f64])
+}
+
+#[no_mangle]
+pub extern "C" fn orbit_step(
+    bank: u32,
+    step: u32,
+    note: u32,
+    octave: i32,
+    accent: bool,
+    tie: bool,
+    gate: bool,
+) -> bool {
+    bank < 8
+        && step < 64
+        && note <= 12
+        && (-1..=1).contains(&octave)
+        && send(
+            "set_orbit_step",
+            &[
+                bank as f64,
+                step as f64,
+                note as f64,
+                octave as f64,
+                accent as u8 as f64,
+                tie as u8 as f64,
+                gate as u8 as f64,
+            ],
+        )
+}
+
+#[no_mangle]
+pub extern "C" fn orbit_key(note: u32, on: bool) -> bool {
+    note < 128
+        && if on {
+            send("orbit_key_on", &[note as f64, 0.85])
+        } else {
+            send("orbit_key_off", &[note as f64])
+        }
 }

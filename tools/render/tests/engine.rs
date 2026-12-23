@@ -677,6 +677,21 @@ fn orbit_arp_climbs_the_held_keys_while_stopped() {
 }
 
 #[test]
+fn orbit_arp_accepts_keys_in_the_same_block_as_stop() {
+    let mut e = engine();
+    orbit_plain(&mut e);
+    e.start();
+    render(&mut e, 0.25, SR);
+    e.stop();
+    e.set_param(unit::OB, param::OB_ARP, 1.0);
+    e.orbit_key_on(60, 1.0);
+    e.orbit_key_on(67, 1.0);
+    let (l, _) = render(&mut e, (step_samples() * 3) as f32 / SR as f32, SR);
+    let p = step_pitches(&l, 3);
+    assert!(near(p[0], 60) && near(p[1], 67) && near(p[2], 60), "after stop: {p:?}");
+}
+
+#[test]
 fn orbit_arp_octaves_and_down() {
     let mut e = engine();
     orbit_plain(&mut e);

@@ -64,15 +64,17 @@ main img{display:block;max-width:100%;height:auto;margin:24px auto;border-radius
 <a href="#build-a-beat-on-pulsar-16"><b>05</b>Build a beat on Pulsar-16</a>
 <a href="#build-a-vector-9-pattern"><b>06</b>Build a Vector-9 pattern</a>
 <a href="#write-a-squelch-bass-line"><b>07</b>Write a Squelch bass line</a>
-<a href="#make-seven-steps-move-against-sixteen"><b>08</b>Make seven steps move against sixteen</a>
-<a href="#patch-a-second-voice"><b>09</b>Patch a second voice</a>
-<a href="#play-a-recording"><b>10</b>Play a recording</a>
-<a href="#give-modular-its-own-melody"><b>11</b>Give Modular its own melody</a>
-<a href="#find-a-missing-sound"><b>12</b>Find a missing sound</a></nav>
+<a href="#write-chords-on-nova-6"><b>08</b>Write chords on Nova-6</a>
+<a href="#play-a-lead-on-orbit-1"><b>09</b>Play a lead on Orbit-1</a>
+<a href="#make-seven-steps-move-against-sixteen"><b>10</b>Make seven steps move against sixteen</a>
+<a href="#patch-a-second-voice"><b>11</b>Patch a second voice</a>
+<a href="#play-a-recording"><b>12</b>Play a recording</a>
+<a href="#give-modular-its-own-melody"><b>13</b>Give Modular its own melody</a>
+<a href="#find-a-missing-sound"><b>14</b>Find a missing sound</a></nav>
 </aside>
 <main id="guide">
 <h1>Pulsar Native tutorials</h1>
-<p>For <strong>Pulsar Native 0.2.6</strong> on Mac. Start with a beat and a bass line, then use them to play a second synth and trigger a recording. Each lesson tells you what to listen for. You can also go straight to <a href="#play-a-recording">playing a sample</a>.</p>
+<p>For <strong>Pulsar Native 0.2.8</strong> on Mac. Start with a beat and a bass line, then use them to play a second synth and trigger a recording. Each lesson tells you what to listen for. You can also go straight to <a href="#play-a-recording">playing a sample</a>.</p>
 <p>Open this guide from <strong>Help → Pulsar Native Tutorials</strong>. Keep it beside the instrument you’re playing. Click back into a Pulsar window before using keyboard shortcuts.</p>
 <section id="find-your-way-around"><h2><small>•</small>Find your way around</h2>
 <div class="scroll" tabindex="0"><table>
@@ -105,6 +107,16 @@ main img{display:block;max-width:100%;height:auto;margin:24px auto;border-radius
 <td>Play and edit a bass line</td>
 </tr>
 <tr>
+<td>⌘4</td>
+<td>Nova-6</td>
+<td>Play chords, pads and arpeggios</td>
+</tr>
+<tr>
+<td>⌘5</td>
+<td>Orbit-1</td>
+<td>Write a lead or play a live arpeggio</td>
+</tr>
+<tr>
 <td>⌘6</td>
 <td>Modular</td>
 <td>Connect signals and play samples</td>
@@ -116,18 +128,18 @@ main img{display:block;max-width:100%;height:auto;margin:24px auto;border-radius
 </tr>
 <tr>
 <td>Space</td>
-<td>Any of the six</td>
+<td>Any of the eight</td>
 <td>Start or stop everything together</td>
 </tr>
 </tbody>
 </table></div>
-<p><img alt="Studio launcher with the shared transport, tempo, swing, master level and four instrument buttons" src="studio-launcher.png" /></p>
+<p><img alt="Studio launcher with the shared transport, tempo, swing, master level and six instrument buttons" src="studio-launcher.png" /></p>
 <p><strong>Before changing anything</strong>, press <strong>⌘S</strong> to save a copy of your local session as a song. The drum and bass lessons use spare banks. Check yours first. Modular has one current patch. Save the patch as a song before replacing its wiring. Loading another recording into a sample slot replaces the app’s copy. Your original file stays where it was.</p>
 <p><strong>Coming from Pulsar Studio?</strong> Click an instrument name in Studio to bring its window forward. Closing a window leaves the instrument playing. Use its <strong>Mute</strong> button to silence it. The Studio <strong>Master</strong> knob controls the whole mix. Use the original studio to hear a complete arrangement and to mix or export it.</p></section>
 <section id="open-a-song-and-save-a-variation"><h2><small>01</small>Open a song and save a variation</h2>
 <ol>
 <li>Press <strong>⌘0</strong>. <strong>Local session</strong> is the set of patterns and recordings Native remembers on this Mac. Choose <strong>File → Open Song…</strong> (<strong>⌘O</strong>) and select a version 1 <strong>.pulsar.json</strong> file. If you have the project folder, try <strong>songs/Seven Steps.pulsar.json</strong>.</li>
-<li>Playback stops when the song opens. Press <strong>⌘6</strong> and scroll to see the imported patch. Press <strong>Space</strong> to hear it. Native follows the saved mode and section order for Pulsar-16, Vector-9, Squelch-03 and Modular. Nova-6, Orbit-1, mixer settings and recorded takes are kept in the file. They do not play here yet.</li>
+<li>Playback stops when the song opens. Press <strong>⌘6</strong> and scroll to see the imported patch. Press <strong>Space</strong> to hear it. Native follows the saved mode and section order for Pulsar-16, Vector-9, Squelch-03, Nova-6, Orbit-1 and Modular. Mixer settings and recorded takes are kept in the file. They do not play here yet.</li>
 <li>Change the tempo in Studio. A dot beside the title marks unsaved work. Choose <strong>File → Save Song As…</strong> (<strong>⇧⌘S</strong>) and name the copy <strong>Seven Steps Slow.pulsar.json</strong>. Further saves with <strong>⌘S</strong> update this copy.</li>
 <li>Reopen your copy to check the tempo. Choose <strong>File → Return to Local Session</strong> to restore the instruments you had before opening a file. To start with empty drum and bass patterns, choose <strong>File → New Song</strong> (<strong>⌘N</strong>).</li>
 </ol>
@@ -137,7 +149,7 @@ main img{display:block;max-width:100%;height:auto;margin:24px auto;border-radius
 <ol>
 <li>Open <strong>Ghost Circuit.pulsar.json</strong> and press <strong>⌘0</strong>. The highlighted button shows the mode saved in the file. Choose <strong>Song</strong> to follow the arrangement. Some examples, including Seven Steps, start in Pattern.</li>
 <li>Press <strong>⌘8</strong> or click <strong>Order</strong>. Start playback. A solid block follows the engine. The readout shows the part, section name, current bar and tempo. The order loops after the last block.</li>
-<li>Click a block to inspect its section. <strong>Off</strong> lets an instrument sit out. <strong>Last Fill</strong> substitutes a bank on the last bar. Instruments marked <strong>File only</strong> keep your settings for the full studio. A section with no native parts can be silent.</li>
+<li>Click a block to inspect its section. <strong>Off</strong> lets an instrument sit out. <strong>Last Fill</strong> substitutes a bank on the last bar. Check the <strong>M</strong> buttons for section mutes. A bank can be active while its instrument is muted.</li>
 <li>Click <strong>Cue</strong> beside a section to loop it. During playback it takes over at the next bar. Click <strong>Song</strong> to restart the order from the top on the next bar, or <strong>Pattern</strong> to hear the banks selected on the instrument panels.</li>
 </ol>
 <p>Song mode with an empty order plays the panel banks. Native saves the playback mode and Live cue with the song.</p></section>
@@ -157,7 +169,7 @@ main img{display:block;max-width:100%;height:auto;margin:24px auto;border-radius
 <section id="start-a-groove-and-hear-swing"><h2><small>04</small>Start a groove and hear swing</h2>
 <ol>
 <li>Press <strong>⌘0</strong> and select <strong>Pattern</strong>. Drag <strong>Master</strong> down to a comfortable starting level. Drag knobs vertically and double-click a knob to restore its starting value.</li>
-<li>Check the four <strong>Mute</strong> buttons. A coral button means muted. Mute Modular and Vector-9 and unmute Pulsar-16 and bass.</li>
+<li>Check the six <strong>Mute</strong> buttons. A coral button means muted. Mute Modular, Orbit-1, Nova-6 and Vector-9 and unmute Pulsar-16 and bass.</li>
 <li>On a fresh install both instruments have a pattern in <strong>A</strong>. Click <strong>Start</strong>. The strip under the title counts the 16 steps. If you have already edited A, use the next two lessons to build your own patterns.</li>
 <li>Drag <strong>Tempo</strong> to <strong>120</strong>. Press <strong>⌘3</strong> and check the BPM display. Change it there and look back at Studio. Both windows control the same clock.</li>
 <li>Move <strong>Swing</strong> from zero to about <strong>30%</strong>. Listen for pairs of short and long gaps. If your pattern plays only on odd-numbered steps, add a closed hat on step <strong>04</strong> in the next lesson to hear the delay clearly.</li>
@@ -204,7 +216,7 @@ main img{display:block;max-width:100%;height:auto;margin:24px auto;border-radius
 <p>Press <strong>Space</strong>. Take out hats <strong>04</strong> and <strong>12</strong>, then put them back. The extra hats make the swing easier to hear. The accent row affects every voice playing on that step. It makes no sound by itself.</p>
 <p><strong>Try a variation.</strong> Stop, click <strong>Copy</strong>, choose another unused bank and click <strong>Paste</strong>. Add <strong>CP Clap</strong> on <strong>13</strong>. Start playback and switch between the two patterns. The new pattern comes in at the next bar. The letter beside the instrument in Studio shows which bank is playing and an arrow marks a queued change.</p></section>
 <section id="build-a-vector-9-pattern"><h2><small>06</small>Build a Vector-9 pattern</h2>
-<p>Press <strong>⌘2</strong> for the blue drum machine. Vector-9 starts with empty banks so your existing local groove sounds the same. To hear it on its own, select <strong>Pattern</strong> in Studio, mute the other three instruments and unmute Vector-9.</p>
+<p>Press <strong>⌘2</strong> for the blue drum machine. Vector-9 starts with empty banks so your existing local groove sounds the same. To hear it on its own, select <strong>Pattern</strong> in Studio, mute the other five instruments and unmute Vector-9.</p>
 <p><img alt="Vector-9 with a four-beat kick, alternating hats, a crash and two accents" src="vector9-panel.png" /></p>
 <ol>
 <li>Stop and choose an empty bank with <strong>Length 16</strong>. Click <strong>BD</strong> to audition the bass drum and light steps <strong>01, 05, 09, 13</strong>. Add <strong>SD</strong> on <strong>05, 13</strong>.</li>
@@ -217,14 +229,37 @@ main img{display:block;max-width:100%;height:auto;margin:24px auto;border-radius
 <section id="write-a-squelch-bass-line"><h2><small>07</small>Write a Squelch bass line</h2>
 <p><img alt="Squelch-03 with the piano, articulation buttons, length, banks and numbered steps" src="squelch-panel.png" /></p>
 <ol>
-<li>Stop and press <strong>⌘3</strong>. Choose an empty bass bank. Drum and bass banks are independent. <strong>⌥1–8</strong> picks A–H for the drum or bass window in front.</li>
+<li>Stop and press <strong>⌘3</strong>. Choose an empty bass bank. Drum and bass banks are independent. <strong>⌥1–8</strong> picks A–H for the drum, bass, chord or lead window in front.</li>
 <li>Set <strong>Length</strong> to <strong>08</strong> with the minus button. Select step <strong>01</strong>. Use the piano to enter <strong>C</strong>, <strong>C</strong>, <strong>G</strong>, <strong>C</strong>, <strong>D♯</strong>, <strong>F</strong>, <strong>G</strong>, <strong>C</strong>. Use the leftmost C for the low note. Each piano click plays a preview while stopped and advances one step.</li>
 <li>Click numbered step <strong>04</strong>, then <strong>Rest</strong>. Do the same on <strong>07</strong>. A dash marks each gap. Use the left and right arrows to move without writing notes.</li>
 <li>Select step <strong>01</strong> and click <strong>Accent</strong>. On <strong>05</strong> click <strong>Slide</strong> to glide into F. On <strong>08</strong> click <strong>Oct +</strong> to lift the last C.</li>
 <li>Start the groove. Choose <strong>Saw</strong>, then <strong>Square</strong>. Sweep <strong>Cutoff</strong> slowly and raise <strong>Resonance</strong> a little. Listen for the bright edge moving through the sound. Turn <strong>Accent</strong> up to bring out the first note.</li>
 </ol>
 <p><strong>Want the original demo?</strong> Select a spare bass bank and choose <strong>Pattern → Load Tutorial 3 into Squelch</strong>. This replaces that bank with the 16-step line from the original studio guide.</p></section>
-<section id="make-seven-steps-move-against-sixteen"><h2><small>08</small>Make seven steps move against sixteen</h2>
+<section id="write-chords-on-nova-6"><h2><small>08</small>Write chords on Nova-6</h2>
+<p>Press <strong>⌘4</strong>. Start in <strong>Pattern</strong>, unmute Nova-6 and choose a spare bank. New banks are empty. The pink chord pads <strong>write steps</strong>. The row of keys along the bottom plays live and leaves the pattern alone.</p>
+<p><img alt="Nova-6 with four chords, one held step after each and the House stab patch" src="nova6-panel.png" /></p>
+<ol>
+<li>Stop, choose <strong>Deep house</strong> and <strong>House stab</strong>, then select step <strong>01</strong>. Check the length is 16. The white outline shows where the next pad goes.</li>
+<li>Press <strong>Cm9</strong>, <strong>Hold</strong>, <strong>Rest</strong>, <strong>Rest</strong>. The cursor moves four places. Repeat with <strong>Fm9</strong>, <strong>Abmaj7</strong> and <strong>Gm7</strong>. Start playback. Listen for four chord changes per bar.</li>
+<li>Switch to <strong>Soft pad</strong>. Listen to the slower attack and longer release. Try <strong>Chorus II</strong> and drag <strong>Cut</strong> in the filter section. Selecting a patch again restores its slider settings.</li>
+<li>Switch <strong>Chords</strong> to <strong>Arp</strong>. Try <strong>Up</strong>, then <strong>Down</strong>. Replace the two rests after the first chord with holds to hear more notes. Shorten <strong>Gate</strong> to leave more space between them.</li>
+<li>Stop and hold <strong>A</strong>, <strong>D</strong> and <strong>G</strong> together on the computer keyboard for a C major chord. The upper letter row supplies the black keys. <strong>Z</strong> and <strong>X</strong> shift octave. Click a bottom key to return focus to the instrument after using a menu.</li>
+<li>To hear two short offbeat chords, choose a fresh bank, <strong>Detroit stabs</strong>, <strong>House stab</strong> and <strong>Chords</strong>. Set Gate near <strong>19%</strong>. Put <strong>Cm11</strong> on <strong>03</strong> and <strong>11</strong> only. Play it against a four-beat kick.</li>
+</ol>
+<p><strong>Banks and sets.</strong> Copy and Paste transfer the step pattern and length. The chord set and sound apply across all eight banks. Changing the set revoices every bank. Use <strong>⌘8</strong> to assign Nova-6 banks and fills to sections. A dash on a sequencer key means Hold, a dot means Rest.</p></section>
+<section id="play-a-lead-on-orbit-1"><h2><small>09</small>Play a lead on Orbit-1</h2>
+<p>Press <strong>⌘5</strong>, unmute Orbit-1 and choose <strong>Pattern</strong> in Studio. The bottom row writes notes. Your computer keyboard plays live without editing. Choose <strong>Classic lead</strong> and start on an empty bank with <strong>Length 16</strong>.</p>
+<p><img alt="Orbit-1 with the Classic lead patch, step keys and four page buttons" src="orbit1-panel.png" /></p>
+<ol>
+<li>Select step <strong>01</strong> and click <strong>C</strong> on the bottom row. The cursor advances. Select <strong>03</strong> and click <strong>D♯</strong>, <strong>G</strong> and <strong>A♯</strong> in turn. Click step <strong>04</strong> and switch on <strong>Tie</strong>. Set <strong>Glide</strong> to <strong>Auto</strong>. Press Space and listen for G sliding into A♯.</li>
+<li>Select <strong>01</strong> and turn on <strong>Accent</strong>. Try <strong>Oct +</strong> to raise that note. Click it again to return to normal. <strong>Rest</strong> switches a step off or back on.</li>
+<li>Stop. Choose <strong>64</strong> from the length menu. Click <strong>17–32</strong>, <strong>33–48</strong> and <strong>49–64</strong>, adding a different note at the start of each page. Turn <strong>Follow</strong> on and start. The playhead runs across four pages. Select a page or step to stay there while playback continues.</li>
+<li>For live playing, click <strong>Keys</strong>. Play <strong>A–K</strong> on your computer keyboard. <strong>Z</strong> and <strong>X</strong> move the live keys down and up an octave. Try <strong>Up</strong>, <strong>1/16</strong> and <strong>2 oct</strong> in Live Arp, then hold <strong>A</strong>, <strong>D</strong> and <strong>G</strong> together. <strong>Hold</strong> keeps the notes going after you lift your fingers. Turn it off to release them.</li>
+<li>With <strong>Key Transpose</strong> on, the same keys shift the sequence. At octave zero <strong>A</strong> restores the original key. Click the semitone readout to reset it. <strong>Tune</strong> adjusts the sound separately.</li>
+</ol>
+<p><strong>Try an existing arrangement.</strong> Open <strong>songs/Glass Harbour.pulsar.json</strong> and press <strong>⌘8</strong>. Orbit sits out Mist. In Lights it feeds the case while its own output is muted. Listen for the Square lead in Crossing, then a switch to bank B in Far bank. The instrument window can stay on bank A for editing while B plays.</p></section>
+<section id="make-seven-steps-move-against-sixteen"><h2><small>10</small>Make seven steps move against sixteen</h2>
 <p>Use the beat and eight-step bass line from the previous lessons. Set Swing to zero for this experiment.</p>
 <ol>
 <li>Stop, check that Pulsar-16 has <strong>Length 16</strong>, then change Squelch to <strong>Length 07</strong>.</li>
@@ -232,7 +267,7 @@ main img{display:block;max-width:100%;height:auto;margin:24px auto;border-radius
 <li>Watch the two playheads. At <strong>120 BPM</strong>, both return to step one together after <strong>112 steps</strong>, or <strong>seven bars</strong>. That takes <strong>14 seconds</strong>.</li>
 <li>Return the bass to <strong>08</strong>. Its first note now lands twice in every drum bar.</li>
 </ol></section>
-<section id="patch-a-second-voice"><h2><small>09</small>Patch a second voice</h2>
+<section id="patch-a-second-voice"><h2><small>11</small>Patch a second voice</h2>
 <p><img alt="Modular starter rack with the six coloured Follow SQ leads between the five panels" src="modular-panel.png" /></p>
 <p>Press <strong>⌘6</strong>. If you want to keep your current wiring, photograph it first. <strong>Follow SQ</strong> and <strong>Drone</strong> replace all leads. <strong>Clear</strong> removes all leads. These controls leave the knobs alone.</p>
 <ol>
@@ -277,7 +312,7 @@ main img{display:block;max-width:100%;height:auto;margin:24px auto;border-radius
 </tbody>
 </table></div>
 <p>If the notes run together, shorten <strong>Release</strong>. To hear a continuous tone instead, choose <strong>Drone</strong>. Keep Master low when trying new patches.</p></section>
-<section id="play-a-recording"><h2><small>10</small>Play a recording</h2>
+<section id="play-a-recording"><h2><small>12</small>Play a recording</h2>
 <p><strong>Try this first.</strong> <a href="../audio/passing-car.wav">Save the passing car recording</a> to Downloads, or use your own audio file. If the link opens a player, use its download control or save the link from the browser’s shortcut menu.</p>
 <ol>
 <li>Press <strong>⌘6</strong> and choose <strong>Modules → Sample A</strong>. The panel appears at the end of the rack. Scroll down to find it. If it’s already in the rack, use that panel.</li>
@@ -288,7 +323,7 @@ main img{display:block;max-width:100%;height:auto;margin:24px auto;border-radius
 </ol>
 <p><strong>Make the drums play the sample.</strong> Start the four-kick beat. Click <strong>Studio CV → Kick</strong>, scroll to <strong>Sample A</strong> and click <strong>Trig</strong>. Each kick restarts the recording. If you only hear the beginning, unplug <strong>Trig</strong> and press <strong>Play</strong> again. That lets the whole recording play.</p>
 <p>Sample B works the same way. To hear both together, connect one player’s <strong>Out</strong> to <strong>Out 1</strong> and the other to <strong>Out 2</strong>. Clicking <strong>Out 2</strong> on both players in succession replaces the first connection.</p></section>
-<section id="give-modular-its-own-melody"><h2><small>11</small>Give Modular its own melody</h2>
+<section id="give-modular-its-own-melody"><h2><small>13</small>Give Modular its own melody</h2>
 <ol>
 <li>Choose <strong>Follow SQ</strong> to restore the six leads from the earlier patch. This disconnects any sample leads. Raise <strong>Out 1</strong> again. Mute Squelch in Studio so you can hear the new melody clearly.</li>
 <li>Add <strong>Sequence</strong> from <strong>Modules</strong>. Connect its <strong>Pitch</strong> to <strong>VCO A → Pitch</strong> and its <strong>Gate</strong> to <strong>Env + VCA → Gate</strong>. These replace the two leads from Squelch.</li>
@@ -297,7 +332,7 @@ main img{display:block;max-width:100%;height:auto;margin:24px auto;border-radius
 <li>Add <strong>Scope</strong>. Connect <strong>VCO A → Saw</strong> to <strong>Scope → In</strong> and select <strong>10 ms</strong>. The saw still feeds the filter. One output can feed several inputs.</li>
 </ol>
 <p><strong>Arrange the rack.</strong> Use the <strong>5 across</strong> menu at the bottom to choose between three and eight panels per row. Drag a coloured heading onto another panel to swap them. The leads follow. To put away an added panel, unplug all its leads and click its minus button.</p></section>
-<section id="find-a-missing-sound"><h2><small>12</small>Find a missing sound</h2>
+<section id="find-a-missing-sound"><h2><small>14</small>Find a missing sound</h2>
 <div class="scroll" tabindex="0"><table>
 <thead>
 <tr>
@@ -332,7 +367,7 @@ main img{display:block;max-width:100%;height:auto;margin:24px auto;border-radius
 </tr>
 <tr>
 <td>A studio signal stays silent</td>
-<td>Orbit, Nova and Vector inputs are reserved for future native windows.</td>
+<td>Check the source pattern and the selected banks for both the source and Modular. Use <strong>Orbit + Nova</strong> for pitch and gate, or <strong>Vector-9</strong> for drum triggers.</td>
 </tr>
 <tr>
 <td>Space scrolls the guide</td>

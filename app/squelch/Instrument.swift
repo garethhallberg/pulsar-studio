@@ -89,6 +89,17 @@ struct Patch: Codable {
     private(set) var master: Double = 0.75
     var recordings = [Recording?](repeating: nil, count: 2)
     var rack: Rack
+    var orbit = Orbit()
+    var orbitStep = 0
+    var orbitClipboard: OrbitLine?
+    var orbitHeld: [String: Int] = [:]
+    @ObservationIgnored var orbitPreview: Task<Void, Never>?
+    var nova = Nova()
+    var novaStep = 0
+    var novaClipboard: ChordLine?
+    var novaHeld: [String: Int] = [:]
+    var novaPreview: [Int] = []
+    @ObservationIgnored var novaTask: Task<Void, Never>?
     var vectorKit = Kit.vector
     var vectorMuted = false
     var vectorClipboard: Rhythm?
@@ -101,19 +112,27 @@ struct Patch: Codable {
     var bank: Int { patch.bank }
     var pattern: Pattern { patch.banks[bank] }
     var note: Step { pattern.notes[selected] }
-    var sounding: Int { running && position >= 0 ? Int(position % 16) : -1 }
+    // The bridge packs six base-nine digits, with 8 for a silent part.
+    private func playingBank(_ divisor: Int) -> Int {
+        guard running && position >= 0 else { return -1 }
+        let bank = Int(position & 0xfffff) / divisor % 9
+        return bank == 8 ? 15 : bank
+    }
+    var playingDrums: Int { playingBank(1) }
+    var playingVector: Int { playingBank(9) }
+    var sounding: Int { playingBank(81) }
+    var playingNova: Int { playingBank(729) }
+    var playingRack: Int { playingBank(6561) }
     var head: Int { sounding == bank ? globalStep % pattern.length : -1 }
 
-    // Same bit layout as the bridge status consumer. The engine owns every bar change.
-    var globalStep: Int { position < 0 ? -1 : Int(position >> 41) }
-    var hasPart: Bool { position >= 0 && (position & (1 << 28)) != 0 }
-    var orderIndex: Int { hasPart ? Int(position >> 22) & 63 : 0 }
-    var sectionIndex: Int { hasPart ? Int(position >> 18) & 15 : -1 }
-    var barIndex: Int { hasPart ? Int(position >> 12) & 63 : 0 }
-    var currentBPM: Int { position >= 0 ? Int(position >> 29) & 255 : Int(value(.tempo)) }
-    var playingRack: Int { position >= 0 ? Int(position >> 8) & 15 : -1 }
-    var playingVector: Int { position >= 0 ? Int(position >> 37) & 15 : -1 }
-    var playingDrums: Int { running && position >= 0 ? Int(position >> 4) & 15 : -1 }
+    var playingOrbit: Int { playingBank(59049) }
+    private var stepBase = 0
+    var globalStep: Int { position < 0 ? -1 : stepBase + Int(position >> 45) }
+    var hasPart: Bool { position >= 0 && (position & (1 << 36)) != 0 }
+    var orderIndex: Int { hasPart ? Int(position >> 30) & 63 : 0 }
+    var sectionIndex: Int { hasPart ? Int(position >> 26) & 15 : -1 }
+    var barIndex: Int { hasPart ? Int(position >> 20) & 63 : 0 }
+    var currentBPM: Int { position >= 0 ? Int(position >> 37) & 255 : Int(value(.tempo)) }
     var drumHead: Int { playingDrums == kit.bank ? globalStep % kit.current.length : -1 }
 
     init(testRate: UInt32 = 0) {
@@ -121,6 +140,8 @@ struct Patch: Codable {
         let defaults = UserDefaults.standard
         rack = testRate == 0 ? Rack.restore(defaults.data(forKey: "rack.v1")) : Rack()
         if testRate == 0 {
+            orbit = Orbit.restore(defaults.data(forKey: "orbit1.v1"))
+            nova = Nova.restore(defaults.data(forKey: "nova6.v1"))
             vectorKit = Kit.restore(defaults.data(forKey: "vector9.v1"), fallback: .vector)
             vectorMuted = defaults.bool(forKey: "vector9.muted")
         }
@@ -154,6 +175,8 @@ struct Patch: Codable {
         var state = SongState()
         state.arrangement = arrangement
         state.patch = patch
+        state.orbit = orbit
+        state.nova = nova
         state.vectorKit = vectorKit
         state.vectorMuted = vectorMuted
         state.kit = kit
@@ -172,6 +195,8 @@ struct Patch: Codable {
             save()
             localSession = snapshot
         }
+        releaseOrbit()
+        releaseNova()
         sessionID = UUID()
         document = file
         songURL = url
@@ -180,6 +205,10 @@ struct Patch: Codable {
         arrangement = state.arrangement
         patch = state.patch
         selected = 0
+        orbit = state.orbit
+        orbitStep = 0
+        nova = state.nova
+        novaStep = 0
         vectorKit = state.vectorKit
         vectorMuted = state.vectorMuted
         kit = state.kit
@@ -202,6 +231,8 @@ struct Patch: Codable {
         send(studio_control(13, master))
         syncDrums(.pulsar)
         syncDrums(.vector)
+        syncNova()
+        syncOrbit()
         syncRack()
         syncArrangement()
         syncMode()
@@ -246,12 +277,15 @@ struct Patch: Codable {
     }
 
     func shutdown() {
+        releaseOrbit()
+        releaseNova()
         monitor?.cancel()
         save()
         studio_close()
         sampleRate = 0
         running = false
         position = -1
+        stepBase = 0
     }
 
     func send(_ ok: Bool) {
@@ -266,6 +300,10 @@ struct Patch: Codable {
     func poll() {
         guard running else { return }
         let next = studio_position()
+        // Unwrap the 18-bit display counter during long sessions.
+        if next >= 0 && position >= 0 && (position >> 45) - (next >> 45) > 131072 {
+            stepBase += 1 << 18
+        }
         if next != position { position = next }
     }
 
@@ -274,6 +312,8 @@ struct Patch: Codable {
         if let data = try? JSONEncoder().encode(rack) { UserDefaults.standard.set(data, forKey: "rack.v1") }
         if let data = arrangement.localData { UserDefaults.standard.set(data, forKey: "arrangement.v1") }
         UserDefaults.standard.set(master, forKey: "master")
+        UserDefaults.standard.set(orbit.data, forKey: "orbit1.v1")
+        UserDefaults.standard.set(nova.data, forKey: "nova6.v1")
         if let data = try? JSONEncoder().encode(vectorKit) { UserDefaults.standard.set(data, forKey: "vector9.v1") }
         UserDefaults.standard.set(vectorMuted, forKey: "vector9.muted")
         if let data = try? JSONEncoder().encode(kit) { UserDefaults.standard.set(data, forKey: "pulsar16.v1") }
@@ -304,6 +344,9 @@ struct Patch: Codable {
     }
 
     func transport() {
+        if running { releaseOrbit() }
+        else { orbitKey("preview", note: nil) }
+        releaseNova()
         if !running {
             send(studio_control(0, value(.tempo)))
             syncMode()
@@ -311,6 +354,7 @@ struct Patch: Codable {
         guard studio_play(!running) else { send(false); return }
         running.toggle()
         position = -1
+        stepBase = 0
         monitor?.cancel()
         guard running && !offline else { return }
         // The display follows the engine even when every instrument is closed.

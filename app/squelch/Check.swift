@@ -7,11 +7,15 @@ import AppKit
     try checkRack()
     try checkArrangement()
     try checkVector()
+    try checkNova()
+    try checkOrbit()
     if let i = CommandLine.arguments.firstIndex(of: "--vector-song"), i+1 < CommandLine.arguments.count {
         try checkVectorSong(URL(fileURLWithPath: CommandLine.arguments[i+1]))
     }
     if let i = CommandLine.arguments.firstIndex(of: "--songs") {
-        try checkSongs(URL(fileURLWithPath: CommandLine.arguments[i+1]))
+        let directory = URL(fileURLWithPath: CommandLine.arguments[i+1])
+        try checkSongs(directory)
+        try checkGlassHarbour(directory.appendingPathComponent("Glass Harbour.pulsar.json"))
     }
     let s = Studio(testRate: 48000)
     s.connect()
@@ -33,6 +37,14 @@ import AppKit
         s.vectorKit.banks[0] = vectorBeat
         try draw(DrumPanel(machine: .vector), to: url.deletingLastPathComponent().appendingPathComponent("vector9-panel.png"))
         s.vectorKit = .vector
+        s.nova.banks[0].steps = [0,-2,-1,-1,1,-2,-1,-1,2,-2,-1,-1,3,-2,-1,-1]
+        try draw(NovaPanel(), to: url.deletingLastPathComponent().appendingPathComponent("nova6-panel.png"))
+        s.nova = Nova()
+        for (i,n) in [0,-1,3,7,10,-1,7,-1,0,3,-1,7,5,-1,3,-1].enumerated() where n >= 0 {
+            s.orbit.banks[0].notes[i] = Step(note: n, accent: i % 4 == 0, slide: i == 3, gate: true)
+        }
+        try draw(OrbitPanel(), to: url.deletingLastPathComponent().appendingPathComponent("orbit1-panel.png"))
+        s.orbit = Orbit()
         try draw(ModularPanel(preview: true), to: url.deletingLastPathComponent().appendingPathComponent("modular-panel.png"))
         let starter = s.rack
         s.rack.order += [.sampleA, .sampleB, .sequence, .clock, .scope, .quant, .ampB, .euclid, .vcoC, .toggle]

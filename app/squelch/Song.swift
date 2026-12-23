@@ -71,6 +71,8 @@ struct SongState: Sendable {
     var arrangement = Arrangement()
     var patch = Patch()
     var kit = Kit()
+    var orbit = Orbit()
+    var nova = Nova()
     var vectorKit = Kit.vector
     var vectorMuted = false
     var rack = Rack()
@@ -97,6 +99,8 @@ struct SongState: Sendable {
         patch.square = p["wave"] as? String == "square"
         patch.bank = sq.bankIndex
         muted = flag(sq["mute"])
+        orbit = Orbit(song: units.object("ob"))
+        nova = Nova(song: units.object("nv"))
         kit = Kit(song: drums, machine: .pulsar)
         drumMuted = flag(drums["mute"])
         let vector = units.object("v9")
@@ -183,7 +187,7 @@ struct SongState: Sendable {
         }
         let sq: Object = ["banks": bass, "p": p, "bank": patch.bank, "mute": muted, "vol": patch.values[Control.level.rawValue]]
         return ["song": arrangement.fields, "tempo": patch.values[0], "swing": patch.values[1], "master": master,
-                "units": ["sq": sq, "p16": kit.fields(.pulsar, muted: drumMuted),
+                "units": ["sq": sq, "nv": nova.fields, "ob": orbit.fields, "p16": kit.fields(.pulsar, muted: drumMuted),
                           "v9": vectorKit.fields(.vector, muted: vectorMuted), "mod": rackFields()],
                 "nativeRack": ["order": rack.order.map(\.rawValue), "columns": rack.columns ?? 5] as Object]
     }
@@ -378,7 +382,7 @@ struct SongPart: Sendable, Equatable {
     }
 
     var hasNativePart: Bool {
-        [0,1,2,5].contains { !mutes[$0] && (banks[$0] >= 0 || fills[$0] >= 0) }
+        banks.indices.contains { !mutes[$0] && (banks[$0] >= 0 || fills[$0] >= 0) }
     }
 }
 
@@ -452,5 +456,112 @@ struct Arrangement: Sendable {
 
     fileprivate var fields: Object {
         ["mode": mode.rawValue, "cue": cue, "sections": sections.map(\.fields), "order": order]
+    }
+}
+
+extension Nova {
+    static func restore(_ data: Data?) -> Nova {
+        guard let data, let raw = try? JSONSerialization.jsonObject(with: data) as? Object else { return Nova() }
+        return Nova(song: raw)
+    }
+
+    var data: Data? { try? JSONSerialization.data(withJSONObject: fields) }
+
+    fileprivate init(song: Object) {
+        self.init()
+        bank = song.bankIndex
+        volume = number(song["vol"], 0.6)
+        muted = flag(song["mute"])
+        gate = number(song["gate"], 0.5, 0.05...1)
+        arp = song["mode"] as? String == "arp"
+        direction = Self.directions.firstIndex(of: song["arp"] as? String ?? "") ?? 0
+        set = Self.sets.firstIndex(of: song["set"] as? String ?? "") ?? 0
+        patch = Self.patches.firstIndex(of: song["patch"] as? String ?? "") ?? 0
+        let p = song.object("p")
+        for (i,key) in Self.keys.enumerated() {
+            let v = number(p[key], values[i], 0...(key == "chorus" ? 3 : 1))
+            switch key {
+            case "vca": values[i] = p[key] as? String == "gate" ? 1 : 0
+            case "chorus": values[i] = v.rounded(.down)
+            case "saw", "pulse": values[i] = v >= 0.5 ? 1 : 0
+            default: values[i] = v
+            }
+        }
+        for b in banks.indices {
+            let pattern = song.pattern(b)
+            banks[b].length = pattern.length
+            guard let steps = pattern["steps"] as? [Any], steps.count == 16 else { continue }
+            banks[b].steps = steps.map {
+                let n = number($0, -1, -2...7)
+                return n.rounded() == n ? Int(n) : -1
+            }
+        }
+    }
+
+    fileprivate var fields: Object {
+        var p: Object = [:]
+        for (i,key) in Self.keys.enumerated() { p[key] = values[i] }
+        p["vca"] = values[14] == 1 ? "gate" : "env"
+        let patterns: [Object] = banks.map { ["steps": $0.steps, "len": $0.length] }
+        return ["banks": patterns, "bank": bank, "set": Self.sets[set], "patch": Self.patches[patch],
+                "mode": arp ? "arp" : "chord", "arp": Self.directions[direction], "gate": gate,
+                "vol": volume, "mute": muted, "p": p]
+    }
+}
+
+extension Orbit {
+    static func restore(_ data: Data?) -> Orbit {
+        guard let data, let raw = try? JSONSerialization.jsonObject(with: data) as? Object else { return Orbit() }
+        return Orbit(song: raw)
+    }
+    var data: Data? { try? JSONSerialization.data(withJSONObject: fields) }
+
+    fileprivate init(song: Object) {
+        self.init()
+        bank = song.bankIndex
+        volume = number(song["vol"], 0.6)
+        gate = number(song["gate"], 0.5, 0.05...1)
+        muted = flag(song["mute"])
+        patch = Self.patches.firstIndex(of: song["patch"] as? String ?? "") ?? 0
+        let p = song.object("p")
+        for (i,key) in Self.keys.enumerated() {
+            switch key {
+            case "tune": values[i] = number(p[key], 0, -12...12)
+            case "range", "lfoWave": values[i] = number(p[key], values[i], 0...3).rounded()
+            case "pwmSrc", "subMode", "portaMode": values[i] = number(p[key], values[i], 0...2).rounded()
+            case "vca": values[i] = number(p[key], 0).rounded()
+            default: values[i] = number(p[key], values[i])
+            }
+        }
+        let arp = song.object("arp")
+        let m = number(arp["mode"], 0, -1...5)
+        mode = m.rounded() == m && (0...4).contains(m) ? Int(m) : 0
+        rate = Int(number(arp["rate"], 2, 0...3))
+        octaves = Int(number(arp["oct"], 1, 1...3))
+        hold = number(arp["hold"], 0) > 0
+        transpose = Int(number(arp["tr"], 0, -24...24))
+        keyTranspose = flag(song["keyTr"])
+        for b in banks.indices {
+            let pattern = song.pattern(b)
+            banks[b].length = Int(number(pattern["len"], 16, 1...64))
+            for i in 0..<64 {
+                let step = pattern.item("notes", i) as? Object ?? [:]
+                banks[b].notes[i] = Step(note: Int(number(step["n"], 0, 0...12)),
+                    octave: Int(number(step["o"], 0, -1...1)), accent: flag(step["a"]),
+                    slide: flag(step["s"]), gate: flag(step["g"]))
+            }
+        }
+    }
+
+    fileprivate var fields: Object {
+        var p: Object = [:]
+        for (i,key) in Self.keys.enumerated() { p[key] = values[i] }
+        let patterns: [Object] = banks.map { line in
+            let steps: [Object] = line.notes.map { ["n": $0.note, "o": $0.octave, "g": $0.gate, "a": $0.accent, "s": $0.slide] }
+            return ["len": line.length, "notes": steps]
+        }
+        let arp = ["mode": mode, "rate": rate, "oct": octaves, "hold": hold ? 1 : 0, "tr": transpose]
+        return ["banks": patterns, "bank": bank, "vol": volume, "mute": muted, "gate": gate,
+                "patch": Self.patches[patch], "p": p, "arp": arp, "keyTr": keyTranspose]
     }
 }

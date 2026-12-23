@@ -25,7 +25,7 @@ struct Launcher: View {
     @Environment(Studio.self) private var studio
     @Environment(\.openWindow) private var open
     var body: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 9) {
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("PULSAR").font(.system(size: 30, weight: .black).italic())
@@ -65,6 +65,12 @@ struct Launcher: View {
                 studio.muteDrums(machine: .vector)
             }
             instrument(.bass, amber, "⌘3", studio.bank, studio.sounding, studio.muted, studio.mute)
+            instrument(.nova, rose, "⌘4", studio.nova.bank, studio.playingNova, studio.nova.muted) {
+                studio.editNova { $0.muted.toggle() }
+            }
+            instrument(.orbit, coral, "⌘5", studio.orbit.bank, studio.playingOrbit, studio.orbit.muted) {
+                studio.editOrbit { $0.muted.toggle() }
+            }
             instrument(.modular, aqua, "⌘6", Int(studio.rack.bank ?? 0), studio.playingRack, studio.rack.bothMuted, studio.muteRack)
             HStack {
                 Lamp(on: studio.error == nil, tint: lime)
@@ -72,7 +78,7 @@ struct Launcher: View {
                 Spacer()
                 Text("SPACE  •  PLAY / STOP")
             }.font(mono(10)).foregroundStyle(silver)
-        }.padding(24).frame(width: 410)
+        }.padding(20).frame(width: 410)
             .background(chassis.gradient).foregroundStyle(cream)
     }
 
@@ -87,8 +93,8 @@ struct Launcher: View {
                          ? letters[playing] + " → " + letters[bank] : letters[bank]).font(mono(13))
                     Text(shortcut).font(mono(12)).padding(.leading, 6)
                 }.foregroundStyle(ink).padding(.horizontal, 13)
-            }.buttonStyle(Cap(fill: tint, height: 47))
-            key("MUTE", active: muted, tint: coral, height: 47, action: mute)
+            }.buttonStyle(Cap(fill: tint, height: 42))
+            key("MUTE", active: muted, tint: coral, height: 42, action: mute)
                 .frame(width: 72).accessibilityLabel("Mute " + desk.title)
         }
     }
