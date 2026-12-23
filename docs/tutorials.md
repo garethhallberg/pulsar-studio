@@ -8,7 +8,7 @@ Thirty-two hands-on tutorials. To make a finished track loud enough without crus
 
 ## Before you start
 
-**Using Pulsar Native?** Choose **Help → Pulsar Native Tutorials** in that app for the separate guide to the Studio launcher, instrument windows, Mixer and patch leads. The lessons here use the full Pulsar Studio interface.
+**Using Pulsar Native?** Choose **Help → Pulsar Native Tutorials** in that app for the separate guide to the Studio launcher, instrument windows, Mixer and patch leads. For a first patch, start with **Modular 1 — Hear one cable** in native Help. The lessons here use the full Pulsar Studio interface.
 
 Open **Help › Pulsar Studio Tutorials** to read this guide offline in your browser. **Your First Cables** and **Modular Workshop** are also in the Help menu.
 

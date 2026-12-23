@@ -8,7 +8,7 @@ The docs live in the repo's `docs/` folder: this design and roadmap, [modular.md
 
 ## Where it stands
 
-The [SwiftUI roadmap](swiftui-roadmap.md) tracks the migration to native windows, starting with the shared Rust engine and moving next to song compatibility.
+The [SwiftUI roadmap](swiftui-roadmap.md) tracks the migration to native windows. The native instruments, song editor and mixer are on main. Keep the original UI available for comparison while we test Modular and check the remaining workflows.
 
 **0.1.3 stability and reliability.** Synth controls are bounded at restore and in the engine. Calls reject values that overflow when narrowed to an audio parameter. Tape echo reserves space for stereo spread and modulation. Flat EQ clears its history and unpatched voice controls keep smoothing. Stopping Live turns the last queued pad into the starting cue. Stem exports are staged beside the chosen folder and published together. Only mix exports report loudness.
 
@@ -20,7 +20,7 @@ The [SwiftUI roadmap](swiftui-roadmap.md) tracks the migration to native windows
 
 **Orbit-1 (⌘5).** Each of eight banks keeps 64 steps, including notes beyond its active length. Four pages share the step editor and the playhead follows the engine. Live keys feed the existing monophonic voice and arpeggiator. Stop resets the arpeggiator’s clock state immediately so a key pressed in the same audio block can sound. Key transpose changes the pattern offset without overwriting notes. Releasing focus clears the latched set. The UI unwraps the 18-bit step counter for long sessions.
 
-The native Modular trial (⌘6) uses the existing case and two mixer strips. The shared Studio saves typed input-to-output connections, knobs, mute and module order locally. Each window keeps its own transient drag state. The rack and leads scroll together in one coordinate space. Moving a module changes only the layout. The first patch follows Squelch and starts muted to preserve the existing mix.
+The [six native Modular lessons](native/guide.md#modular-1-hear-one-cable) start with one oscillator and finish with two mixer outputs. Help includes offline comparisons of pitch, gating and filter movement. The native Modular trial (⌘6) uses the existing case and two mixer strips. The shared Studio saves typed input-to-output connections, knobs, mute and module order locally. Each window keeps its own transient drag state. The rack and leads scroll together in one coordinate space. Moving a module changes only the layout. The first patch follows Squelch and starts muted to preserve the existing mix.
 
 The rack exposes the engine’s 51 inputs and 73 outputs in a scrollable grid. Optional modules append to the five starter panels. Restoring a layout checks module uniqueness, socket ownership and setting ranges. The scope reads min/max pairs published by the status consumer, excluding master loudness. The native file picker passes a selected recording to an Audio Toolbox decoder off the UI thread. Each slot stores a local copy in Application Support and passes 24 kHz mono PCM to the existing host. Playback and loop boundaries stay in Rust. The app icon is drawn from SwiftUI paths at build time.
 

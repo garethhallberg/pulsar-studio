@@ -120,9 +120,15 @@ Use a working copy of `~/Music/Pulsar/acid_1.json` outside the repository. Keep 
 - [ ] Compare a familiar song in both apps. Check section overrides, independent Modular outputs and insert order after saving a copy.
 - [ ] Compare loudness and rendered output against the full studio before retiring its UI.
 
+### Modular tutorials and fixes
+
+- [x] Add six linked beginner lessons to native Help, from [one cable](native/guide.md#modular-1-hear-one-cable) to two independent mixer outputs. Include offline listening examples.
+- [ ] Work through the lessons on a Mac. For each problem, record the starting patch, the last action and the expected and actual sound. Reproduce it, fix it and repeat the lesson.
+- [ ] Consider four or more independent Modular outputs later. Keep the existing two outputs compatible with old songs and mixer settings.
+
 ### Before retiring the JavaScript UI
 
-- [ ] Review the mixer on the Mac and decide whether to merge the native branch into main.
+- [x] Merge the SwiftUI instruments, song editor and mixer into main (PR #1).
 - [ ] Audit the full studio feature by feature, including takes, remaining Modular tools, export, stems, recovery and keyboard access. Record any missing workflows and test old songs before removing the existing UI.
 
 ### Native app icons

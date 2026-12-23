@@ -17,7 +17,7 @@ iconutil -c icns target/Native.iconset -o "$out/Contents/Resources/Native.icns"
 guides="$out/Contents/Resources/Guides"
 mkdir -p "$guides/native" "$guides/audio"
 cp docs/native/guide.html docs/native/*.png "$guides/native/"
-cp docs/audio/passing-car.wav "$guides/audio/"
+cp docs/audio/{passing-car,drone-pitch,pulse-tune,dark-bright}.wav "$guides/audio/"
 codesign --force --sign - "$out"
 "$out/Contents/MacOS/PulsarNative" --check --songs songs --snapshot target/squelch-panel.png
 

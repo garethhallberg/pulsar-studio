@@ -5,6 +5,7 @@ import AppKit
     try checkClock(rate: 44100)
     try checkClock(rate: 48000)
     try checkRack()
+    checkFirstLeads()
     try checkArrangement()
     try checkVector()
     try checkNova()
@@ -167,6 +168,77 @@ import AppKit
     let hit = studio_test_rms(rate / 8)
     precondition(hit > quiet + 0.001 && s.error == nil)
     print("Passed at \(rate) Hz. Both downbeats on step 112, both bank changes on step 128, isolated drum RMS \(hit).")
+}
+
+// Follow the native Modular lessons with the same blank banks as File → New Song.
+@MainActor private func checkFirstLeads() {
+    let s = Studio(testRate: 48000)
+    var state = SongState()
+    state.kit.banks[0] = Rhythm()
+    state.patch.banks[0] = Pattern()
+    s.loadSession(state, document: nil, url: nil)
+    s.connect()
+    defer { s.shutdown() }
+    s.set(.tempo, 120)
+    s.setMaster(0.25)
+    s.loadWires([:])
+    s.adjust(.one, 0.2)
+    s.muteRack()
+    s.transport()
+    func measure() -> Double {
+        _ = studio_test_rms(48000)
+        let rms = studio_test_rms(48000)
+        precondition(rms.isFinite && rms >= 0 && s.error == nil)
+        return rms
+    }
+    precondition(measure() < 0.0001)
+    s.wire(.first, to: .saw)
+    let direct = measure()
+    precondition(direct > 0.001)
+    for (i,n) in [13,0,20,0,25,0,20,0].enumerated() { s.setRack(UInt32(100+i), Double(n)) }
+    s.wire(.pitch, to: .sequencePitch)
+    precondition(measure() > 0.001)
+    s.wire(.pitch, to: nil)
+    s.wire(.audio, to: .saw)
+    s.wire(.first, to: .amp)
+    precondition(measure() < 0.0001, "The amplifier should be closed without CV")
+    s.wire(.gain, to: .sequenceGate)
+    s.wire(.pitch, to: .sequencePitch)
+    let pulses = measure()
+    precondition(pulses > 0.001 && pulses < direct)
+    s.wire(.gate, to: .sequenceGate)
+    s.wire(.gain, to: .envelope)
+    precondition(measure() > 0.001)
+    s.wire(.gate, to: nil)
+    precondition(measure() < 0.0001)
+    s.loadWires([.filter: .saw, .first: .low])
+    s.adjust(.cutoff, 0.25)
+    precondition(measure() > 0.0001)
+    s.wire(.filter, to: nil)
+    s.wire(.cutoff, to: .saw)
+    precondition(measure() < 0.0001, "CV alone should not feed the filter audio input")
+    s.wire(.filter, to: .saw)
+    s.wire(.cutoff, to: .envelope)
+    s.wire(.gate, to: .sequenceGate)
+    precondition(measure() > 0.001)
+    s.wire(.cutoff, to: .sine)
+    s.adjust(.two, 0)
+    s.wire(.second, to: .saw)
+    s.setMixLevel(6,0.1)
+    // At the bottom of the sweep the filter can close almost completely.
+    // Compare both channels over a complete cycle instead of one meter frame.
+    var peaks: [Float] = []
+    var dry: [Float] = []
+    for _ in 0..<40 {
+        _ = studio_test_rms(4800)
+        peaks.append(mixer_meter(10))
+        dry.append(mixer_meter(12))
+    }
+    let high = peaks.max()!, low = peaks.min()!, second = dry.min()!
+    precondition(s.rack.knobs[.two] == 0.1 && high > 0.001 && high > 2*low && second > 0.001,
+                 "Filter range \(low)…\(high), dry minimum \(second)")
+    print("Modular sweep range",low,high,"dry minimum",second)
+    print("Modular lessons passed. Direct saw RMS",direct,"gated RMS",pulses)
 }
 
 @MainActor private func checkRack() throws {
