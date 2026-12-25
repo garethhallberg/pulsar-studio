@@ -16,7 +16,10 @@ target/native-icons target/Native.iconset
 iconutil -c icns target/Native.iconset -o "$out/Contents/Resources/Native.icns"
 guides="$out/Contents/Resources/Guides"
 mkdir -p "$guides/native" "$guides/audio"
-cp docs/native/guide.html docs/native/*.png "$guides/native/"
+cp docs/audio/*.m4a "$guides/audio/"
+mkdir -p "$out/Contents/Resources/songs"
+cp songs/{"One More Turn","Ghost Circuit","Glass Harbour","Night Crossing"}.pulsar.json "$out/Contents/Resources/songs/"
+cp docs/native/whole-tracks.html docs/native/guide.html docs/native/*.png "$guides/native/"
 cp docs/audio/{passing-car,drone-pitch,pulse-tune,dark-bright}.wav "$guides/audio/"
 codesign --force --sign - "$out"
 "$out/Contents/MacOS/PulsarNative" --check --songs songs --snapshot target/squelch-panel.png

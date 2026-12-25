@@ -4,6 +4,8 @@ Pulsar Native is a Mac music studio with six instruments, a mixer and a song arr
 
 Start with the [illustrated guide](docs/native/guide.md) or choose **Help → Pulsar Native Tutorials**. The [SwiftUI roadmap](docs/swiftui-roadmap.md) tracks remaining work.
 
+Choose **Help → Whole Tracks — Learn by Listening** to [play four recordings](docs/native/whole-tracks.html), jump to musical cues and download each arrangement for editing.
+
 ## Build
 
 Use macOS 14 or later, Xcode with Swift 6 and a Rust toolchain. From the repository root run
@@ -48,7 +50,7 @@ Open a version 1 `.pulsar.json` file with **⌘O**. Use **⇧⌘S** to save a va
 - `app/squelch/` contains the SwiftUI windows, shared Studio state, song reader and writer, offline checks and build script. `Squelch.h` and `src/lib.rs` connect Swift to Rust.
 - `crates/pulsar-dsp` provides voices and effects. `pulsar-seq` runs the clock and patterns. `pulsar-engine` handles the instruments, mixer, arrangement and timed calls. `pulsar-native` hosts Core Audio and offline rendering.
 - `tools/render/` contains the offline renderer and engine integration tests. Run `cargo run -p pulsar-render --release -- acid.wav 16` for a 16-second demo.
-- `docs/native/guide.md` is the source for in-app help. After editing, run `python3 tools/tutorials.py` with Python-Markdown installed, then rebuild the app.
+- The native guides live in `docs/native/guide.md` and `docs/native/whole-tracks.md`. The listening guide also includes lessons 28–31 from `docs/tutorials.md`. After editing, run `python3 tools/tutorials.py` with Python-Markdown installed, then rebuild the app.
 
 ### How the kits are tuned
 

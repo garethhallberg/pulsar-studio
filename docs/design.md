@@ -30,7 +30,7 @@ The C bridge translates control changes into existing engine calls. Rust publish
 
 **Native arranger.** The Song window separates editing a section from cueing it live. Repeated blocks refer to one section. Removing a block changes only the order. Deleting a section removes its occurrences and remaps the cue and remaining references. Save replaces a changed order and matches imported sections by their original index to retain unknown settings. Local arrangements use separate defaults. Structural edits to a playing Song stop transport before changing the order. The engine continues to schedule musical changes.
 
-Pulsar Native has its own [illustrated tutorials](native/guide.md) under Help. The build bundles the generated HTML, four panel screenshots and the passing car recording. Run `python3 tools/tutorials.py` after editing the Markdown. When controls change, review the offline snapshots in `target/` and refresh the matching images in `docs/native/`.
+Pulsar Native has its own [illustrated tutorials](native/guide.md) under Help. The build bundles the generated HTML, panel screenshots and practice recordings. Run `python3 tools/tutorials.py` after editing the Markdown. When controls change, review the offline snapshots in `target/` and refresh the matching images in `docs/native/`.
 
 The bundle version lives in `app/squelch/Info.plist`. Run `app/squelch/build.sh` from the root to build and test the app.
 
@@ -174,6 +174,8 @@ The local session uses native preferences and separate recording storage. Openin
 6. **Generative case complete — 15 December 2026.** Configurable rails and reusable patches, seeded pitch generation, logic, switching, voltage shaping and [tutorials 1–27](tutorials.md). Further enhancements live in [Future development](future-dev.md).
 
 ## Whole-track studies
+
+**25 December 2026.** Help opens [Whole Tracks — Learn by Listening](native/whole-tracks.html). Four native exercises use the original stereo recordings in `docs/audio` and 21 timed cues. The guide generator includes the full text of lessons 28–31 from `tutorials.md` in expandable sections. The build copies the same four version 1 songs used by the native checks into the app for offline downloads. The standalone distribution file is no longer needed to build Help.
 
 [Tutorials 28–31](tutorials.md#tutorial-28-one-more-turn-how-a-groove-evolves) pair four arrangements with playable songs. Each file opens in Song mode with the take left free. One More Turn keeps a single acid line throughout, Ghost Circuit splits a drum pattern with logic, Glass Harbour switches pitch sources and Night Crossing places replies between generated notes.
 

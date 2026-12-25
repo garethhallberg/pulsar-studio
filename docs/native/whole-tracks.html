@@ -1,0 +1,1008 @@
+<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Whole Tracks — Learn by Listening</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#141619;color:#e6e5df;font:17px/1.65 system-ui,sans-serif}
+.layout{max-width:1250px;margin:auto;display:grid;grid-template-columns:310px minmax(0,1fr)}
+aside{position:sticky;top:0;height:100vh;overflow:auto;background:#1c2025;border-inline:1px solid #32383c;padding:22px 12px}
+.brand{display:flex;gap:12px;align-items:center;padding:6px 12px 18px;font-weight:750;font-size:20px;color:white;text-decoration:none}
+audio{display:block;width:min(100%,420px)}
+svg{width:46px;color:#78e3cd}
+nav a{display:flex;gap:11px;align-items:baseline;padding:9px 10px;border-radius:5px;color:#c3cbd2;text-decoration:none;font-size:14px;line-height:1.4}
+nav b,small{color:#79e3cd;font:600 13px ui-monospace,monospace}
+nav b{min-width:19px}
+nav a:hover,nav a[aria-current]{background:#303b40;color:white}
+main{padding:48px clamp(20px,5vw,72px) 35vh;min-width:0}
+h1,h2,h3{line-height:1.18;letter-spacing:-.03em;text-wrap:balance;color:#fff}
+h1{font-size:clamp(36px,5vw,56px);margin:0 0 10px}
+h2{display:flex;gap:16px;align-items:baseline;font-size:clamp(28px,3vw,38px);margin:0 0 24px}
+small{font-size:20px}
+h3{font-size:24px;margin:40px 0 14px}
+strong{color:#ffcf82}
+a{color:#79e3cd;text-underline-offset:4px}
+section{border-top:1px solid #41464d;margin-top:44px;padding-top:32px;scroll-margin-top:16px}
+li{padding-left:5px;margin:9px 0}
+li::marker{color:#79e3cd;font-weight:bold}
+ol,ul{padding-left:1.5em}
+.scroll{overflow:auto;margin:24px 0}
+table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;vertical-align:top;padding:9px 12px;border-bottom:1px solid #41464d}
+th{background:#273336;color:#9ff3dd}
+tr:nth-child(even){background:#1c2025}
+.top{display:none}
+@media(max-width:840px){
+.layout{display:flex;flex-direction:column}
+aside{position:static;height:auto;width:100%}
+main{padding-top:26px}
+nav{columns:2 235px}
+nav a{break-inside:avoid}
+.top{display:block;position:fixed;bottom:10px;right:12px;padding:7px 13px;background:#273336;border-radius:5px;font-size:14px}
+}
+@media print{
+aside,.top,audio{display:none}
+.layout{display:block}
+main{padding:0}
+body{font-size:11pt}
+*{color:black!important;background:white!important}
+section{break-before:page;margin:0}
+h2,h3,tr{break-inside:avoid}
+.scroll{overflow:visible}
+}
+main img{display:block;max-width:100%;height:auto;margin:24px auto;border-radius:8px}
+
+.player{position:sticky;top:0;background:#1c2025;padding:12px 14px;border-top:2px solid #79e3cd;box-shadow:0 5px 12px #0005;z-index:2}
+.player audio{width:100%;height:38px}
+.cues{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.cues button{font:600 13px system-ui;padding:7px 10px;border-radius:4px;background:#303b40;color:#fff;border:1px solid #46545c;cursor:pointer}
+.cues button:hover,.cues button:focus-visible{border-color:#79e3cd}
+.cues span{color:#79e3cd;margin-right:5px;font-variant-numeric:tabular-nums}
+summary{cursor:pointer;color:#79e3cd;font-weight:600;padding:12px 0}
+details{border-top:1px solid #41464d}
+@media(max-height:650px),print{.player{position:static}}
+@media print{.player{display:none}}
+</style>
+<div class="layout">
+<aside id="contents">
+<a class="brand" href="#guide"><svg viewBox="0 0 48 34" aria-hidden="true"><path d="M0 18H10L15 7L22 29L28 3L34 18H48" fill="none" stroke="currentColor" stroke-width="3"/></svg>Pulsar Native</a>
+<nav aria-label="Tutorials"><a href="#one-more-turn-how-a-groove-evolves"><b>28</b>One More Turn, how a groove evolves</a>
+<a href="#ghost-circuit-a-beat-that-plays-two-voices"><b>29</b>Ghost Circuit, a beat that plays two voices</a>
+<a href="#glass-harbour-a-melody-in-the-spaces"><b>30</b>Glass Harbour, a melody in the spaces</a>
+<a href="#night-crossing-a-changing-tune-inside-a-fixed-groove"><b>31</b>Night Crossing, a changing tune inside a fixed groove</a></nav>
+</aside>
+<main id="guide">
+<h1>Whole Tracks — Learn by Listening</h1>
+<p><a href="guide.html">Back to Pulsar Native tutorials</a></p>
+<p>Choose a time below a player to hear that moment. The recording keeps playing so you can hear what comes next. Pause it before switching to Pulsar.</p>
+<p><strong>Try it in the app.</strong> Download a song, then use <strong>⌘O</strong> in Pulsar Native to open the saved file. Choose <strong>Song</strong> in Studio (<strong>⌘0</strong>). Press <strong>⌘8</strong> to follow the order and <strong>Space</strong> to start or stop. Save a working copy with <strong>⇧⌘S</strong> before changing anything.</p>
+<p>Each exercise uses the native controls. The original lessons below them include the patterns, patches and mixer settings. They describe the previous interface. In Native, use <strong>⌘6</strong> for Modular, <strong>⌘7</strong> for Mixer and <strong>⌘8</strong> for Song. Try the performance moves live. Take recording, take replay and audio export are unavailable in this version.</p>
+<section id="one-more-turn-how-a-groove-evolves"><h2><small>28</small>One More Turn, how a groove evolves</h2>
+<div class="player">
+<audio aria-label="One More Turn" controls preload="metadata" src="../audio/one-more-turn.m4a"></audio>
+<div class="cues">
+<button type="button" data-sec="64"><span>1:04</span>Moving accent</button>
+<button type="button" data-sec="96"><span>1:36</span>Kick drops out</button>
+<button type="button" data-sec="112"><span>1:52</span>Kick alone with hats</button>
+<button type="button" data-sec="126"><span>2:06</span>One-bar fill</button>
+<button type="button" data-sec="127"><span>2:07</span>Drum gap</button>
+<button type="button" data-sec="128"><span>2:08</span>Full return</button>
+</div>
+</div>
+
+<p><a download="One More Turn.pulsar.json" href="../../songs/One%20More%20Turn.pulsar.json">Download One More Turn.pulsar.json</a></p>
+<h3>What makes the return feel bigger?</h3>
+<p>Start at <strong>1:36</strong>. Keep tapping when the kick drops out. It returns at <strong>1:52</strong>, but you wait another eight bars for the full kit. Jump back to <strong>2:06</strong>. Can you hear the bass pickup in the gap just before the return?</p>
+<p><strong>Try it in Song.</strong> Select <strong>Hold back</strong>. In the Vector-9 row, change <strong>Last Fill</strong> from <strong>F</strong> to <strong>None</strong>. Listen through the move into <strong>Return</strong>. Put F back and compare. The bass repeats the same bar throughout. The drums change which notes stand out.</p><details><summary>Original lesson 28 · previous interface</summary><p>Open <a href="../../songs/One%20More%20Turn.pulsar.json">One More Turn</a> with <strong>File › Open</strong>. Press <strong>Start</strong> and listen from <strong>1:28 to 2:16</strong>. Tap a foot when the kick disappears. Keep tapping through the gap at the end of bar 64. When the full kit comes back, does the bass seem to hit harder?</p>
+<p>There's only <strong>one bar of bass</strong> in this track. Its notes, accents, level and filter stay exactly the same for 3 minutes 12 seconds. You're going to make that bar feel different ten times.</p>
+<p>The starting point is a question suggested by Gene Hunt's <em>Living in a Land</em> on Trax. How long can you keep a groove going before you need another riff? Hunt talks about the record in <a href="https://909originals.com/interview/postcards-from-88-gene-hunt/">this interview</a>. The music and timings below belong to our own Chicago acid exercise.</p>
+<h3>1. Learn the bass with your hands</h3>
+<p>Choose <strong>File › New Song</strong> (⌘N). Stay in Pattern mode. Set <strong>120 BPM</strong>, <strong>Swing 6%</strong>. On Vector-9 bank A put <strong>BD on 1, 5, 9, 13</strong>. Leave everything else empty.</p>
+<p>On Squelch-03 bank A, enter this line. Select each numbered step and tap the note. Use the lower C on the little keyboard. A dash means rest.</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Count</th>
+<th>Beat 1</th>
+<th>Beat 2</th>
+<th>Beat 3</th>
+<th>Beat 4</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Steps</td>
+<td>1 2 3 4</td>
+<td>5 6 7 8</td>
+<td>9 10 11 12</td>
+<td>13 14 15 16</td>
+</tr>
+<tr>
+<td>Notes</td>
+<td>C – C D#</td>
+<td>– C G –</td>
+<td>– C A# G</td>
+<td>– C – D#</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>Put <strong>Accent</strong> on 1, 7 and 11. Raise step 10 with <strong>Oct up</strong>.</li>
+<li>Put <strong>Slide</strong> on 3 and 11. They're the notes you slide <em>from</em>.</li>
+<li>Keep the saw. Set <strong>Cutoff 29%, Reso 68%, Env mod 48%, Decay 32%</strong> and <strong>Drive 19%</strong>.</li>
+</ul>
+<p>Press <strong>Start</strong>. Count the four kicks aloud. Only the first has a bass note starting with it. The high C arrives just after kick three. The D# on 16 pulls you straight back to C on 1. Try making step 16 a rest for four bars. Put it back. That's the tiny pickup that makes the loop keep asking for another turn.</p>
+<h3>2. Build the kit one row at a time</h3>
+<p>Use <strong>Copy</strong>, select the destination bank, then <strong>Paste</strong>. Each bank below starts as a copy of the one named. Set the voice levels once, <strong>CH 27%</strong> and <strong>OH 35%</strong>.</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Vector-9 bank</th>
+<th>Copy</th>
+<th>Change</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>—</td>
+<td>The four kicks you already have</td>
+</tr>
+<tr>
+<td>B</td>
+<td>A</td>
+<td>Add CH on every even step</td>
+</tr>
+<tr>
+<td>C</td>
+<td>B</td>
+<td>Add CP on 5 and 13</td>
+</tr>
+<tr>
+<td>D</td>
+<td>C</td>
+<td>Add OH on 3, 7, 11 and 15</td>
+</tr>
+<tr>
+<td>E</td>
+<td>D</td>
+<td>Remove all four kicks</td>
+</tr>
+<tr>
+<td>F</td>
+<td>Empty</td>
+<td>CH on 2, 4, 6, 8 and CP on 5 only</td>
+</tr>
+</tbody>
+</table></div>
+<p>Play B for four bars. Switch to C, then D. The closed hats expose the swing. The clap gives the bar a backbeat. The open hats pick up both accented notes on 7 and 11. Now switch to E. The clap still tells you where beats two and four are. That's why you can take the kick away for quite a long time.</p>
+<h3>3. Let one accent drift</h3>
+<p>Leave Vector-9 on D. Open <strong>Modular</strong> (⌘4), choose <strong>Blank</strong> and scroll down to Logic. We'll add a short breath of noise to an occasional open hat.</p>
+<ol>
+<li>Patch <strong>Studio In Vector-9 OH → Logic A</strong> and <strong>Euclidean Gate → Logic B</strong>. Set Euclidean <strong>Length 7, Hits 1, Rotate 0</strong>. Leave Clock and Reset empty.</li>
+<li>Patch <strong>Logic AND → Envelope A Gate</strong> and <strong>Logic AND → Oscilloscope In</strong>. Set the scope to <strong>8 s</strong>.</li>
+<li>Set Noise <strong>Range</strong> to <strong>±3.5 V</strong>. Patch <strong>Noise White → VCA A In</strong>, <strong>Envelope A Out → VCA A CV</strong>, <strong>VCA A Out → Output In 1</strong>.</li>
+<li>Set Envelope A to <strong>Attack 0%, Decay 5%, Sustain 0%, Release 2%</strong>. Press Start. Solo Modular if the extra hit is hard to pick out. Clear Solo afterwards.</li>
+</ol>
+<p>The hat arrives every four steps. The other gate arrives every seven. Once they meet, they meet again <strong>28 steps later</strong>, every seven beats. Count the beats between the little flashes on the scope. The accent walks backwards by one beat in the bar each time. Change Length to <strong>8</strong> and it vanishes. The gate now lands on 1 and 9, where there are no open hats. Restore <strong>7</strong>.</p>
+<h3>4. Arrange 96 bars</h3>
+<p>Stop. Open <strong>Song</strong> (⌘3) and press <strong>Clear order</strong>. Rename the four existing cards and add six with <strong>+ New section</strong>. Use Squelch-03 <strong>A</strong> throughout. Set Pulsar-16, Nova-6 and Orbit-1 to <strong>—</strong> throughout. Keep both pedals on, all M buttons off and all fills at none except the one shown. Press <strong>+ Song</strong> once per card in this order.</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Start</th>
+<th>Section</th>
+<th>Bars</th>
+<th>Vector-9</th>
+<th>Modular</th>
+<th>Listen for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0:00</td>
+<td>Floor</td>
+<td>8</td>
+<td>A</td>
+<td>—</td>
+<td>Memorise the pickup</td>
+</tr>
+<tr>
+<td>0:16</td>
+<td>Ticks</td>
+<td>8</td>
+<td>B</td>
+<td>—</td>
+<td>Swing becomes obvious</td>
+</tr>
+<tr>
+<td>0:32</td>
+<td>Clap</td>
+<td>8</td>
+<td>C</td>
+<td>—</td>
+<td>Beats two and four settle</td>
+</tr>
+<tr>
+<td>0:48</td>
+<td>Open</td>
+<td>8</td>
+<td>D</td>
+<td>—</td>
+<td>Hats underline the bass accents</td>
+</tr>
+<tr>
+<td>1:04</td>
+<td>Drift</td>
+<td>16</td>
+<td>D</td>
+<td>A</td>
+<td>The extra hiss moves around the bar</td>
+</tr>
+<tr>
+<td>1:36</td>
+<td>Weightless</td>
+<td>8</td>
+<td>E</td>
+<td>A</td>
+<td>The bass carries the low end alone</td>
+</tr>
+<tr>
+<td>1:52</td>
+<td>Hold back</td>
+<td>8</td>
+<td>B, <strong>Fill F</strong></td>
+<td>—</td>
+<td>Kick returns without the clap or open hats</td>
+</tr>
+<tr>
+<td>2:08</td>
+<td>Return</td>
+<td>16</td>
+<td>D</td>
+<td>A</td>
+<td>Everything comes back at once</td>
+</tr>
+<tr>
+<td>2:40</td>
+<td>Peel</td>
+<td>8</td>
+<td>C</td>
+<td>—</td>
+<td>Listen to the bare accents again</td>
+</tr>
+<tr>
+<td>2:56</td>
+<td>Floor again</td>
+<td>8</td>
+<td>A</td>
+<td>—</td>
+<td>Exactly the opening pattern</td>
+</tr>
+</tbody>
+</table></div>
+<p>On <strong>Mixer</strong> set Vector-9 to <strong>79%</strong> and Squelch-03 to <strong>68%</strong>. Turn both sends down to zero on those strips. Set Modular to <strong>35%, Pan R16, Echo 0%, Hall 16%</strong>. Save. Select <strong>Song</strong> mode and press Start.</p>
+<h3>5. Find the moment that makes the return work</h3>
+<p>At <strong>1:36</strong> you lose the kick. At <strong>1:52</strong> you get it back. Why wait another eight bars for the full kit? Try this short listening test.</p>
+<ol>
+<li>Stop and make a working copy with <strong>Save As</strong>. Clear the order and add just <strong>Weightless → Hold back → Return</strong>. You have a 64-second experiment. Return starts at <strong>0:32</strong>.</li>
+<li>Listen once with Fill F. At <strong>0:31</strong> the drums fall away for two beats. Hear the little high C and the pickup exposed.</li>
+<li>Set the Vector-9 fill on Hold back to <strong>none</strong>. Restart. The same notes now have kicks under them. Which return feels bigger?</li>
+<li>Restore F. This time change Hold back's main bank to D. The entire kit comes back at <strong>0:16</strong>. Listen to what that costs you at <strong>0:32</strong>.</li>
+</ol>
+<p>You can spend the return of the kick and the return of the hats separately. Try that trick on one of your own loops.</p>
+<h3>6. Play one control</h3>
+<p>Reopen the full 96-bar version. On Rack press <strong>● Rec</strong>, then <strong>Start</strong>. Leave the first 32 bars alone. Only touch Squelch-03 <strong>Cutoff</strong>.</p>
+<ul>
+<li>From <strong>1:04</strong>, take 16 bars to climb from 29% to about 48%. Move a little, listen for two bars, then move again.</li>
+<li>At <strong>1:36</strong>, hold still. Let the missing kick do the work.</li>
+<li>At <strong>1:52</strong>, close down to 22%. Leave the two-beat gap alone.</li>
+<li>At <strong>2:08</strong>, let the full kit play for another four bars. At <strong>2:16</strong>, open towards 55%. Ease back to 29% by <strong>2:56</strong>.</li>
+</ul>
+<p>Stop at <strong>3:12</strong>. <strong>Play take</strong> lights up. Press Start to hear your ride. Stop, turn Play take off and set Cutoff back to <strong>29%</strong> for the unchanged version. Compare the impact at 2:08. If the drums already give you enough lift, save the filter move for later. With your preferred version selected, choose <strong>File › Export Audio… → The song, once through</strong>.</p></details></section>
+<section id="ghost-circuit-a-beat-that-plays-two-voices"><h2><small>29</small>Ghost Circuit, a beat that plays two voices</h2>
+<div class="player">
+<audio aria-label="Ghost Circuit" controls preload="metadata" src="../audio/ghost-circuit.m4a"></audio>
+<div class="cues">
+<button type="button" data-sec="16"><span>0:16</span>Bass enters</button>
+<button type="button" data-sec="48"><span>0:48</span>Lift</button>
+<button type="button" data-sec="64"><span>1:04</span>Muted drums</button>
+<button type="button" data-sec="78"><span>1:18</span>Hidden fill</button>
+<button type="button" data-sec="80"><span>1:20</span>Kit returns</button>
+</div>
+</div>
+
+<p><a download="Ghost Circuit.pulsar.json" href="../../songs/Ghost%20Circuit.pulsar.json">Download Ghost Circuit.pulsar.json</a></p>
+<h3>How can a muted kit still play the synth?</h3>
+<p>Start at <strong>1:04</strong>. Listen for the short pitched sound and the burst of air. At <strong>1:18</strong>, the fill changes their rhythm two seconds before the kit comes back.</p>
+<p><strong>Try it in Song.</strong> Select <strong>Hollow</strong>. Pulsar-16 has bank <strong>A</strong> selected with <strong>M</strong> on. Use <strong>Cue</strong> to loop Hollow. Change the bank to <strong>Off</strong> and listen again. Muting the strip leaves the triggers running. Turning the bank off removes them. Restore <strong>A</strong>, keep <strong>M</strong> on and choose <strong>Song</strong> to hear the full arrangement.</p><details><summary>Original lesson 29 · previous interface</summary><p>Open <a href="../../songs/Ghost%20Circuit.pulsar.json">Ghost Circuit</a>. At <strong>1:04</strong> the drums disappear. Listen past the bass for two sounds left behind. A clipped square wave and a little burst of air still play the kick and snare pattern. The last bar of the break gives the trick away.</p>
+<h3>1. Program the boxes</h3>
+<p>Start a new song at <strong>120 BPM, Swing 8%</strong>. Set up these Pulsar-16 banks. Leave unlisted steps empty.</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Bank</th>
+<th>BD</th>
+<th>SD</th>
+<th>CH</th>
+<th>OH</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>1, 4, 7, 11, 13</td>
+<td>5, 13</td>
+<td>Every odd step</td>
+<td>8, 16</td>
+</tr>
+<tr>
+<td>B</td>
+<td>1, 7, 11</td>
+<td>5, 13</td>
+<td>3, 7, 11, 15</td>
+<td>—</td>
+</tr>
+<tr>
+<td>C</td>
+<td>Copy A</td>
+<td>Add 7, 11, 15, 16 to A's snare row</td>
+<td>As A</td>
+<td>As A</td>
+</tr>
+</tbody>
+</table></div>
+<p>Set Squelch-03 <strong>Cutoff 28%, Reso 52%, Env mod 42%</strong>. Use plain notes, with no slides, accents or octave shifts. Leave the other steps as rests.</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Bank</th>
+<th>1</th>
+<th>4</th>
+<th>5</th>
+<th>7</th>
+<th>9</th>
+<th>11</th>
+<th>13</th>
+<th>15</th>
+<th>16</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>C</td>
+<td>D#</td>
+<td>C</td>
+<td>G</td>
+<td>C</td>
+<td>A#</td>
+<td>G</td>
+<td>D#</td>
+<td>D</td>
+</tr>
+<tr>
+<td>B</td>
+<td>F</td>
+<td>G</td>
+<td>F</td>
+<td>C</td>
+<td>F</td>
+<td>D#</td>
+<td>C</td>
+<td>D#</td>
+<td>F</td>
+</tr>
+</tbody>
+</table></div>
+<p>Return both panels to A. Start in Pattern mode. Count <strong>one, four, five, seven, eleven, thirteen</strong>. Those are the steps with a kick or snare. On 13 they land together. Stop.</p>
+<h3>2. Give the hits different jobs</h3>
+<p>Open Modular and load <strong>Blank</strong>. Connect <strong>Pulsar-16 BD → Logic A</strong> and <strong>Pulsar-16 SD → Logic B</strong> on Studio In. Patch <strong>XOR → Oscilloscope In</strong> and select <strong>2 s</strong>.</p>
+<ol>
+<li><strong>The pitched hits.</strong> Connect <strong>Squelch-03 Pitch → VCO A Pitch</strong>, set Tune to <strong>+12</strong> and patch <strong>VCO A Square → Filter In</strong> and <strong>Filter Low → VCA A In</strong>. Set Cutoff to <strong>46%</strong>.</li>
+<li>Connect <strong>XOR → Envelope A Gate</strong>, <strong>Envelope A Out → VCA A CV</strong>, <strong>VCA A Out → Output In 1</strong>. Set Attack, Decay, Sustain and Release to <strong>0%, 10%, 0%, 3%</strong>. Start. Expect five notes per bar. Step 13 has gone missing because both inputs are high.</li>
+<li><strong>The shared hit.</strong> Set Noise Range to <strong>±3 V</strong>. Patch <strong>White → VCA B In</strong>, <strong>AND → Envelope B Gate</strong>, <strong>Envelope B Out → VCA B CV</strong>, <strong>VCA B Out → Output In 2</strong>. Set Envelope B to <strong>0%, 4%, 0%, 2%</strong>.</li>
+<li>Solo the case. Change Pulsar-16 to C and wait for the bar line. The hiss moves from one hit to three, on <strong>7, 11 and 13</strong>. The square wave gives up 7 and 11 to make room. Switch back to A and clear Solo.</li>
+</ol>
+<h3>3. Make a drum break with the drums muted</h3>
+<p>On Song, <strong>Clear order</strong>, rename the four cards and add two. Set Vector-9, Nova-6 and Orbit-1 to <strong>—</strong> throughout. Keep Hall on. Use the <strong>M</strong> button on the named row of the section card. Keep its bank selected so Studio In still gets the pattern.</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Section</th>
+<th>Bars</th>
+<th>Pulsar-16</th>
+<th>Squelch-03</th>
+<th>Modular</th>
+<th>Section mute</th>
+<th>Echo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Footsteps</td>
+<td>8</td>
+<td>B</td>
+<td>A</td>
+<td>A</td>
+<td>Squelch-03</td>
+<td>Off</td>
+</tr>
+<tr>
+<td>Circuit</td>
+<td>16</td>
+<td>A, Fill C</td>
+<td>A</td>
+<td>A</td>
+<td>—</td>
+<td>On</td>
+</tr>
+<tr>
+<td>Lift</td>
+<td>8</td>
+<td>A</td>
+<td>B</td>
+<td>A</td>
+<td>—</td>
+<td>On</td>
+</tr>
+<tr>
+<td>Hollow</td>
+<td>8</td>
+<td>A, Fill C</td>
+<td>B</td>
+<td>A</td>
+<td>Pulsar-16</td>
+<td>On</td>
+</tr>
+<tr>
+<td>Return</td>
+<td>16</td>
+<td>A, Fill C</td>
+<td>A</td>
+<td>A</td>
+<td>—</td>
+<td>On</td>
+</tr>
+<tr>
+<td>Exit</td>
+<td>8</td>
+<td>B</td>
+<td>A</td>
+<td>—</td>
+<td>—</td>
+<td>Off</td>
+</tr>
+</tbody>
+</table></div>
+<p>Press <strong>+ Song</strong> on each card. Check <strong>6 parts · 64 bars</strong>. In Hollow, try replacing Pulsar-16 A with <strong>—</strong> for one pass. Now neither gate gets a trigger until the fill. Restore A with M on. That's the difference between taking away the sound and taking away the player.</p>
+<h3>4. Mix and perform</h3>
+<p>On Mixer keep Tape Echo at <strong>3/16</strong>. Enter these levels and sends.</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Strip</th>
+<th>Level</th>
+<th>Pan</th>
+<th>Echo</th>
+<th>Hall</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pulsar-16</td>
+<td>77%</td>
+<td>C</td>
+<td>0%</td>
+<td>9%</td>
+</tr>
+<tr>
+<td>Squelch-03</td>
+<td>63%</td>
+<td>C</td>
+<td>8%</td>
+<td>0%</td>
+</tr>
+<tr>
+<td>Modular</td>
+<td>47%</td>
+<td>L20</td>
+<td>24%</td>
+<td>12%</td>
+</tr>
+<tr>
+<td>Modular 2</td>
+<td>36%</td>
+<td>R25</td>
+<td>8%</td>
+<td>35%</td>
+</tr>
+</tbody>
+</table></div>
+<p>Choose Song mode, save, press <strong>● Rec</strong> and <strong>Start</strong>. At <strong>0:48</strong> open Filter Cutoff towards 60%. In Hollow at <strong>1:04</strong> lengthen Envelope B Release to 12%. Hear the three longer splashes at <strong>1:18</strong>. Snap Release back to 2% at <strong>1:20</strong> when the kit returns. At <strong>1:52</strong> the case drops out. Leave the last eight bars to the boxes. Stop at <strong>2:08</strong>, press Start to replay the take and export <strong>The song, once through</strong>.</p></details></section>
+<section id="glass-harbour-a-melody-in-the-spaces"><h2><small>30</small>Glass Harbour, a melody in the spaces</h2>
+<div class="player">
+<audio aria-label="Glass Harbour" controls preload="metadata" src="../audio/glass-harbour.m4a"></audio>
+<div class="cues">
+<button type="button" data-sec="24"><span>0:24</span>Borrowed tune</button>
+<button type="button" data-sec="27"><span>0:27</span>Answer</button>
+<button type="button" data-sec="48"><span>0:48</span>Lead revealed</button>
+<button type="button" data-sec="72"><span>1:12</span>Chord change</button>
+<button type="button" data-sec="96"><span>1:36</span>Silent hats</button>
+</div>
+</div>
+
+<p><a download="Glass Harbour.pulsar.json" href="../../songs/Glass%20Harbour.pulsar.json">Download Glass Harbour.pulsar.json</a></p>
+<h3>Which instrument is playing the answer?</h3>
+<p>Start at <strong>0:24</strong>. Hum the low pluck, then listen for the tune at <strong>0:27</strong>. Jump to <strong>0:48</strong>. The lead you can now hear directly was already supplying notes to Modular.</p>
+<p><strong>Try it in Song.</strong> Select <strong>Lights</strong> and click <strong>Cue</strong>. Orbit-1 plays bank <strong>A</strong> with its audio muted. Switch off its section <strong>M</strong> for two bars, then mute it again. Listen for the answer that remains. At <strong>1:36</strong> in the recording, listen for the same effect with the hi-hat triggering the patch.</p><details><summary>Original lesson 30 · previous interface</summary><p>Open <a href="../../songs/Glass%20Harbour.pulsar.json">Glass Harbour</a>. Listen at <strong>0:24</strong>. A low pluck follows the chords for one bar. In the second bar it jumps up and plays a tune. At <strong>0:48</strong> you finally hear the instrument that's been feeding it that tune. This is a slow, spacious dub arrangement. The trick is to let one instrument pick the notes and another decide when you hear them.</p>
+<h3>1. Put the harmony and the answer on separate boxes</h3>
+<p>Choose <strong>New Song</strong>, set <strong>80 BPM</strong> and leave Swing at zero. A bar takes exactly three seconds. Set Nova-6 to <strong>Soft pad</strong>, <strong>Deep house</strong>, <strong>Chord</strong> mode. On Orbit-1 choose <strong>Square lead</strong>, Arp off. Keep both lengths at 16.</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Bank</th>
+<th>Nova-6 step 1</th>
+<th>Nova-6 step 9</th>
+<th>Orbit-1 steps 1, 5, 9, 13</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>Pad 1, Cm9</td>
+<td>Pad 3, Abmaj7</td>
+<td>G, D#, C, G</td>
+</tr>
+<tr>
+<td>B</td>
+<td>Pad 2, Fm9</td>
+<td>Pad 4, Gm7</td>
+<td>C, D#, D, A#</td>
+</tr>
+</tbody>
+</table></div>
+<p>After each Nova chord, press <strong>Hold previous</strong> seven times. Leave Orbit-1's other steps empty and use the normal octave. The four Orbit notes land on the beats.</p>
+<p>On Vector-9 put <strong>OH on 3, 7, 11, 15</strong> in bank B. Copy B to A and add <strong>BD on 1 and 9</strong>, <strong>CP on 5 and 13</strong>. Return all three boxes to A. In Pattern mode, listen for the high lead note first and the hat half a beat later. We're going to play each lead note twice, with different sounds.</p>
+<h3>2. Make one voice borrow two tunes</h3>
+<p>Open Modular and load <strong>Blank</strong>. Find Sequential Switch on rail 6.</p>
+<ol>
+<li>Patch <strong>Studio In Nova-6 Pitch → Switch A</strong> and <strong>Orbit-1 Pitch → Switch B</strong>. Connect <strong>Song Bar → Switch Clock</strong> and <strong>Song Section → Switch Reset</strong>. The bar swaps the player. The first bar of each section starts on A.</li>
+<li>Patch <strong>Switch Out → VCO A Pitch</strong> and also <strong>Switch Out → Oscilloscope In</strong>. Set the scope to <strong>8 s</strong>. Leave VCO A Tune at zero.</li>
+<li>Connect <strong>VCO A Saw → Filter In</strong>, <strong>Filter Low → VCA A In</strong>, <strong>VCA A Out → Output In 1</strong>. Set Cutoff to <strong>32%</strong>. Send <strong>Conductor-8 output 2 → Filter CV</strong> for one slow sweep per bar.</li>
+<li>Patch <strong>Vector-9 OH → Envelope A Gate</strong>, <strong>Envelope A Out → VCA A CV</strong>. Set Attack, Decay, Sustain and Release to <strong>3%, 22%, 10%, 14%</strong>.</li>
+</ol>
+<p>Solo Modular and press Start. Watch <strong>A → Out</strong>. You should hear <strong>C, C, G#, G#</strong> on the hats, the lowest notes of those two chords. On <strong>B → Out</strong> you hear <strong>G, D#, C, G</strong>. Orbit-1's pitch stays at the last note during the rest. The hat gives that pitch a fresh attack.</p>
+<p><strong>Check it by ear.</strong> Move Envelope A Gate from OH to <strong>Orbit-1 Gate</strong>. The pluck now lands on the beat. On the B bar it nearly merges with the original lead when you clear Solo. Put OH back. That half-beat of air makes an answer from a copy.</p>
+<h3>3. Put weight under the answer</h3>
+<p>Connect <strong>Nova-6 Pitch → VCO B Pitch</strong> as a second cable from the same output. Turn Tune to <strong>−12</strong>. Patch <strong>VCO B Saw → VCA B In</strong> and <strong>VCA B Out → Output In 2</strong>.</p>
+<p>Connect <strong>Switch B on → Envelope B Gate</strong> and <strong>Envelope B Out → VCA B CV</strong>. Set Envelope B to <strong>48%, 40%, 65%, 22%</strong>. The B on socket stays high for a whole bar. The low voice swells in once, then follows the chord change halfway through without starting a new envelope. Clear Solo.</p>
+<h3>4. Mix for depth</h3>
+<p>Keep the low voice in the centre. Pan the two versions of the lead slightly apart. Keep Tape Echo at <strong>3/16</strong>.</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Strip</th>
+<th>Level</th>
+<th>Pan</th>
+<th>Echo</th>
+<th>Hall</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Vector-9</td>
+<td>56%</td>
+<td>C</td>
+<td>0%</td>
+<td>22%</td>
+</tr>
+<tr>
+<td>Nova-6</td>
+<td>47%</td>
+<td>C</td>
+<td>10%</td>
+<td>45%</td>
+</tr>
+<tr>
+<td>Orbit-1</td>
+<td>34%</td>
+<td>R18</td>
+<td>22%</td>
+<td>22%</td>
+</tr>
+<tr>
+<td>Modular</td>
+<td>55%</td>
+<td>L25</td>
+<td>38%</td>
+<td>30%</td>
+</tr>
+<tr>
+<td>Modular 2</td>
+<td>31%</td>
+<td>C</td>
+<td>0%</td>
+<td>14%</td>
+</tr>
+</tbody>
+</table></div>
+<h3>5. Reveal the source</h3>
+<p>Clear the Song order. Rename the four cards and add two. Each lasts <strong>8 bars</strong>. Leave Pulsar-16 and Squelch-03 at <strong>—</strong>, all fills at none and Echo and Hall on. Use <strong>M</strong> on the section card for the last column.</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Start</th>
+<th>Section</th>
+<th>Vector-9</th>
+<th>Nova-6</th>
+<th>Orbit-1</th>
+<th>Modular</th>
+<th>Mute</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0:00</td>
+<td>Mist</td>
+<td>—</td>
+<td>A</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>0:24</td>
+<td>Lights</td>
+<td>B</td>
+<td>A</td>
+<td>A</td>
+<td>A</td>
+<td>Orbit-1</td>
+</tr>
+<tr>
+<td>0:48</td>
+<td>Crossing</td>
+<td>A</td>
+<td>A</td>
+<td>A</td>
+<td>A</td>
+<td>—</td>
+</tr>
+<tr>
+<td>1:12</td>
+<td>Far bank</td>
+<td>A</td>
+<td>B</td>
+<td>B</td>
+<td>A</td>
+<td>—</td>
+</tr>
+<tr>
+<td>1:36</td>
+<td>Still water</td>
+<td>B</td>
+<td>B</td>
+<td>B</td>
+<td>A</td>
+<td>Vector-9</td>
+</tr>
+<tr>
+<td>2:00</td>
+<td>Home</td>
+<td>B</td>
+<td>A</td>
+<td>A</td>
+<td>A</td>
+<td>Orbit-1</td>
+</tr>
+</tbody>
+</table></div>
+<p>Add the six cards with <strong>+ Song</strong>. Check <strong>48 bars</strong>. Listen in Song mode. In Still water, the hat has disappeared from the mix but the answer still lands exactly where it was. In Home, the hat returns and the lead disappears, leaving its reflection.</p>
+<h3>6. Perform the space between notes</h3>
+<p>Save. Press <strong>● Rec</strong> and <strong>Start</strong>. In Lights, raise the Modular Echo send slowly from 38% to 50%. Bring it down to 20% as Crossing begins so you can hear the lead enter. In Still water, briefly turn the send up on the last pluck of a B bar, then down again. The echo already in the pedal rings on. Restore 38% for Home.</p>
+<p>Stop at <strong>2:24</strong>. Replay the take and listen to the last six seconds with your eyes closed. Can you still tell which bar is A? Export <strong>The song, once through</strong> and let the Hall tail finish.</p></details></section>
+<section id="night-crossing-a-changing-tune-inside-a-fixed-groove"><h2><small>31</small>Night Crossing, a changing tune inside a fixed groove</h2>
+<div class="player">
+<audio aria-label="Night Crossing" controls preload="metadata" src="../audio/night-crossing.m4a"></audio>
+<div class="cues">
+<button type="button" data-sec="0"><span>0:00</span>Three attacks</button>
+<button type="button" data-sec="17.778"><span>0:18</span>Replies</button>
+<button type="button" data-sec="68.889"><span>1:09</span>Double fill</button>
+<button type="button" data-sec="88.889"><span>1:29</span>Break</button>
+<button type="button" data-sec="106.667"><span>1:47</span>Full speed</button>
+</div>
+</div>
+
+<p><a download="Night Crossing.pulsar.json" href="../../songs/Night%20Crossing.pulsar.json">Download Night Crossing.pulsar.json</a></p>
+<h3>Can you count the rhythm while the notes change?</h3>
+<p>Count the three low attacks in each opening bar. Keep counting when the higher voice joins at <strong>0:18</strong>. Jump to <strong>1:09</strong> for a drum fill and a busier reply in the same bar. Compare <strong>1:29</strong> with <strong>1:47</strong>. Which voice keeps going through the break?</p>
+<p><strong>Try it in Mixer.</strong> In Song, cue <strong>Engine</strong>. Open <strong>⌘7</strong> and solo <strong>Mod 1</strong> for two bars. Clear Solo, then solo <strong>Mod 2</strong> to hear the answer. Clear Solo again. Lower Mod 2 and bring it up just until you can follow the reply without losing the pulse.</p><details><summary>Original lesson 31 · previous interface</summary><p>Open <a href="../../songs/Night%20Crossing.pulsar.json">Night Crossing</a>. Listen to the opening eight bars. The low pluck makes three attacks per bar. Try singing the rhythm before you try singing the notes. At <strong>0:18</strong> a high voice starts answering. At <strong>1:29</strong> the rhythm section falls away and the same three attacks keep the music moving.</p>
+<p>You'll build a <strong>72-bar</strong> track in C minor. You write the bass, the chords and the spaces between the two voices. A seeded noise source chooses their notes. The useful decision here is how much of the music to leave to chance.</p>
+<h3>1. Build a steady floor</h3>
+<p>Choose <strong>New Song</strong>, <strong>108 BPM</strong>, <strong>Swing 0%</strong>. On Squelch-03 use <strong>Cutoff 25%, Reso 46%, Env mod 32%</strong>. Enter the notes below without accents or slides. On Nova-6 choose <strong>Soft pad</strong>, <strong>Deep house</strong>, <strong>Chord</strong>. Leave unlisted drum and bass steps empty.</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Box</th>
+<th>Bank</th>
+<th>Pattern</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Vector-9</td>
+<td>A</td>
+<td>BD 1, 5, 9, 13 · CP 5, 13 · CH 3, 7, 11, 15</td>
+</tr>
+<tr>
+<td>Vector-9</td>
+<td>B</td>
+<td>BD 1, 5, 9, 13 only</td>
+</tr>
+<tr>
+<td>Vector-9</td>
+<td>C</td>
+<td>Copy A and add SD 13, 14, 15, 16</td>
+</tr>
+<tr>
+<td>Squelch-03</td>
+<td>A</td>
+<td>1 C · 4 C · 7 G · 9 C · 12 D# · 15 A#</td>
+</tr>
+<tr>
+<td>Squelch-03</td>
+<td>B</td>
+<td>1 F · 4 F · 7 C · 9 F · 12 D# · 15 G</td>
+</tr>
+<tr>
+<td>Nova-6</td>
+<td>A</td>
+<td>Pad 1, Cm9 on 1, then Hold previous through 16</td>
+</tr>
+<tr>
+<td>Nova-6</td>
+<td>B</td>
+<td>Pad 2, Fm9 on 1, then Hold previous through 16</td>
+</tr>
+</tbody>
+</table></div>
+<p>Play the A banks, then try bass B with chord B. The bass attacks stay in the same places. The change from C to F will be your biggest harmonic move. Return to A and stop.</p>
+<h3>2. Give the first voice three chances a bar</h3>
+<p>Open Modular, choose <strong>Blank</strong> and set Conductor-8 <strong>Seed 37</strong>. Keep output 1 on <strong>×2 Gate</strong>, Chance <strong>100%</strong>. Send it to both <strong>Euclidean Clock</strong> and <strong>Sequence Clock</strong>. Send <strong>Song Bar</strong> to both Reset inputs. Set Euclidean <strong>Length 8, Hits 3, Rotate 0</strong>.</p>
+<ol>
+<li>Patch <strong>Noise White → Sample &amp; Hold Signal</strong>, <strong>Euclidean Gate → Sample &amp; Hold Clock</strong>, <strong>Sample &amp; Hold Out → Quantiser Pitch</strong>. Set Noise Range to <strong>±0.75 V</strong>, root <strong>C</strong>, scale <strong>Minor pentatonic</strong>.</li>
+<li>Connect <strong>Quantiser Out → VCO A Pitch</strong>. Leave Tune at zero. Patch <strong>VCO A Saw → Filter In</strong>, <strong>Filter Low → VCA A In</strong>, <strong>VCA A Out → Output In 1</strong>.</li>
+<li>Send <strong>Euclidean Gate → Envelope A Gate</strong>, then <strong>Envelope A Out → VCA A CV</strong>. Use Attack, Decay, Sustain and Release of <strong>0%, 12%, 22%, 7%</strong>.</li>
+<li>Set Filter Cutoff to <strong>31%</strong>. Connect <strong>Conductor-8 output 2 → Voltage B In</strong>, <strong>Voltage B Out → Filter CV</strong>. Set Amount to <strong>−50%</strong> and Offset to <strong>+1 V</strong>. Watch the voltage fall as the sine rises.</li>
+</ol>
+<p>Solo Modular. Start. Count <strong>ONE two three FOUR five six SEVEN eight</strong>. Each loud count catches a voltage and opens the envelope. Two catches can land on the same note. You'll still hear two attacks. Stop and restart to hear the same opening.</p>
+<h3>3. Write the silences</h3>
+<p>Leave Sequence <strong>Pitch</strong> unplugged. You're going to use a row of notes purely as a rhythm. In Sequence replace all eight cells in bank A, then enter B and C. Choose <strong>C3</strong> wherever the table shows a note. A dash is the empty option.</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Bank</th>
+<th>1</th>
+<th>2</th>
+<th>3</th>
+<th>4</th>
+<th>5</th>
+<th>6</th>
+<th>7</th>
+<th>8</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A, short answers</td>
+<td>–</td>
+<td>–</td>
+<td>C3</td>
+<td>–</td>
+<td>–</td>
+<td>C3</td>
+<td>–</td>
+<td>C3</td>
+</tr>
+<tr>
+<td>B, every gap</td>
+<td>–</td>
+<td>C3</td>
+<td>C3</td>
+<td>–</td>
+<td>C3</td>
+<td>C3</td>
+<td>–</td>
+<td>C3</td>
+</tr>
+<tr>
+<td>C, no answer</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+</tr>
+</tbody>
+</table></div>
+<ol>
+<li>Patch <strong>Quantiser Out → Slew Limiter In</strong>, <strong>Slew Limiter Out → VCO B Pitch</strong> and <strong>Slew Limiter Out → Oscilloscope In</strong>. Set Rise to <strong>250 ms/V</strong>, Fall near <strong>63 ms/V</strong>. Turn VCO B Tune to <strong>+12</strong>.</li>
+<li>Connect <strong>VCO B Square → VCA B In</strong>, <strong>VCA B Out → Output In 2</strong>. Send <strong>Sequence Gate → Envelope B Gate</strong> and <strong>Envelope B Out → VCA B CV</strong>. Set Envelope B to <strong>9%, 15%, 20%, 12%</strong>.</li>
+<li>Start on A. Switch to B at the next bar. Every eighth note now belongs to one voice or the other. Try changing the C3 on step 2 to G3. The reply keeps its pitch because the Quantiser supplies it. Turn step 2 into a rest and the reply disappears. Restore C3.</li>
+</ol>
+<p>Select <strong>C</strong>. The low voice keeps playing. Now clear Solo. In a section, <strong>C</strong> leaves that first voice going and <strong>—</strong> removes the entire case. That's how you'll start the track with a single exposed line.</p>
+<h3>4. Arrange the answers</h3>
+<p>On Song press <strong>Clear order</strong>. Rename four cards and add three. Keep Pulsar-16 and Orbit-1 at <strong>—</strong>. Leave Hall on, Echo on except in Signal, and M off throughout. Fills are on the last bar only.</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Section</th>
+<th>Bars</th>
+<th>Vector-9</th>
+<th>Squelch-03</th>
+<th>Nova-6</th>
+<th>Modular</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Signal</td>
+<td>8</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>C</td>
+</tr>
+<tr>
+<td>Engine</td>
+<td>8</td>
+<td>B</td>
+<td>A</td>
+<td>—</td>
+<td>A</td>
+</tr>
+<tr>
+<td>Run</td>
+<td>16</td>
+<td>A, Fill C</td>
+<td>A</td>
+<td>—</td>
+<td>A, Fill B</td>
+</tr>
+<tr>
+<td>Overpass</td>
+<td>8</td>
+<td>A</td>
+<td>B</td>
+<td>B</td>
+<td>B</td>
+</tr>
+<tr>
+<td>Suspended</td>
+<td>8</td>
+<td>—</td>
+<td>—</td>
+<td>B</td>
+<td>C</td>
+</tr>
+<tr>
+<td>Full speed</td>
+<td>16</td>
+<td>A, Fill C</td>
+<td>A</td>
+<td>A</td>
+<td>B</td>
+</tr>
+<tr>
+<td>Dawn</td>
+<td>8</td>
+<td>—</td>
+<td>—</td>
+<td>A</td>
+<td>A</td>
+</tr>
+</tbody>
+</table></div>
+<p>Press <strong>+ Song</strong> on each in order. Check <strong>7 parts · 72 bars</strong>. In bar <strong>32</strong> the snare roll and the busy answer arrive together. The roll ends after one bar. The high voice carries its extra notes into Overpass. Listen for that handover.</p>
+<h3>5. Fit the parts together</h3>
+<p>Keep Tape Echo at <strong>3/16</strong>. Set the mixer as follows.</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Strip</th>
+<th>Level</th>
+<th>Pan</th>
+<th>Echo</th>
+<th>Hall</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Vector-9</td>
+<td>72%</td>
+<td>C</td>
+<td>0%</td>
+<td>8%</td>
+</tr>
+<tr>
+<td>Squelch-03</td>
+<td>61%</td>
+<td>C</td>
+<td>10%</td>
+<td>0%</td>
+</tr>
+<tr>
+<td>Nova-6</td>
+<td>40%</td>
+<td>C</td>
+<td>10%</td>
+<td>35%</td>
+</tr>
+<tr>
+<td>Modular</td>
+<td>56%</td>
+<td>L22</td>
+<td>17%</td>
+<td>20%</td>
+</tr>
+<tr>
+<td>Modular 2</td>
+<td>32%</td>
+<td>R22</td>
+<td>26%</td>
+<td>33%</td>
+</tr>
+</tbody>
+</table></div>
+<p>The square wave can sound quite close even at a low level. Bring Modular 2 up from zero until you can follow the answers, then drop it a couple of points. The first voice should still lead.</p>
+<h3>6. Perform a change in range</h3>
+<p>Save in <strong>Song</strong> mode. Press <strong>● Rec</strong>, then <strong>Start</strong>. Stay on Modular. Use the same seed for the whole performance.</p>
+<ol>
+<li>Keep Noise Range at <strong>±0.75 V</strong> until Overpass at about <strong>1:11</strong>. Narrow it to <strong>±0.3 V</strong> over eight bars. The voices have fewer notes to choose from.</li>
+<li>In Suspended at <strong>1:29</strong>, let the low voice repeat itself. Lengthen Envelope A Release to <strong>20%</strong>. Hear the gaps fill even though the high voice is silent.</li>
+<li>At <strong>1:47</strong> bring Release back to <strong>7%</strong>. Open Noise Range to <strong>±1 V</strong> over the first eight bars of Full speed. Listen to how much further the high voice now has to slide.</li>
+<li>In Dawn at <strong>2:22</strong>, bring the range back towards zero. The two voices settle on C an octave apart.</li>
+</ol>
+<p>Stop at <strong>2:40</strong>. Press Start to hear the take and export <strong>The song, once through</strong>. For another version, turn Play take off, restore Range to <strong>±0.75 V</strong> and try Seed <strong>38</strong>. Listen for the same three attacks, the same replies and a different tune.</p></details></section>
+</main>
+</div>
+<a class="top" href="#contents">↑ Contents</a>
+<script>
+const sections = [...document.querySelectorAll('section')];
+const links = document.querySelectorAll('nav a');
+let active = -1;
+function markChapter() {
+  const i = sections.findLastIndex(section => section.getBoundingClientRect().top <= 100);
+  if (i === active) return;
+  links[active]?.removeAttribute('aria-current');
+  active = i;
+  if (i < 0) return;
+  links[i].setAttribute('aria-current','location');
+  const side = document.querySelector('aside');
+  if (getComputedStyle(side).position === 'sticky') {
+    const rect = links[i].getBoundingClientRect();
+    if (rect.bottom > innerHeight || rect.top < 0) side.scrollTop += rect.top - innerHeight / 2;
+  }
+}
+addEventListener('scroll',markChapter,{passive:true});
+markChapter();
+
+const tracks = document.querySelectorAll('.player audio');
+for (const track of tracks) {
+  track.addEventListener('play', () => {
+    for (const other of tracks) if (other !== track) other.pause();
+  });
+  for (const button of track.parentElement.querySelectorAll('button')) {
+    button.onclick = () => {
+      track.currentTime = Number(button.dataset.sec);
+      track.play();
+    };
+  }
+}
+</script>
+</html>

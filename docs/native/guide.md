@@ -4,6 +4,8 @@ For **Pulsar Native 0.2.9** on Mac. Start with a beat and a bass line, then use 
 
 Open this guide from **Help → Pulsar Native Tutorials**. Keep it beside the instrument you’re playing. Click back into a Pulsar window before using keyboard shortcuts.
 
+**[Whole Tracks — Learn by Listening](whole-tracks.md)** pairs four complete recordings with the songs that made them. Jump to a fill, a break or a change of instrument, then try it yourself in the Song window. Also available from **Help → Whole Tracks — Learn by Listening**.
+
 ## Find your way around
 
 | Press | Window | What you can do |
