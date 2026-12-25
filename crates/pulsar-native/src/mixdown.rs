@@ -18,6 +18,7 @@
 use std::fs::File;
 use std::io::{self, BufWriter, Write};
 use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use crate::{new_engine, Call};
 use pulsar_dsp::loudness::{LoudnessMeter, SILENT_LUFS};
@@ -88,12 +89,20 @@ pub fn render(calls: &[Call], take: &[(f64, Call)], spec: Spec, progress: impl F
     render_with_samples(calls, take, spec, None, [&[], &[]], progress)
 }
 
-pub fn render_with_samples(calls: &[Call], take: &[(f64, Call)], spec: Spec, stem: Option<Stem>, pcm: [&[i16]; 2], mut progress: impl FnMut(f32)) -> (Vec<f32>, Summary) {
-    if stem.is_some() {
-        return render_pass(calls, take, spec, stem, None, pcm, &mut progress);
-    }
-    let Some(target) = spec.target_lufs else {
-        return render_pass(calls, take, spec, None, None, pcm, &mut progress);
+pub fn render_with_samples(calls: &[Call], take: &[(f64, Call)], spec: Spec, stem: Option<Stem>, pcm: [&[i16]; 2], progress: impl FnMut(f32)) -> (Vec<f32>, Summary) {
+    render_cancellable(calls, take, spec, stem, pcm, &AtomicBool::new(false), progress)
+        .expect("uncancellable render")
+}
+
+/// A cancelled pass never supplies partial audio, including when an earlier
+/// loudness pass has already finished.
+pub fn render_cancellable(calls: &[Call], take: &[(f64, Call)], spec: Spec, stem: Option<Stem>,
+                          pcm: [&[i16]; 2], cancel: &AtomicBool, mut progress: impl FnMut(f32)) -> Option<(Vec<f32>, Summary)> {
+    let render = |push, report: &mut dyn FnMut(f32)| {
+        render_pass(calls, take, spec, stem, push, pcm, &mut Control { cancel, report })
+    };
+    let Some(target) = spec.target_lufs.filter(|_| stem.is_none()) else {
+        return render(None, &mut progress);
     };
     let mut push = 0.0f32;
     let mut best: Option<(Vec<f32>, Summary)> = None;
@@ -101,7 +110,7 @@ pub fn render_with_samples(calls: &[Call], take: &[(f64, Call)], spec: Spec, ste
     let mut last: Option<(f32, f32)> = None; // (push, loudness) of the pass before
     while passes < PASSES {
         let base = passes as f32;
-        let (out, s) = render_pass(calls, take, spec, None, Some(push), pcm, &mut |p| progress(((base + p) / PASSES as f32).min(0.99)));
+        let (out, s) = render(Some(push), &mut |p| progress(((base + p) / PASSES as f32).min(0.99)))?;
         passes += 1;
         let miss = target - s.lufs;
         if best.as_ref().is_none_or(|(_, b)| (target - b.lufs).abs() > miss.abs()) {
@@ -131,16 +140,23 @@ pub fn render_with_samples(calls: &[Call], take: &[(f64, Call)], spec: Spec, ste
     }
     progress(1.0);
     let (out, s) = best.expect("at least one pass");
-    (out, Summary { passes, ..s })
+    Some((out, Summary { passes, ..s }))
 }
 
 /// Stems share a fixed tail and never chase a loudness target separately.
-pub fn render_stem(calls: &[Call], take: &[(f64, Call)], spec: Spec, stem: Stem, mut progress: impl FnMut(f32)) -> (Vec<f32>, Summary) {
-    render_pass(calls, take, spec, Some(stem), None, [&[], &[]], &mut progress)
+pub fn render_stem(calls: &[Call], take: &[(f64, Call)], spec: Spec, stem: Stem, progress: impl FnMut(f32)) -> (Vec<f32>, Summary) {
+    render_with_samples(calls, take, spec, Some(stem), [&[], &[]], progress)
+}
+
+struct Control<'a> {
+    cancel: &'a AtomicBool,
+    report: &'a mut dyn FnMut(f32),
 }
 
 /// One render. `push_db`: force Wall on at -1 dBTP with this gain into it.
-fn render_pass(calls: &[Call], take: &[(f64, Call)], spec: Spec, stem: Option<Stem>, push_db: Option<f32>, pcm: [&[i16]; 2], progress: &mut dyn FnMut(f32)) -> (Vec<f32>, Summary) {
+fn render_pass(calls: &[Call], take: &[(f64, Call)], spec: Spec, stem: Option<Stem>, push_db: Option<f32>, pcm: [&[i16]; 2], control: &mut Control<'_>) -> Option<(Vec<f32>, Summary)> {
+    let cancelled = || control.cancel.load(Ordering::Relaxed);
+    if cancelled() { return None; }
     let mut take: Vec<(f64, Call)> = take.iter().copied().filter(|(at, c)| at.is_finite() && *at >= 0.0 && !matches!(c, Call::Start | Call::Stop)).collect();
     take.sort_by(|a, b| a.0.total_cmp(&b.0));
     let mut next = 0;
@@ -170,6 +186,7 @@ fn render_pass(calls: &[Call], take: &[(f64, Call)], spec: Spec, stem: Option<St
 
     // The bars, block by block, until the engine stops itself.
     while e.is_playing() {
+        if cancelled() { return None; }
         let pos = e.position();
         while next < take.len() && take[next].0 < pos + TAKE_AHEAD && e.scheduled() < pulsar_engine::timed::CAPACITY - 1 {
             e.schedule(take[next].0, take[next].1);
@@ -187,7 +204,7 @@ fn render_pass(calls: &[Call], take: &[(f64, Call)], spec: Spec, stem: Option<St
         let p = (e.current_step().max(0) as f32 / end_step as f32).min(1.0) * 0.95;
         if p - last_report >= 0.01 {
             last_report = p;
-            progress(p);
+            (control.report)(p);
         }
         // Guard against a call list that never starts the clock.
         if out.len() > 2 * spec.sample_rate as usize * 60 * 60 {
@@ -206,6 +223,7 @@ fn render_pass(calls: &[Call], take: &[(f64, Call)], spec: Spec, stem: Option<St
     let quiet_needed = (QUIET_SECS * sr) as usize;
     let (mut tail, mut quiet) = (0usize, 0usize);
     while !truncated && tail < max_tail + latency {
+        if cancelled() { return None; }
         e.process_with_samples(&mut l, &mut r, pcm);
         max_reduction = max_reduction.max(e.mix.wall.take_max_reduction());
         let loud = l.iter().chain(r.iter()).any(|x| x.abs() > SILENCE);
@@ -224,16 +242,21 @@ fn render_pass(calls: &[Call], take: &[(f64, Call)], spec: Spec, stem: Option<St
     // Trim trailing silence back to the last sound plus a little air.
     let air = (0.05 * sr) as usize;
     let last_loud = out.chunks(2).rposition(|f| f[0].abs() > SILENCE || f[1].abs() > SILENCE).map_or(body, |i| i + 1);
-    let frames = if stem.is_some() { body + max_tail } else { (last_loud + air).max(body) }.min(out.len() / 2);
+    // The last block may extend past the requested cap, even for a zero-tail loop.
+    let limit = (body + max_tail).min(out.len() / 2);
+    let frames = if stem.is_some() { limit } else { (last_loud + air).max(body).min(limit) };
     out.truncate(frames * 2);
-    progress(1.0);
-
-    let peak = out.iter().fold(0f32, |m, x| m.max(x.abs()));
+    let mut peak = 0f32;
     let mut meter = LoudnessMeter::new();
     meter.prepare(sr);
-    for f in out.chunks_exact(2) {
-        meter.feed(f[0], f[1]);
+    for block in out.chunks(8192) {
+        if cancelled() { return None; }
+        for f in block.chunks_exact(2) {
+            peak = peak.max(f[0].abs()).max(f[1].abs());
+            meter.feed(f[0], f[1]);
+        }
     }
+    (control.report)(1.0);
     let summary = Summary {
         truncated,
         frames,
@@ -248,7 +271,7 @@ fn render_pass(calls: &[Call], take: &[(f64, Call)], spec: Spec, stem: Option<St
         push_db: push_db.unwrap_or(0.0),
         passes: 1,
     };
-    (out, summary)
+    Some((out, summary))
 }
 
 fn push(out: &mut Vec<f32>, l: &[f32], r: &[f32], n: usize) {
@@ -267,6 +290,16 @@ fn wav_size(samples: usize, bytes_per: u32) -> io::Result<u32> {
 
 /// Write interleaved stereo as a PCM WAV, 16-bit (with TPDF dither) or 24-bit.
 pub fn write_wav(path: &Path, samples: &[f32], sample_rate: u32, bits: u16) -> io::Result<()> {
+    write_wav_cancellable(path, samples, sample_rate, bits, &AtomicBool::new(false))
+}
+
+/// The rename is the commit point. A cancellation leaves any previous WAV intact.
+pub fn write_wav_cancellable(path: &Path, samples: &[f32], sample_rate: u32, bits: u16, cancel: &AtomicBool) -> io::Result<()> {
+    let check = || {
+        if cancel.load(Ordering::Relaxed) {
+            Err(io::Error::new(io::ErrorKind::Interrupted, "Export cancelled"))
+        } else { Ok(()) }
+    };
     let bits: u16 = if bits == 16 { 16 } else { 24 };
     let bytes_per = (bits / 8) as u32;
     let data_len = wav_size(samples.len(), bytes_per)?;
@@ -296,7 +329,8 @@ pub fn write_wav(path: &Path, samples: &[f32], sample_rate: u32, bits: u16) -> i
             rng ^= rng << 5;
             rng as f32 / u32::MAX as f32
         };
-        for &s in samples {
+        for (i, &s) in samples.iter().enumerate() {
+            if i % 8192 == 0 { check()?; }
             let s = s.clamp(-1.0, 1.0);
             if bits == 16 {
                 // Triangular dither of ±1 LSB before rounding.
@@ -310,6 +344,7 @@ pub fn write_wav(path: &Path, samples: &[f32], sample_rate: u32, bits: u16) -> i
         }
         w.flush()?;
         drop(w);
+        check()?;
         std::fs::rename(&tmp, path)
     })();
     if result.is_err() {
@@ -390,10 +425,32 @@ mod tests {
     }
 
     #[test]
+    fn loops_end_on_the_bar_and_cancel_never_replaces_a_file() {
+        let mut spec = Spec { sample_rate: 48_000, bars: 1, bits: 24, max_tail: 0.0, target_lufs: None };
+        let (samples, summary) = render(&groove(), &[], spec, |_| {});
+        assert_eq!(summary.frames, 96_000);
+        assert_eq!(summary.tail, 0.0);
+
+        let cancel = AtomicBool::new(false);
+        spec.target_lufs = Some(-14.0);
+        let result = render_cancellable(&groove(), &[], spec, None, [&[], &[]], &cancel, |p| {
+            if p > 0.05 { cancel.store(true, Ordering::Relaxed); }
+        });
+        assert!(result.is_none());
+        let path = std::env::temp_dir().join(format!("pulsar-cancel-{}.wav", std::process::id()));
+        File::create_new(&path).unwrap().write_all(b"original").unwrap();
+        let err = write_wav_cancellable(&path, &samples, 48_000, 24, &cancel).unwrap_err();
+        assert_eq!(err.kind(), io::ErrorKind::Interrupted);
+        assert_eq!(std::fs::read(&path).unwrap(), b"original");
+        assert!(!path.with_extension("wav.saving").exists());
+        std::fs::remove_file(path).unwrap();
+    }
+
+    #[test]
     fn tail_is_capped() {
         let spec = Spec { sample_rate: 48_000, bars: 1, bits: 16, max_tail: 0.1, target_lufs: None };
         let (_, s) = render(&groove(), &[], spec, |_| {});
-        assert!(s.tail <= 0.11, "{s:?}");
+        assert!(s.tail <= 0.1, "{s:?}");
     }
 
     #[test]

@@ -1,6 +1,6 @@
 # Pulsar Studio — SwiftUI roadmap
 
-**Pulsar Native 0.2.10.** Pulsar-16, Vector-9, Squelch-03, Nova-6, Orbit-1 and a configurable Modular case share one Rust clock. Open Modular with ⌘6, unmute it and press Space to hear the case follow the bass line.
+**Pulsar Native 0.3.0.** Pulsar-16, Vector-9, Squelch-03, Nova-6, Orbit-1 and a configurable Modular case share one Rust clock. Open Modular with ⌘6, unmute it and press Space to hear the case follow the bass line.
 
 **25 December 2026.** SwiftUI is the only app interface. The build checks imported songs, edits and saved JSON directly in Swift. Earlier comparisons in this roadmap refer to the previous app at Git revision `65afebe`. Hands-on recovery and playback checks remain open.
 
@@ -134,11 +134,18 @@ Use a working copy of `~/Music/Pulsar/acid_1.json` outside the repository. Keep 
 - [x] Exercise a 115 MB save with a silent Core Audio clock and inspect keyboard shortcuts, Save As cancellation and accessibility labels in a separate app copy.
 - [ ] Verify spoken VoiceOver navigation, physical monitor removal and recovery after an unexpected quit during a long session.
 
+### 0.3.0 — stereo WAV export
+
+- [x] Render the order, panel patterns or a bar count in the current mode, including embedded samples.
+- [x] Offer 44.1 and 48 kHz, dithered 16-bit and 24-bit PCM, an optional effects tail and loudness targets.
+- [x] Keep playback independent, show progress, support cancellation and report duration, peaks and loudness.
+- [ ] Check a long export while playing through a physical audio device.
+
 ### Remaining native work
 
 - [x] Retire the JavaScript interface and its app shell. Check saved songs without Node.
 - [ ] Add take recording and replay. Preserve existing events and their call IDs.
-- [ ] Connect stereo WAV and stem export to the Rust mixdown engine.
+- [ ] Add seven aligned stems to the native export controls.
 - [ ] Review Modular patch storage, layout tools and keyboard access against the previous release.
 - [ ] Test recovery and large sessions on a live Mac.
 
@@ -173,7 +180,7 @@ Corners start as song sections, or something close to them. A section already ho
 
 ### Order of work
 
-Steps 1 and 2 can be tried live before takes and export reach Native. A finished track needs both (migration order 5).
+Steps 1 and 2 can be tried live before take recording reaches Native. A finished track needs both (migration order 5).
 
 - [ ] **1. Modular X and Y.** Add two sockets to Studio In carrying the puck position. Sweep a filter with X and an LFO rate with Y.
 - [ ] **2. Glide.** Assign four sections, each with a snapshot of levels, sends and a few synth knobs. Isolate each corner, then cross the centre and listen for jumps. Decide here whether the pad earns its place before going further.

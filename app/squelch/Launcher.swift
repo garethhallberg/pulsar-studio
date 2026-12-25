@@ -40,6 +40,8 @@ struct Launcher: View {
                     Text((studio.files.dirty ? "● " : "") + (studio.files.document?.name ?? "Local session"))
                         .lineLimit(1).truncationMode(.middle)
                     Spacer()
+                    Button(studio.audioExport.busy ? "Exporting…" : "WAV…") { open(id: "export") }
+                        .help("Export Audio (⇧⌘E)")
                     Button("Open…") { Task { await studio.openSong() } }.disabled(studio.files.saving)
                     Button(studio.files.saving ? "Saving…" : "Save") { Task { await studio.saveSong() } }
                     .disabled(studio.files.saving)

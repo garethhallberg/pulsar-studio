@@ -3,6 +3,7 @@ import SwiftUI
 // Every window shares this coordinator. Keep independently edited instrument
 // values observable separately so moving one knob doesn't redraw the whole rack.
 @Observable @MainActor final class Studio {
+    let audioExport = AudioExport()
     let playback = Playback()
     let files = StudioFiles()
     let squelch = SquelchEditor()
@@ -95,6 +96,16 @@ import SwiftUI
         master = state.master
         drumMuted = state.drumMuted
         recordings = state.recordings
+    }
+
+    // Reuse the entire live sync, including sample uploads. No suspension or
+    // main-loop callbacks may occur while the bridge is capturing these calls.
+    static func stageExport(_ state: SongState, rate: UInt32) -> Bool {
+        let copy = Studio(testRate: rate)
+        copy.install(state)
+        guard wav_begin() else { return false }
+        copy.syncSession()
+        return wav_finish(copy.error == nil)
     }
 
     private func syncSession() {

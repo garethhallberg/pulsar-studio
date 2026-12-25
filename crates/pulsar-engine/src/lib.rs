@@ -547,7 +547,7 @@ impl Engine {
         self.mix.section_echo = c.fx & 1 != 0;
         self.mix.section_hall = c.fx & 2 != 0;
         if let Some(t) = c.tempo {
-            self.clock.set_tempo(t);
+            self.clock.set_bar_tempo(t);
         }
     }
 
@@ -747,7 +747,7 @@ impl Engine {
     }
 
     pub fn process_with_samples(&mut self, left: &mut [f32], right: &mut [f32], pcm: [&[i16]; 2]) {
-        let step_samples = self.clock.step_samples();
+        let mut step_samples = self.clock.step_samples();
         self.ob.set_clock(step_samples, self.clock.is_playing());
         self.sync_echo(false);
         for (l, r) in left.iter_mut().zip(right.iter_mut()) {
@@ -776,6 +776,8 @@ impl Engine {
                 if bar {
                     let cue = self.song.bar_line(n);
                     self.apply(cue);
+                    step_samples = self.clock.step_samples();
+                    self.ob.set_clock(step_samples, true);
                 }
                 self.p16.on_step(n);
                 self.v9.on_step(n);

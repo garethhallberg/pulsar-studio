@@ -18,6 +18,13 @@ enum NativeStudio {
     func applicationDidFinishLaunching(_ notification: Notification) { studio.connect(); studio.offerRecovery() }
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        if studio.audioExport.busy {
+            let alert = NSAlert()
+            alert.messageText = "A WAV export is in progress."
+            alert.informativeText = "Wait for it to finish or cancel it in File → Export Audio before quitting."
+            alert.runModal()
+            return .terminateCancel
+        }
         if let write = studio.files.pendingWrite {
             Task {
                 let success = (try? await write.value) != nil
@@ -190,6 +197,9 @@ struct StudioApp: App {
         window(.modular)
         window(.mixer)
         window(.song)
+        Window("Export Audio", id: "export") {
+            ExportPanel().environment(session.studio).preferredColorScheme(.dark)
+        }.windowResizability(.contentSize)
     }
     private func window(_ desk: Desk) -> some Scene {
         Window(desk.title, id: desk.rawValue) {
@@ -201,6 +211,7 @@ struct StudioApp: App {
 
 struct StudioCommands: Commands {
     let studio: Studio
+    @Environment(\.openWindow) private var open
     @FocusedValue(\.desk) private var focused
 
     private func openGuide(_ name: String) {
@@ -223,6 +234,9 @@ struct StudioCommands: Commands {
             Button("Save Song") { Task { await studio.saveSong() } }.disabled(studio.files.saving).keyboardShortcut("s")
             Button("Save Song As…") { Task { await studio.saveSong(asCopy: true) } }
                 .disabled(studio.files.saving).keyboardShortcut("s", modifiers: [.command, .shift])
+            Divider()
+            Button("Export Audio…") { open(id: "export") }
+                .keyboardShortcut("e", modifiers: [.command, .shift])
             Divider()
             Button("Return to Local Session") { Task { await studio.returnToLocal() } }.disabled(studio.files.saving || studio.files.document == nil)
         }

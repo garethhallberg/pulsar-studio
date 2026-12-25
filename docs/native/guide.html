@@ -78,11 +78,12 @@ main img{display:block;max-width:100%;height:auto;margin:24px auto;border-radius
 <a href="#patch-a-second-voice"><b>18</b>Patch a second voice</a>
 <a href="#play-a-recording"><b>19</b>Play a recording</a>
 <a href="#give-modular-its-own-melody"><b>20</b>Give Modular its own melody</a>
-<a href="#find-a-missing-sound"><b>21</b>Find a missing sound</a></nav>
+<a href="#export-a-stereo-wav"><b>21</b>Export a stereo WAV</a>
+<a href="#find-a-missing-sound"><b>22</b>Find a missing sound</a></nav>
 </aside>
 <main id="guide">
 <h1>Pulsar Native tutorials</h1>
-<p>For <strong>Pulsar Native 0.2.10</strong> on Mac. Start with a beat and a bass line, then use them to play a second synth and trigger a recording. Each lesson tells you what to listen for. Go straight to <a href="#modular-1-hear-one-cable">your first Modular patch</a> or <a href="#play-a-recording">playing a sample</a>.</p>
+<p>For <strong>Pulsar Native 0.3.0</strong> on Mac. Start with a beat and a bass line, then use them to play a second synth and trigger a recording. Each lesson tells you what to listen for. Go straight to <a href="#modular-1-hear-one-cable">your first Modular patch</a> or <a href="#play-a-recording">playing a sample</a>.</p>
 <p>Open this guide from <strong>Help → Pulsar Native Tutorials</strong>. Keep it beside the instrument you’re playing. Click back into a Pulsar window before using keyboard shortcuts.</p>
 <p><strong><a href="whole-tracks.html">Whole Tracks — Learn by Listening</a></strong> pairs four complete recordings with the songs that made them. Jump to a fill, a break or a change of instrument, then try it yourself in the Song window. Also available from <strong>Help → Whole Tracks — Learn by Listening</strong>.</p>
 <section id="find-your-way-around"><h2><small>•</small>Find your way around</h2>
@@ -141,15 +142,20 @@ main img{display:block;max-width:100%;height:auto;margin:24px auto;border-radius
 <td>Arrange sections and cue them live</td>
 </tr>
 <tr>
+<td>⇧⌘E</td>
+<td>Export Audio</td>
+<td>Save a stereo WAV</td>
+</tr>
+<tr>
 <td>Space</td>
-<td>Any of the nine</td>
+<td>Any studio window</td>
 <td>Start or stop everything together</td>
 </tr>
 </tbody>
 </table></div>
 <p><img alt="Studio launcher with the shared transport, tempo, swing, master level and six instrument buttons" src="studio-launcher.png" /></p>
 <p><strong>Before changing anything</strong>, press <strong>⌘S</strong> to save a copy of your local session as a song. The drum and bass lessons use spare banks. Check yours first. Modular has one current patch. Save the patch as a song before replacing its wiring. Loading another recording into a sample slot replaces the app’s copy. Your original file stays where it was.</p>
-<p><strong>Coming from Pulsar Studio?</strong> Click an instrument name in Studio to bring its window forward. Closing a window leaves the instrument playing. Use its <strong>Mute</strong> button to silence it. The Studio <strong>Master</strong> knob controls the whole mix. Use <strong>⌘7</strong> to mix. Take recording, take playback and audio export are still pending.</p></section>
+<p><strong>Coming from Pulsar Studio?</strong> Click an instrument name in Studio to bring its window forward. Closing a window leaves the instrument playing. Use its <strong>Mute</strong> button to silence it. The Studio <strong>Master</strong> knob controls the whole mix. Use <strong>⌘7</strong> to mix. Press <strong>⇧⌘E</strong> to <a href="#export-a-stereo-wav">export a stereo WAV</a>. Take recording and playback are still pending.</p></section>
 <section id="open-a-song-and-save-a-variation"><h2><small>01</small>Open a song and save a variation</h2>
 <ol>
 <li>Press <strong>⌘0</strong>. <strong>Local session</strong> is the set of patterns and recordings Native remembers on this Mac. Choose <strong>File → Open Song…</strong> (<strong>⌘O</strong>) and select a version 1 <strong>.pulsar.json</strong> file. If you have the project folder, try <strong>songs/Seven Steps.pulsar.json</strong>.</li>
@@ -450,7 +456,20 @@ main img{display:block;max-width:100%;height:auto;margin:24px auto;border-radius
 <li>Add <strong>Scope</strong>. Connect <strong>VCO A → Saw</strong> to <strong>Scope → In</strong> and select <strong>10 ms</strong>. The saw still feeds the filter. One output can feed several inputs.</li>
 </ol>
 <p><strong>Arrange the rack.</strong> Use the <strong>5 across</strong> menu at the bottom to choose between three and eight panels per row. Drag a coloured heading onto another panel to swap them. The leads follow. To put away an added panel, unplug all its leads and click its minus button.</p></section>
-<section id="find-a-missing-sound"><h2><small>21</small>Find a missing sound</h2>
+<section id="export-a-stereo-wav"><h2><small>21</small>Export a stereo WAV</h2>
+<p><img alt="Export Audio with a one-bar pattern at 48 kHz, 24-bit, As mixed and the effects tail on" src="export-panel.png" /></p>
+<ol>
+<li>Open <strong>Mixer</strong> (<strong>⌘7</strong>) and listen to the balance. Check the mutes, solos and master level. You can leave playback running.</li>
+<li>Press <strong>⇧⌘E</strong> or choose <strong>File → Export Audio…</strong>. The <strong>WAV…</strong> button in Studio opens the same window.</li>
+<li>Choose <strong>Whole song</strong> to follow the order once, including repeats, fills and tempo changes. For a loop, choose <strong>Patterns</strong>, set the bar count and turn off <strong>Include the effects tail</strong>. This uses the banks selected on the instrument panels.</li>
+<li>Leave <strong>48 kHz</strong>, <strong>24-bit</strong> and <strong>As mixed</strong> selected for a first pass. Click <strong>Export WAV…</strong>, choose a name and folder, then click <strong>Export</strong>.</li>
+<li>Click <strong>Show in Finder</strong> and play the file. Listen to the first beat and the end. With the tail on, the last echo and reverb can fade for up to ten seconds. With it off, a one-bar loop at 120 BPM lasts exactly two seconds.</li>
+</ol>
+<p><strong>Want just the Live cue?</strong> Select it in Song, switch to Live and choose <strong>Current mode</strong> in Export Audio. Set how many bars to play. In Song mode this option starts at the top and repeats the order if needed. In Pattern mode it plays the panel banks.</p>
+<p><strong>Choosing a format.</strong> Match the sample rate to the project you’re sending the file to. Choose <strong>16-bit</strong> if you need a smaller file. Pulsar adds a little noise called dither when reducing to 16 bits.</p>
+<p><strong>Matching loudness.</strong> For a second pass choose <strong>−14 LUFS</strong> and give the file a different name. Pulsar adjusts the gain into Wall with a ceiling of −1 dBTP. The result shows the mix’s sample peak (dBFS), true peak (dBTP) and average loudness (LUFS). A dense mix may fall short of the target. Compare the two files at the same listening volume.</p>
+<p>Export starts on the first downbeat and uses the current mix, including unsaved edits and Modular samples. Later moves and saved performance takes are left out. You can keep working, close the window and reopen it with <strong>⇧⌘E</strong>. <strong>Cancel Export</strong> leaves any existing WAV in place. Keep exports under one hour.</p></section>
+<section id="find-a-missing-sound"><h2><small>22</small>Find a missing sound</h2>
 <div class="scroll" tabindex="0"><table>
 <thead>
 <tr>

@@ -50,3 +50,13 @@ bool orbit_length(uint32_t bank, uint32_t length);
 bool orbit_step(uint32_t bank, uint32_t step, uint32_t note, int32_t octave,
                 bool accent, bool tie, bool gate);
 bool orbit_key(uint32_t note, bool on);
+
+// Pair begin and finish on the same thread, then render on a worker.
+bool wav_begin(void);
+bool wav_finish(bool valid);
+void wav_cancel(void);
+double wav_progress(void);
+typedef struct { double seconds, tail, peak, true_peak, lufs; } WavSummary;
+typedef enum { WavComplete, WavCancelled, WavTooLong, WavWriteFailed, WavInvalid } WavResult;
+WavResult wav_render(const char *path, uint32_t rate, uint16_t bits, uint32_t bars,
+                     bool tail, double target, WavSummary *out);
