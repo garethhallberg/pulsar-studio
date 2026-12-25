@@ -44,6 +44,7 @@ extension Studio {
     }
 
     func changed() {
+        files.revision &+= 1
         guard !offline else { return }
         if files.document != nil {
             files.dirty = true

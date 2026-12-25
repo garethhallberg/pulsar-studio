@@ -19,8 +19,24 @@ The build signs the app locally, runs offline audio checks at 44.1 and 48 kHz, c
 
 ```sh
 cargo test --release
-cargo clippy --release --workspace --all-targets
+cargo clippy --release --workspace --all-targets -- -D warnings
 ```
+
+### Native checks
+
+Run from the repository root after building. The default build runs the offline suites and captures panel images. Each suite reports a pass or a failure. Failed expectations include the source line and leave the remaining suites running. The process exits with 1 for a failed suite or 2 for an unknown selection.
+
+```sh
+native="target/Pulsar Native.app/Contents/MacOS/PulsarNative"
+"$native" --check all
+"$native" --check session
+"$native" --check save
+"$native" --check modular
+"$native" --check songs --songs songs
+"$native" --check snapshots --snapshot target/squelch-panel.png
+```
+
+Other selections include `windows`, `rack-layout`, `clock`, `arrangement`, `vector`, `nova`, `orbit`, `squelch`, `mixer` and `glass-harbour`. The optional `large-save` and `live-save` checks write a temporary 115 MB song. Only `live-save` opens the real audio output, with a silent clock and no triggered notes.
 
 ## Getting started
 

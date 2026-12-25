@@ -1,6 +1,6 @@
 # Pulsar Studio — SwiftUI roadmap
 
-**Pulsar Native 0.2.9 — open Mixer with ⌘7.** Pulsar-16, Vector-9, Squelch-03, Nova-6, Orbit-1 and a configurable Modular case share one Rust clock. Open Modular with ⌘6, unmute it and press Space to hear the case follow the bass line.
+**Pulsar Native 0.2.10.** Pulsar-16, Vector-9, Squelch-03, Nova-6, Orbit-1 and a configurable Modular case share one Rust clock. Open Modular with ⌘6, unmute it and press Space to hear the case follow the bass line.
 
 **25 December 2026.** SwiftUI is the only app interface. The build checks imported songs, edits and saved JSON directly in Swift. Earlier comparisons in this roadmap refer to the previous app at Git revision `65afebe`. Hands-on recovery and playback checks remain open.
 
@@ -125,6 +125,14 @@ Use a working copy of `~/Music/Pulsar/acid_1.json` outside the repository. Keep 
 - [x] Add six linked beginner lessons to native Help, from [one cable](native/guide.md#modular-1-hear-one-cable) to two independent mixer outputs. Include offline listening examples.
 - [ ] Work through the lessons on a Mac. For each problem, record the starting patch, the last action and the expected and actual sound. Reproduce it, fix it and repeat the lesson.
 - [ ] Consider four or more independent Modular outputs later. Keep the existing two outputs compatible with old songs and mixer settings.
+
+### 0.2.10 — engineering housekeeping
+
+- [x] Share panel dimensions, test off-screen restoration with simulated display layouts and check module removals after saving.
+- [x] Save snapshots in the background and retain edits made during a save. Test overlapping saves, conflicts and section metadata.
+- [x] Run named checks independently and continue after failed expectations.
+- [x] Exercise a 115 MB save with a silent Core Audio clock and inspect keyboard shortcuts, Save As cancellation and accessibility labels in a separate app copy.
+- [ ] Verify spoken VoiceOver navigation, physical monitor removal and recovery after an unexpected quit during a long session.
 
 ### Remaining native work
 

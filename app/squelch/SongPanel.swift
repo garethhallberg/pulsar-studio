@@ -76,7 +76,8 @@ struct SongPanel: View {
                 Text((studio.files.document?.name ?? "Local session") + (studio.files.dirty ? " •" : ""))
                     .font(mono(14)).lineLimit(1)
                 Spacer()
-                Button("Save") { studio.saveSong() }
+                Button(studio.files.saving ? "Saving…" : "Save") { Task { await studio.saveSong() } }
+                    .disabled(studio.files.saving)
                 TransportButton(studio: studio)
             }
             PlaybackModes()

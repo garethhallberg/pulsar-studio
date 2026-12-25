@@ -40,8 +40,9 @@ struct Launcher: View {
                     Text((studio.files.dirty ? "● " : "") + (studio.files.document?.name ?? "Local session"))
                         .lineLimit(1).truncationMode(.middle)
                     Spacer()
-                    Button("Open…") { studio.openSong() }
-                    Button("Save") { studio.saveSong() }
+                    Button("Open…") { Task { await studio.openSong() } }.disabled(studio.files.saving)
+                    Button(studio.files.saving ? "Saving…" : "Save") { Task { await studio.saveSong() } }
+                    .disabled(studio.files.saving)
                 }
                 if let problem = studio.files.recoveryError { Text(problem).foregroundStyle(coral) }
             }.font(mono(11))

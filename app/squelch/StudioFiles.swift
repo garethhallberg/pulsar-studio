@@ -11,6 +11,9 @@ import SwiftUI
     var songURL: URL?
     var localSession: SongState?
     var dirty = false
+    @ObservationIgnored var revision: UInt64 = 0
+    var pendingWrite: Task<Void, Error>?
+    var saving: Bool { pendingWrite != nil }
     private(set) var recoveryError: String?
     private(set) var sessionID = UUID()
     var importCount = 0

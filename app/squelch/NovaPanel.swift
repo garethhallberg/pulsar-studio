@@ -56,8 +56,8 @@ struct NovaPanel: View {
 
     private var header: some View {
         HStack(spacing: 12) {
-            Text("NOVA").font(.system(size: 36, weight: .black).italic()) +
-                Text("-6").font(.system(size: 36, weight: .black).italic()).foregroundColor(rose)
+            Text("NOVA\(Text("-6").foregroundColor(rose))")
+                .font(.system(size: 36, weight: .black).italic())
             Text("POLYPHONIC  /  6 VOICES").font(mono(11)).foregroundStyle(silver)
             Spacer()
             Text("LEVEL").font(mono(11))

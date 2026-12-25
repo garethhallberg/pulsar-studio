@@ -1,6 +1,6 @@
 # Pulsar Native tutorials
 
-For **Pulsar Native 0.2.9** on Mac. Start with a beat and a bass line, then use them to play a second synth and trigger a recording. Each lesson tells you what to listen for. Go straight to [your first Modular patch](#modular-1-hear-one-cable) or [playing a sample](#play-a-recording).
+For **Pulsar Native 0.2.10** on Mac. Start with a beat and a bass line, then use them to play a second synth and trigger a recording. Each lesson tells you what to listen for. Go straight to [your first Modular patch](#modular-1-hear-one-cable) or [playing a sample](#play-a-recording).
 
 Open this guide from **Help → Pulsar Native Tutorials**. Keep it beside the instrument you’re playing. Click back into a Pulsar window before using keyboard shortcuts.
 
@@ -33,6 +33,8 @@ Open this guide from **Help → Pulsar Native Tutorials**. Keep it beside the in
 2. Playback stops when the song opens. Press **⌘6** and scroll to see the imported patch. Press **Space** to hear it. Native follows the saved mode and section order for Pulsar-16, Vector-9, Squelch-03, Nova-6, Orbit-1 and Modular. The saved mix plays too. Saved takes stay in the file but do not play.
 3. Change the tempo in Studio. A dot beside the title marks unsaved work. Choose **File → Save Song As…** (**⇧⌘S**) and name the copy **Seven Steps Slow.pulsar.json**. Further saves with **⌘S** update this copy.
 4. Reopen your copy to check the tempo. Choose **File → Return to Local Session** to restore the instruments you had before opening a file. To start with empty drum and bass patterns, choose **File → New Song** (**⌘N**).
+
+**Saving while you play.** You can keep playing and editing while Studio and Song show **Saving…**. The file contains the changes you made before pressing Save. If the dot remains afterwards, press **⌘S** again to include your latest edits. Wait for the save to finish before opening another song. If you quit during a save, Pulsar waits for it and stays open if the save fails or newer edits remain.
 
 **Recovery.** Native keeps a separate recovery copy after a pause in editing. Save explicitly to update the song on disk. After an unexpected quit, choose **Recover** on the next launch and save the recovered song under a name you choose. If another app has edited your file, use **Save Song As…** to keep both versions.
 

@@ -109,6 +109,7 @@ struct SamplePanel: View {
         }
         studio.recordings[slot] = recording
         if studio.files.document != nil { studio.changed(); return }
+        if studio.files.saving { studio.changed() }
         let url = Recording.location(slot)
         do {
             if let recording {

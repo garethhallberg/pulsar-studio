@@ -10,9 +10,8 @@ extension Studio {
     }
 
     // Only a panel can grant a writable destination. A recovered file always needs Save As.
-    @discardableResult func saveSong(asCopy: Bool = false) -> Bool {
+    @discardableResult func saveSong(asCopy: Bool = false) async -> Bool {
         guard readyForFileChange() else { return false }
-        let file = files.document ?? SongFile(name: "Untitled", state: snapshot)
         var target = asCopy ? nil : files.songURL
         if target == nil {
             let panel = NSSavePanel()
@@ -26,20 +25,8 @@ extension Studio {
         }
         guard let target else { return false }
         do {
-            guard target.standardizedFileURL != StudioFiles.recoveryURL.standardizedFileURL else {
-                throw SongError.invalid("destination. Choose a location outside the recovery file")
-            }
-            let saved = try file.write(snapshot, to: target, replacing: target == files.songURL)
-            if files.document == nil {
-                save()
-                files.localSession = snapshot
-            }
-            files.songURL = target
-            files.document = saved
-            arrangement = saved.initial.arrangement
-            files.dirty = false
-            files.clearRecovery()
-            return true
+            try await startWrite(to: target).value
+            return !files.dirty && files.importCount == 0
         } catch {
             reportSongError(error)
             return false
@@ -47,6 +34,7 @@ extension Studio {
     }
 
     private func readyForFileChange() -> Bool {
+        guard !files.saving else { return false }
         guard files.importCount > 0 else { return true }
         let alert = NSAlert()
         alert.messageText = "A sample is still loading. Please wait until it finishes."
@@ -54,7 +42,7 @@ extension Studio {
         return false
     }
 
-    func confirmClose() -> Bool {
+    func confirmClose() async -> Bool {
         guard readyForFileChange() else { return false }
         guard files.dirty else { return true }
         let alert = NSAlert()
@@ -64,14 +52,14 @@ extension Studio {
         alert.addButton(withTitle: "Cancel")
         alert.addButton(withTitle: "Discard Changes")
         switch alert.runModal() {
-        case .alertFirstButtonReturn: return saveSong()
+        case .alertFirstButtonReturn: return await saveSong()
         case .alertThirdButtonReturn: files.clearRecovery(); return true
         default: return false
         }
     }
 
-    func newSong() {
-        guard confirmClose() else { return }
+    func newSong() async {
+        guard await confirmClose() else { return }
         var state = SongState()
         state.kit.banks[0] = Rhythm()
         state.patch.banks[0] = Pattern()
@@ -79,7 +67,8 @@ extension Studio {
         loadSession(state, document: file, url: nil)
     }
 
-    func openSong() {
+    func openSong() async {
+        guard !files.saving else { return }
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.json]
         panel.canChooseDirectories = false
@@ -88,15 +77,15 @@ extension Studio {
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
             let file = try SongFile(data: SongFile.read(url))
-            guard confirmClose() else { return }
+            guard await confirmClose() else { return }
             // Saving in the prompt may have changed the very file being opened.
             let current = url == files.songURL ? try SongFile(data: SongFile.read(url)) : file
             loadSession(current.initial, document: current, url: url)
         } catch { reportSongError(error) }
     }
 
-    func returnToLocal() {
-        guard let localSession = files.localSession, confirmClose() else { return }
+    func returnToLocal() async {
+        guard let localSession = files.localSession, await confirmClose() else { return }
         loadSession(localSession, document: nil, url: nil)
     }
 

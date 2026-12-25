@@ -8,7 +8,11 @@ Pulsar Native is a SwiftUI Mac app with a Rust engine running on Core Audio. The
 
 **0.1.3 stability and reliability.** Synth controls are bounded at restore and in the engine. Calls reject values that overflow when narrowed to an audio parameter. Tape echo reserves space for stereo spread and modulation. Flat EQ clears its history and unpatched voice controls keep smoothing. Stopping Live turns the last queued pad into the starting cue. The retired app staged stem exports beside the chosen folder and reported loudness only for mix exports.
 
-**Pulsar Native 0.2.9.** `app/squelch` builds the SwiftUI app for macOS 14 and later. A single application delegate owns the observable Studio model. Each window receives it through the environment. The Studio model owns the Rust host connection, transport, the instrument banks and the shared audio controls. A window can close without stopping the host. The drum voice selection is local to its panel. The bass, chord and lead editors each own their selection and clipboard.
+**0.2.10 housekeeping.** Instrument panels and window frames share their dimensions in `Desk`. The song overlay drops trailing items when the edited array shrinks relative to its imported value. This keeps removed rack panels out of the reopened song while preserving unseen slots in fixed-size arrays.
+
+**Saving.** `SongSave.swift` captures the state, document identity and edit revision on the main actor. A background task encodes, checks for conflicting writes and atomically saves the snapshot. A later edit stays dirty and eligible for recovery. Section metadata follows its source even when sections are deleted during a write. File commands wait or remain disabled during the write. Quit waits for the result and checks for newer changes.
+
+**Pulsar Native 0.2.10.** `app/squelch` builds the SwiftUI app for macOS 14 and later. A single application delegate owns the observable Studio model. Each window receives it through the environment. The Studio model owns the Rust host connection, transport, the instrument banks and the shared audio controls. A window can close without stopping the host. The drum voice selection is local to its panel. The bass, chord and lead editors each own their selection and clipboard.
 
 **Session ownership.** The app delegate `Session` creates one `Studio` for every window to share. `Studio.swift` coordinates the Rust connection, song snapshots and switching sessions. Keep new behaviour with its owner.
 
