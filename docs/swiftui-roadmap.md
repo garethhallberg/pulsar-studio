@@ -146,3 +146,34 @@ Use a working copy of `~/Music/Pulsar/acid_1.json` outside the repository. Keep 
 | ⌘6 / ⌘7 / ⌘8 | Modular / Mixer / Song |
 
 Studio, Pulsar-16, Vector-9, Squelch-03, Nova-6, Orbit-1, Modular, Mixer and Song use the shortcuts above. The focused drum, bass, chord or lead window takes ⌥1–8 for banks, ⌘C for copy and ⌘V for paste. The full studio retains its existing shortcuts.
+
+## 7. XY pad — to explore
+
+**Goal** — Play the song from one puck. Pulsar Drift blends recordings on its XY pad. Here the pad blends what the instruments are doing, so a point between two corners is a new groove.
+
+Corners start as song sections, or something close to them. A section already holds a bank and fill per instrument, mutes, Echo and Hall switches, bars and tempo. It holds no levels or knob settings, and synth settings belong to the instrument rather than the bank. Blending sound as well as patterns needs a snapshot of those added.
+
+| What | Proposed behaviour between corners |
+| --- | --- |
+| Levels, sends, cutoff, decay and other continuous controls | Glide by the puck's distance from each corner. A mute becomes a fade. |
+| Drum patterns | Choose each hit from the corners' banks, weighted by the puck. Save the random seed so a take and its export agree. |
+| Bass, chords and leads | Play the nearest corner's bank and change on the bar. Never average notes. |
+| Tempo | Stay with the transport. |
+
+### Order of work
+
+Steps 1 and 2 can be tried live before takes and export reach Native. A finished track needs both (migration order 5).
+
+- [ ] **1. Modular X and Y.** Add two sockets to Studio In carrying the puck position. Sweep a filter with X and an LFO rate with Y.
+- [ ] **2. Glide.** Assign four sections, each with a snapshot of levels, sends and a few synth knobs. Isolate each corner, then cross the centre and listen for jumps. Decide here whether the pad earns its place before going further.
+- [ ] **3. Drums.** Move from a sparse bank to a busy one on Vector-9. Replay the same seed and compare the hits.
+- [ ] **4. Melodic banks.** Cross between two bass lines and check the change lands on the bar.
+- [ ] **5. Record and export.** Record puck moves in a take. Compare the export with the replayed performance.
+
+### Open questions
+
+- Are corners sections themselves, or separate snapshots that can start from a section?
+- Do snapshots belong in every section, where Song mode could use them too, or only on the pad?
+- What does the pad do to Song mode's order and fills while it is in use?
+- Which knobs glide by default, and does touching a knob take it back from the pad?
+- How do instruments with different pattern lengths behave when their bank changes?
