@@ -14,6 +14,7 @@ use std::{
 #[derive(Default)]
 struct Snapshot {
     calls: Vec<Call>,
+    events: Vec<(f64, Call)>,
     samples: [Vec<i16>; 2],
 }
 thread_local! {
@@ -146,7 +147,7 @@ pub unsafe extern "C" fn wav_render(
     };
     let Some((audio, s)) = mixdown::render_cancellable(
         &job.calls,
-        &[],
+        &job.events,
         spec,
         None,
         [&job.samples[0], &job.samples[1]],
@@ -176,4 +177,13 @@ pub unsafe extern "C" fn wav_render(
     };
     PROGRESS.store(1000, Ordering::Relaxed);
     Complete
+}
+
+pub(super) fn performance(initial: Vec<Call>, events: Vec<(f64, Call)>) -> bool {
+    CAPTURE.with_borrow_mut(|slot| {
+        let Some(snapshot) = slot else { return false };
+        snapshot.calls.extend(initial);
+        snapshot.events = events;
+        true
+    })
 }

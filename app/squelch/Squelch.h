@@ -60,3 +60,12 @@ typedef struct { double seconds, tail, peak, true_peak, lufs; } WavSummary;
 typedef enum { WavComplete, WavCancelled, WavTooLong, WavWriteFailed, WavInvalid } WavResult;
 WavResult wav_render(const char *path, uint32_t rate, uint16_t bits, uint32_t bars,
                      bool tail, double target, WavSummary *out);
+
+// kind is the stable index in pulsar_engine::calls::NAMES.
+typedef struct { double at; uint32_t kind; double args[5]; } TakeRow;
+void take_begin(void);
+size_t take_count(void);
+bool take_read(TakeRow *rows, size_t count, bool begin_events);
+bool take_valid(TakeRow row, bool initial);
+double take_position(void);
+bool take_play(const TakeRow *opening, size_t n, const TakeRow *events, size_t count, bool exporting);

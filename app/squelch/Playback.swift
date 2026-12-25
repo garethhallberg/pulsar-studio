@@ -69,14 +69,29 @@ extension Studio {
     func poll() { playback.poll() }
 
     func transport() {
-        if running { releaseOrbit() }
+        if running { releaseOrbit(stopping: true) }
         else { orbitKey("preview", note: nil) }
         releaseNova()
         if !running {
+            deck.notice = nil
+            if let take = deck.take, take.enabled {
+                guard take.play(exporting: false) else { send(false); return }
+                deck.playing = true
+                playback.reset(running: true, offline: offline)
+                return
+            }
             send(studio_control(0, value(.tempo)))
             syncMode()
         }
+        let end = deck.recording ? take_position() : 0
         guard studio_play(!running) else { send(false); return }
         playback.reset(running: !running, offline: offline)
+        if !running {
+            if deck.finish(end: end) { changed() }
+            if deck.playing {
+                deck.playing = false
+                syncSession(samples: false)
+            }
+        }
     }
 }

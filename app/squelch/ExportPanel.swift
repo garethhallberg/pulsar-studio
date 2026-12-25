@@ -7,6 +7,10 @@ struct ExportPanel: View {
     private var arrangement: Arrangement { studio.arrangement }
 
     private var detail: String {
+        if options.source == .take {
+            guard let take = studio.deck.take else { return "Record a take in Studio first." }
+            return "Recorded mix · \(take.events.count) moves · \(take.bars) bars"
+        }
         switch options.mode(arrangement) {
         case .song:
             guard arrangement.bars > 0 else { return "Add a section to the Song order first (⌘8)." }
@@ -35,10 +39,11 @@ struct ExportPanel: View {
                     choice("Whole song", .song, $options.source)
                     choice("Patterns", .patterns, $options.source)
                     choice("Current mode", .bars, $options.source)
+                    if studio.deck.take != nil { choice("Take", .take, $options.source) }
                 }
                 HStack {
                     Text(detail).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
-                    if options.source != .song {
+                    if options.source != .song && options.source != .take {
                         key("−", height: 28) { options.bars -= 1 }
                             .frame(width: 28).disabled(options.bars <= 1).accessibilityLabel("One fewer bar")
                         Menu(options.bars == 1 ? "1 bar" : "\(options.bars) bars") {
@@ -90,12 +95,23 @@ struct ExportPanel: View {
             } else {
                 key("EXPORT WAV…", active: true, height: 38) {
                     job.chooseFile(studio, options: options)
-                }.disabled(!options.available(arrangement))
+                }.disabled(!options.available(arrangement) || studio.deck.recording ||
+                           (options.source == .take && studio.deck.take == nil))
             }
         }
         .padding(22).frame(width: 462).background(chassis.gradient).foregroundStyle(cream)
+        .onChange(of: studio.deck.recording) { _, recording in
+            if !recording && studio.deck.take?.enabled == true && !job.busy { options.source = .take }
+        }
+        .onChange(of: studio.deck.take?.enabled) { _, enabled in
+            if !job.busy {
+                if enabled == true { options.source = .take }
+                else if options.source == .take { options.source = .bars }
+            }
+        }
         .onAppear {
             if !job.busy {
+                if studio.deck.take?.enabled == true { options.source = .take; return }
                 switch arrangement.mode {
                 case .song: options.source = .song
                 case .live: options.source = .bars
@@ -114,6 +130,8 @@ struct ExportPanel: View {
                     ProgressView(value: progress).tint(amber)
                 }
             }
+        } else if studio.deck.recording {
+            Text("Press Stop to finish recording before exporting the take.").foregroundStyle(silver)
         } else {
             switch job.outcome {
             case .complete(let url, let report):

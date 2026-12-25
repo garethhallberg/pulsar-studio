@@ -27,6 +27,7 @@ func requireCheck(_ passed: Bool, _ message: String = #function,
     var suites: [Suite] = [
         ("save", { try await checkBackgroundSave() }),
         ("export", { try await checkExport(directory) }),
+        ("takes", { try await checkTakes() }),
         ("rack-layout", { try checkRackLayout() }),
         ("session", { try await checkSession() }),
         ("windows", { try checkWindows() }),

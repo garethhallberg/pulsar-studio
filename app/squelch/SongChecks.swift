@@ -334,6 +334,15 @@ let vectorBeat = Rhythm(rows: [0x1111, 0x1010, 0, 0, 0, 0, 0, 0x1111, 0x4444, 1,
     }
     let unchanged = try file.encode(studio.snapshot)
     try requireCheck(unchanged == data)
+    if let raw = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+       let performance = raw["take"] as? [String: Any],
+       let moves = performance["events"] as? [Any], !moves.isEmpty {
+        try requireCheck(file.initial.take?.events.count == moves.count, "Missing legacy performance")
+    }
+    if let take = file.initial.take {
+        print("Loaded \(take.events.count) moves. First event at step \(take.events[0].at).")
+        if !take.enabled { studio.toggleTake() }
+    }
     // The benchmark follows the order even if the last performance used Live.
     if song.mode != .song { studio.mode(.song) }
     studio.transport()
@@ -366,6 +375,7 @@ let vectorBeat = Rhythm(rows: [0x1111, 0x1010, 0, 0, 0, 0, 0, 0x1111, 0x4444, 1,
     if novaBars > 0 {
         studio.transport()
         var isolated = file.initial
+        isolated.take = nil
         isolated.arrangement = Arrangement()
         isolated.orbit.muted = true
         isolated.muted = true

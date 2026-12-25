@@ -19,7 +19,7 @@ extension Studio {
             let stem = files.songURL?.deletingPathExtension()
             let label = stem?.pathExtension == "pulsar" ? stem?.deletingPathExtension() : stem
             panel.nameFieldStringValue = (label.map { $0.lastPathComponent + " Copy" } ?? "Untitled") + ".pulsar.json"
-            panel.message = "Save a Pulsar song. Mixer settings are included. Recorded takes are preserved but do not play in Pulsar Native."
+            panel.message = "Save a Pulsar song. Mixer settings and the recorded take are included."
             guard panel.runModal() == .OK else { return false }
             target = panel.url
         }
@@ -35,6 +35,8 @@ extension Studio {
 
     private func readyForFileChange() -> Bool {
         guard !files.saving else { return false }
+        if deck.recording { transport() }
+        guard !deck.recording else { return false }
         guard files.importCount > 0 else { return true }
         let alert = NSAlert()
         alert.messageText = "A sample is still loading. Please wait until it finishes."
@@ -73,7 +75,7 @@ extension Studio {
         panel.allowedContentTypes = [.json]
         panel.canChooseDirectories = false
         panel.allowsMultipleSelection = false
-        panel.message = "Native follows the arrangement for Pulsar-16, Vector-9, Squelch, Nova-6, Orbit-1 and Modular. Native loads the mix and preserves recorded takes on save."
+        panel.message = "Native follows the arrangement for Pulsar-16, Vector-9, Squelch, Nova-6, Orbit-1 and Modular. Native loads the mix and recorded take."
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
             let file = try SongFile(data: SongFile.read(url))

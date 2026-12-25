@@ -3,6 +3,9 @@ import Foundation
 extension SongState {
     static func local(from defaults: UserDefaults) -> SongState {
         var state = SongState()
+        if let data = defaults.data(forKey: "take.v1"), let raw = try? JSONSerialization.jsonObject(with: data) {
+            state.take = Performance(raw)
+        }
         state.rack = Rack.restore(defaults.data(forKey: "rack.v1"))
         state.orbit = Orbit.restore(defaults.data(forKey: "orbit1.v1"))
         state.mixer = Mix.restore(defaults.data(forKey: "mix.v1"))
@@ -24,6 +27,9 @@ extension SongState {
     func saveLocal(to defaults: UserDefaults) {
         if let data = try? JSONEncoder().encode(rack) { defaults.set(data, forKey: "rack.v1") }
         if let data = arrangement.localData { defaults.set(data, forKey: "arrangement.v1") }
+        if let take {
+            defaults.set(try? JSONSerialization.data(withJSONObject: take.fields), forKey: "take.v1")
+        } else { defaults.removeObject(forKey: "take.v1") }
         defaults.set(mixer.data, forKey: "mix.v1")
         defaults.set(muted, forKey: "squelch.muted")
         defaults.set(drumMuted, forKey: "pulsar16.muted")

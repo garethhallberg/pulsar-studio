@@ -17,7 +17,7 @@
 pub use pulsar_engine::calls;
 pub mod mixdown;
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{mpsc, Arc, Mutex};
 use std::thread;
 use std::time::Duration;
@@ -43,6 +43,8 @@ pub enum Msg {
     Now(Call),
     At(f64, Call),
     Take(Vec<(f64, Call)>),
+    /// Install the opening settings, start and queue every move in one block.
+    Performance(Vec<Call>, Vec<(f64, Call)>),
     Sample(usize, Vec<i16>),
 }
 
@@ -124,6 +126,7 @@ pub fn new_engine() -> Box<Engine> {
 
 /// The audio thread's work: apply queued calls, render, report.
 pub struct Renderer {
+    position: Arc<AtomicU64>,
     engine: Box<Engine>,
     take: Vec<(f64, Call)>,
     next: usize,
@@ -142,9 +145,20 @@ pub struct Renderer {
 
 /// The UI's ends of the two queues.
 pub struct Ends {
+    position: Arc<AtomicU64>,
     pub calls: rtrb::Producer<Msg>,
     pub status: rtrb::Consumer<Status>,
     retired: rtrb::Consumer<Msg>,
+}
+
+impl Ends {
+    pub fn position(&self) -> f64 {
+        f64::from_bits(self.position.load(Ordering::Relaxed))
+    }
+
+    pub fn reclaim(&mut self) {
+        while self.retired.pop().is_ok() {}
+    }
 }
 
 impl Renderer {
@@ -154,7 +168,9 @@ impl Renderer {
         let (status_tx, status_rx) = rtrb::RingBuffer::new(STATUS_QUEUE);
         let mut engine = new_engine();
         engine.prepare(sample_rate);
+        let position = Arc::new(AtomicU64::new(0));
         let r = Renderer {
+            position: position.clone(),
             engine,
             take: Vec::new(), next: 0, retired,
             samples: Default::default(),
@@ -168,7 +184,7 @@ impl Renderer {
             left: [0.0; BLOCK],
             right: [0.0; BLOCK],
         };
-        (r, Ends { calls: call_tx, status: status_rx, retired: reclaim })
+        (r, Ends { position, calls: call_tx, status: status_rx, retired: reclaim })
     }
 
     pub fn sample_rate(&self) -> f32 {
@@ -215,6 +231,13 @@ impl Renderer {
                     }
                     c.apply(&mut self.engine);
                 }
+                Msg::Performance(initial, events) => {
+                    for call in &initial { call.apply(&mut self.engine); }
+                    self.engine.start();
+                    let old = std::mem::replace(&mut self.take, events);
+                    let _ = self.retired.push(Msg::Performance(initial, old));
+                    self.next = 0;
+                }
                 Msg::Take(events) => {
                     let old = std::mem::replace(&mut self.take, events);
                     let _ = self.retired.push(Msg::Take(old));
@@ -246,6 +269,10 @@ impl Renderer {
         let pos = self.engine.position();
         self.engine.process_with_samples(&mut self.left[..n], &mut self.right[..n], [&self.samples[0], &self.samples[1]]);
         self.frames += n as u64;
+        // Stamp incoming moves at audio-block resolution, independently of
+        // the much slower UI step notifications.
+        let position = if self.engine.is_playing() { self.engine.position() } else { 0. };
+        self.position.store(position.to_bits(), Ordering::Relaxed);
 
         let s = self.engine.current_step();
         if s != self.last_step {
@@ -291,6 +318,7 @@ pub struct OutputInfo {
 /// given to [`Native::start`], on a thread of their own. Dropping it stops
 /// the audio.
 pub struct Native {
+    position: Arc<AtomicU64>,
     calls: Mutex<rtrb::Producer<Msg>>,
     running: Arc<AtomicBool>,
     stop_audio: Option<mpsc::Sender<()>>,
@@ -367,7 +395,15 @@ impl Native {
             })
             .map_err(|e| e.to_string())?;
 
-        Ok(Native { calls: Mutex::new(ends.calls), running, stop_audio: Some(stop_tx), info })
+        Ok(Native { position: ends.position, calls: Mutex::new(ends.calls), running, stop_audio: Some(stop_tx), info })
+    }
+
+    pub fn position(&self) -> f64 {
+        f64::from_bits(self.position.load(Ordering::Relaxed))
+    }
+
+    pub fn performance(&self, initial: Vec<Call>, events: Vec<(f64, Call)>) -> bool {
+        self.calls.lock().is_ok_and(|mut q| q.push(Msg::Performance(initial, events)).is_ok())
     }
 
     pub fn info(&self) -> OutputInfo {

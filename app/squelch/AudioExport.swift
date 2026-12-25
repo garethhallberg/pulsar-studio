@@ -3,7 +3,7 @@ import Observation
 import UniformTypeIdentifiers
 
 struct ExportOptions: Sendable {
-    enum Source: Sendable { case song, patterns, bars }
+    enum Source: Sendable { case song, patterns, bars, take }
     var source = Source.patterns
     var bars = 1
     var rate: UInt32 = 48000
@@ -15,7 +15,7 @@ struct ExportOptions: Sendable {
         switch source {
         case .song: .song
         case .patterns: .pattern
-        case .bars: arrangement.mode
+        case .bars, .take: arrangement.mode
         }
     }
 
@@ -23,8 +23,8 @@ struct ExportOptions: Sendable {
         source == .song ? arrangement.bars : bars
     }
 
-    // Only a full order can exceed an hour. Reject it before allocating
-    // a render buffer. Sections without an override inherit the last tempo.
+    // The order can be checked before rendering. A take may change the
+    // tempo at any step, so the renderer enforces its own time limit.
     func exceedsHour(_ state: SongState) -> Bool {
         guard source == .song else { return false }
         var tempo = state.patch.values[Control.tempo.rawValue]
@@ -38,7 +38,8 @@ struct ExportOptions: Sendable {
     }
 
     func available(_ arrangement: Arrangement) -> Bool {
-        switch mode(arrangement) {
+        if source == .take { return true }
+        return switch mode(arrangement) {
         case .pattern: true
         case .song: arrangement.bars > 0
         case .live: arrangement.sections.indices.contains(arrangement.cue)
@@ -59,7 +60,7 @@ enum ExportOutcome: Sendable {
     var busy: Bool { worker != nil }
 
     func chooseFile(_ studio: Studio, options: ExportOptions) {
-        guard !busy else { return }
+        guard !busy, !studio.deck.recording else { return }
         let panel = NSSavePanel()
         panel.allowedContentTypes = [.wav]
         panel.canCreateDirectories = true
@@ -73,7 +74,7 @@ enum ExportOutcome: Sendable {
 
     func start(_ snapshot: SongState, options: ExportOptions, url: URL) {
         guard !busy else { return }
-        let count = options.length(snapshot.arrangement)
+        let count = options.source == .take ? (snapshot.take?.bars ?? 0) : options.length(snapshot.arrangement)
         guard options.available(snapshot.arrangement), (1...4096).contains(count),
               url.isFileURL, url.pathExtension.lowercased() == "wav" else {
             outcome = .failed("Choose a playable range and a WAV file.")
@@ -84,6 +85,7 @@ enum ExportOutcome: Sendable {
             return
         }
         var state = snapshot
+        if options.source != .take { state.take = nil }
         state.arrangement.mode = options.mode(state.arrangement)
         guard Studio.stageExport(state, rate: options.rate) else {
             outcome = .failed("Couldn’t prepare the mix for export.")

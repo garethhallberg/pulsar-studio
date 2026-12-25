@@ -25,14 +25,21 @@ struct Launcher: View {
     @Environment(Studio.self) private var studio
     @Environment(\.openWindow) private var open
     var body: some View {
-        VStack(spacing: 9) {
+        VStack(spacing: 7) {
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("PULSAR").font(.system(size: 30, weight: .black).italic())
                     Text("NATIVE STUDIO").font(mono(11)).tracking(2).foregroundStyle(silver)
                 }
                 Spacer()
-                key("MIX  ⌘7") { open(id: Desk.mixer.rawValue) }.frame(width: 76)
+                key(studio.deck.recording ? "● REC" : "● RECORD", active: true, tint: coral, height: 48) {
+                    if studio.deck.recording { studio.transport() }
+                    else if studio.deck.take == nil || confirm("Replace the current take when you record new moves?", "Record") {
+                        studio.recordTake()
+                    }
+                }.frame(width: 84)
+                    .disabled((studio.running && !studio.deck.recording) || studio.error != nil)
+                    .help("Record from the first beat. Stop to finish the take.")
                 TransportButton(studio: studio)
             }
             VStack(alignment: .leading, spacing: 5) {
@@ -48,10 +55,19 @@ struct Launcher: View {
                 }
                 if let problem = studio.files.recoveryError { Text(problem).foregroundStyle(coral) }
             }.font(mono(11))
-            HStack {
-                PlaybackModes()
-                key("ORDER  ⌘8") { open(id: Desk.song.rawValue) }.frame(width: 94)
+            HStack(spacing: 6) {
+                key("PLAY TAKE", active: studio.deck.take?.enabled == true, tint: aqua, height: 28) {
+                    studio.toggleTake()
+                }.frame(width: 92).disabled(studio.running || studio.deck.take == nil)
+                    .help("Replay recorded moves when you press Start")
+                key("CLEAR", height: 28) {
+                    if confirm("Clear the recorded take?", "Clear") { studio.clearTake() }
+                }.frame(width: 60).disabled(studio.running || studio.deck.take == nil)
+                Spacer()
+                Text(takeStatus).font(mono(11)).foregroundStyle(studio.deck.recording ? coral : silver)
+                    .lineLimit(1).minimumScaleFactor(0.8)
             }
+            PlaybackModes()
             SongReadout()
             HStack(spacing: 4) {
                 ForEach(0..<16) { i in
@@ -76,6 +92,10 @@ struct Launcher: View {
                 studio.editOrbit { $0.muted.toggle() }
             }
             instrument(.modular, aqua, "⌘6", Int(studio.rack.bank ?? 0), studio.playingRack, studio.rack.bothMuted, studio.muteRack)
+            HStack(spacing: 9) {
+                destination(.mixer, Color(red: 0.74, green: 0.60, blue: 1), "⌘7")
+                destination(.song, cream, "⌘8")
+            }
             HStack {
                 Lamp(on: studio.error == nil, tint: lime)
                 Text(studio.error ?? "CORE AUDIO   \(studio.sampleRate) Hz")
@@ -84,6 +104,31 @@ struct Launcher: View {
             }.font(mono(10)).foregroundStyle(silver)
         }.padding(20).frame(width: 410)
             .background(chassis.gradient).foregroundStyle(cream)
+    }
+
+    private var takeStatus: String {
+        if studio.deck.recording { return "● Recording · bar " + String(max(0, studio.globalStep) / 16 + 1) }
+        if let notice = studio.deck.notice { return notice }
+        guard let take = studio.deck.take else { return "No take" }
+        return (studio.deck.playing ? "Playing · " : "") + String(take.events.count) + " moves"
+    }
+
+    private func confirm(_ question: String, _ action: String) -> Bool {
+        let alert = NSAlert()
+        alert.messageText = question
+        alert.addButton(withTitle: action)
+        alert.addButton(withTitle: "Cancel")
+        return alert.runModal() == .alertFirstButtonReturn
+    }
+
+    private func destination(_ desk: Desk, _ colour: Color, _ shortcut: String) -> some View {
+        Button { open(id: desk.rawValue) } label: {
+            HStack {
+                Text(desk.title.uppercased()).font(.system(size: 16, weight: .heavy).italic())
+                Spacer()
+                Text(shortcut).font(mono(12))
+            }.foregroundStyle(ink).padding(.horizontal, 13)
+        }.buttonStyle(Cap(fill: colour, height: 38))
     }
 
     private func instrument(_ desk: Desk, _ tint: Color, _ shortcut: String, _ bank: Int,
@@ -97,8 +142,8 @@ struct Launcher: View {
                          ? letters[playing] + " → " + letters[bank] : letters[bank]).font(mono(13))
                     Text(shortcut).font(mono(12)).padding(.leading, 6)
                 }.foregroundStyle(ink).padding(.horizontal, 13)
-            }.buttonStyle(Cap(fill: tint, height: 42))
-            key("MUTE", active: muted, tint: coral, height: 42, action: mute)
+            }.buttonStyle(Cap(fill: tint, height: 38))
+            key("MUTE", active: muted, tint: coral, height: 38, action: mute)
                 .frame(width: 72).accessibilityLabel("Mute " + desk.title)
         }
     }

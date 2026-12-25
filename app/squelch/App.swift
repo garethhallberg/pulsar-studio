@@ -18,6 +18,7 @@ enum NativeStudio {
     func applicationDidFinishLaunching(_ notification: Notification) { studio.connect(); studio.offerRecovery() }
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        if studio.deck.recording { studio.transport() }
         if studio.audioExport.busy {
             let alert = NSAlert()
             alert.messageText = "A WAV export is in progress."
