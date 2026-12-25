@@ -1,4 +1,5 @@
 """Build the offline guides from Markdown. Requires Python-Markdown."""
+from base64 import b64encode
 from html import escape
 from pathlib import Path
 import re
@@ -11,6 +12,7 @@ page = """<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PAGE_TITLE</title>
+<link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,PAGE_ICON">
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#141619;color:#e6e5df;font:17px/1.65 system-ui,sans-serif}
@@ -94,6 +96,10 @@ markChapter();
 </script>
 </html>
 """
+
+
+# Keep the tab icon available when a guide is opened directly from disk.
+page = page.replace("PAGE_ICON", b64encode((docs / "favicon.png").read_bytes()).decode("ascii"))
 
 
 def render(text):

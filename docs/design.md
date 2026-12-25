@@ -46,7 +46,7 @@ The C bridge translates control changes into existing engine calls. Rust publish
 
 **Native arranger.** The Song window separates editing a section from cueing it live. Repeated blocks refer to one section. Removing a block changes only the order. Deleting a section removes its occurrences and remaps the cue and remaining references. Save replaces a changed order and matches imported sections by their original index to retain unknown settings. Local arrangements use separate defaults. Structural edits to a playing Song stop transport before changing the order. The engine continues to schedule musical changes.
 
-Pulsar Native has its own [illustrated tutorials](native/guide.md) under Help. The build bundles the generated HTML, panel screenshots and practice recordings. Run `python3 tools/tutorials.py` after editing the Markdown. When controls change, review the offline snapshots in `target/` and refresh the matching images in `docs/native/`.
+Pulsar Native has its own [illustrated tutorials](native/guide.md) under Help. The build bundles the generated HTML, panel screenshots and practice recordings. Each guide embeds the 32-pixel Pulsar app icon from `docs/favicon.png` so its browser tab remains recognisable offline. Run `python3 tools/tutorials.py` after editing the Markdown. When controls change, review the offline snapshots in `target/` and refresh the matching images in `docs/native/`.
 
 The bundle version lives in `app/squelch/Info.plist`. Run `app/squelch/build.sh` from the root to build and test the app.
 
