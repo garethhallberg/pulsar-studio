@@ -198,7 +198,7 @@ struct StudioCommands: Commands {
             Button("Save Song As…") { studio.saveSong(asCopy: true) }
                 .keyboardShortcut("s", modifiers: [.command, .shift])
             Divider()
-            Button("Return to Local Session") { studio.returnToLocal() }.disabled(studio.document == nil)
+            Button("Return to Local Session") { studio.returnToLocal() }.disabled(studio.files.document == nil)
         }
         CommandGroup(replacing: .help) {
             Button("Pulsar Native Tutorials") { openGuide("guide") }
@@ -214,16 +214,16 @@ struct StudioCommands: Commands {
         }
         CommandMenu("Pattern") {
             Button("Copy Pattern") {
-                if focused == .orbit { studio.orbitClipboard = studio.orbit.current }
-                else if focused == .nova { studio.novaClipboard = studio.nova.current }
+                if focused == .orbit { studio.orbitEditor.clipboard = studio.orbit.current }
+                else if focused == .nova { studio.novaEditor.clipboard = studio.nova.current }
                 else if focused == .vector { studio.vectorClipboard = studio.vectorKit.current }
                 else if drumsFocused { studio.drumClipboard = studio.kit.current } else { studio.copy() }
             }.keyboardShortcut("c").disabled(!inEditor)
             Button("Paste Pattern") {
                 if focused == .orbit {
-                    if let line = studio.orbitClipboard { studio.pasteOrbit(line) }
+                    if let line = studio.orbitEditor.clipboard { studio.pasteOrbit(line) }
                 } else if focused == .nova {
-                    if let line = studio.novaClipboard { studio.pasteNova(line) }
+                    if let line = studio.novaEditor.clipboard { studio.pasteNova(line) }
                 } else if focused == .vector {
                     if let rhythm = studio.vectorClipboard { studio.replaceDrums(rhythm, machine: .vector) }
                 } else if drumsFocused {
@@ -245,8 +245,8 @@ struct StudioCommands: Commands {
     private var inEditor: Bool { drumsFocused || focused == .bass || focused == .nova || focused == .orbit }
     private var canPaste: Bool {
         switch focused {
-        case .orbit: studio.orbitClipboard != nil
-        case .nova: studio.novaClipboard != nil
+        case .orbit: studio.orbitEditor.clipboard != nil
+        case .nova: studio.novaEditor.clipboard != nil
         case .vector: studio.vectorClipboard != nil
         case .drums: studio.drumClipboard != nil
         case .bass: studio.clipboard != nil

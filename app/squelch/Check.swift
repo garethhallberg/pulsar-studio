@@ -2,6 +2,7 @@ import SwiftUI
 import AppKit
 
 @MainActor func checkInstrument() throws {
+    checkSession()
     try checkClock(rate: 44100)
     try checkClock(rate: 48000)
     try checkRack()

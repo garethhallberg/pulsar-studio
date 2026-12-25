@@ -2,10 +2,6 @@ import AppKit
 import UniformTypeIdentifiers
 
 extension Studio {
-    private static var recoveryURL: URL {
-        URL.applicationSupportDirectory.appending(path: "Pulsar Native/Recovery.pulsar.json")
-    }
-
     private func reportSongError(_ error: Error) {
         let alert = NSAlert()
         alert.messageText = "Pulsar Native"
@@ -16,12 +12,12 @@ extension Studio {
     // Only a panel can grant a writable destination. A recovered file always needs Save As.
     @discardableResult func saveSong(asCopy: Bool = false) -> Bool {
         guard readyForFileChange() else { return false }
-        let file = document ?? SongFile(name: "Untitled", state: snapshot)
-        var target = asCopy ? nil : songURL
+        let file = files.document ?? SongFile(name: "Untitled", state: snapshot)
+        var target = asCopy ? nil : files.songURL
         if target == nil {
             let panel = NSSavePanel()
             panel.allowedContentTypes = [.json]
-            let stem = songURL?.deletingPathExtension()
+            let stem = files.songURL?.deletingPathExtension()
             let label = stem?.pathExtension == "pulsar" ? stem?.deletingPathExtension() : stem
             panel.nameFieldStringValue = (label.map { $0.lastPathComponent + " Copy" } ?? "Untitled") + ".pulsar.json"
             panel.message = "Save a Pulsar song. Mixer settings are included. Recorded takes are preserved but do not play in Pulsar Native."
@@ -30,19 +26,19 @@ extension Studio {
         }
         guard let target else { return false }
         do {
-            guard target.standardizedFileURL != Self.recoveryURL.standardizedFileURL else {
+            guard target.standardizedFileURL != StudioFiles.recoveryURL.standardizedFileURL else {
                 throw SongError.invalid("destination. Choose a location outside the recovery file")
             }
-            let saved = try file.write(snapshot, to: target, replacing: target == songURL)
-            if document == nil {
+            let saved = try file.write(snapshot, to: target, replacing: target == files.songURL)
+            if files.document == nil {
                 save()
-                localSession = snapshot
+                files.localSession = snapshot
             }
-            songURL = target
-            document = saved
+            files.songURL = target
+            files.document = saved
             arrangement = saved.initial.arrangement
-            dirty = false
-            clearRecovery()
+            files.dirty = false
+            files.clearRecovery()
             return true
         } catch {
             reportSongError(error)
@@ -51,7 +47,7 @@ extension Studio {
     }
 
     private func readyForFileChange() -> Bool {
-        guard importCount > 0 else { return true }
+        guard files.importCount > 0 else { return true }
         let alert = NSAlert()
         alert.messageText = "A sample is still loading. Please wait until it finishes."
         alert.runModal()
@@ -60,16 +56,16 @@ extension Studio {
 
     func confirmClose() -> Bool {
         guard readyForFileChange() else { return false }
-        guard dirty else { return true }
+        guard files.dirty else { return true }
         let alert = NSAlert()
-        alert.messageText = "Save changes to “\(document?.name ?? "Untitled")”?"
+        alert.messageText = "Save changes to “\(files.document?.name ?? "Untitled")”?"
         alert.informativeText = "Discarding changes also removes the recovery copy."
         alert.addButton(withTitle: "Save")
         alert.addButton(withTitle: "Cancel")
         alert.addButton(withTitle: "Discard Changes")
         switch alert.runModal() {
         case .alertFirstButtonReturn: return saveSong()
-        case .alertThirdButtonReturn: clearRecovery(); return true
+        case .alertThirdButtonReturn: files.clearRecovery(); return true
         default: return false
         }
     }
@@ -94,46 +90,18 @@ extension Studio {
             let file = try SongFile(data: SongFile.read(url))
             guard confirmClose() else { return }
             // Saving in the prompt may have changed the very file being opened.
-            let current = url == songURL ? try SongFile(data: SongFile.read(url)) : file
+            let current = url == files.songURL ? try SongFile(data: SongFile.read(url)) : file
             loadSession(current.initial, document: current, url: url)
         } catch { reportSongError(error) }
     }
 
     func returnToLocal() {
-        guard let localSession, confirmClose() else { return }
+        guard let localSession = files.localSession, confirmClose() else { return }
         loadSession(localSession, document: nil, url: nil)
     }
 
-    func scheduleRecovery() {
-        recoveryTask?.cancel()
-        recoveryTask = Task { [weak self] in
-            do {
-                try await Task.sleep(for: .milliseconds(750))
-                guard let self, self.dirty, let file = self.document else { return }
-                let state = self.snapshot
-                let data = try await Task.detached(priority: .utility) { try file.encode(state) }.value
-                try Task.checkCancellation()
-                let url = Self.recoveryURL
-                try SongFile.writeRecovery(data, to: url)
-                self.recoveryError = nil
-            } catch {
-                if !Task.isCancelled { self?.recoveryError = "Recovery unavailable. Save your song." }
-            }
-        }
-    }
-
-    private func clearRecovery() {
-        recoveryTask?.cancel()
-        recoveryError = nil
-        let url = Self.recoveryURL
-        if FileManager.default.fileExists(atPath: url.path) {
-            do { try FileManager.default.removeItem(at: url) }
-            catch { recoveryError = "Could not remove the previous recovery copy." }
-        }
-    }
-
     func offerRecovery() {
-        let url = Self.recoveryURL
+        let url = StudioFiles.recoveryURL
         guard FileManager.default.fileExists(atPath: url.path) else { return }
         do {
             let file = try SongFile(data: SongFile.read(url))
@@ -144,8 +112,8 @@ extension Studio {
             alert.addButton(withTitle: "Discard Recovery")
             if alert.runModal() == .alertFirstButtonReturn {
                 loadSession(file.initial, document: file, url: nil)
-                dirty = true
-            } else { clearRecovery() }
+                files.dirty = true
+            } else { files.clearRecovery() }
         } catch { reportSongError(error) }
     }
 }

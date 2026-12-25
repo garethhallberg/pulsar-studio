@@ -37,13 +37,13 @@ struct Launcher: View {
             }
             VStack(alignment: .leading, spacing: 5) {
                 HStack {
-                    Text((studio.dirty ? "● " : "") + (studio.document?.name ?? "Local session"))
+                    Text((studio.files.dirty ? "● " : "") + (studio.files.document?.name ?? "Local session"))
                         .lineLimit(1).truncationMode(.middle)
                     Spacer()
                     Button("Open…") { studio.openSong() }
                     Button("Save") { studio.saveSong() }
                 }
-                if let problem = studio.recoveryError { Text(problem).foregroundStyle(coral) }
+                if let problem = studio.files.recoveryError { Text(problem).foregroundStyle(coral) }
             }.font(mono(11))
             HStack {
                 PlaybackModes()

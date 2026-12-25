@@ -8,7 +8,19 @@ Pulsar Native is a SwiftUI Mac app with a Rust engine running on Core Audio. The
 
 **0.1.3 stability and reliability.** Synth controls are bounded at restore and in the engine. Calls reject values that overflow when narrowed to an audio parameter. Tape echo reserves space for stereo spread and modulation. Flat EQ clears its history and unpatched voice controls keep smoothing. Stopping Live turns the last queued pad into the starting cue. The retired app staged stem exports beside the chosen folder and reported loudness only for mix exports.
 
-**Pulsar Native 0.2.9.** `app/squelch` builds the SwiftUI app for macOS 14 and later. A single application delegate owns the observable Studio model. Each window receives it through the environment. The Studio model owns the Rust host connection, transport, the instrument banks and the shared audio controls. A window can close without stopping the host. The drum voice selection is local to its panel. Studio keeps the selected bass step in shared state.
+**Pulsar Native 0.2.9.** `app/squelch` builds the SwiftUI app for macOS 14 and later. A single application delegate owns the observable Studio model. Each window receives it through the environment. The Studio model owns the Rust host connection, transport, the instrument banks and the shared audio controls. A window can close without stopping the host. The drum voice selection is local to its panel. The bass, chord and lead editors each own their selection and clipboard.
+
+**Session ownership.** The app delegate `Session` creates one `Studio` for every window to share. `Studio.swift` coordinates the Rust connection, song snapshots and switching sessions. Keep new behaviour with its owner.
+
+| File | Responsibility |
+| --- | --- |
+| `Playback.swift` | Start and stop, poll the engine and decode the playhead and bank positions |
+| `StudioFiles.swift` | Document identity, unsaved edits, outstanding imports and delayed save and recovery tasks |
+| `LocalSession.swift` | Read and write the existing preference keys for local patterns and route edits to local storage or recovery |
+| `ArrangementEditing.swift` | Apply section changes, synchronise the order and handle Live cues |
+| `Instrument.swift`, `Nova.swift`, `Orbit.swift` | Instrument controls and temporary editor state, including held keys and preview tasks where applicable |
+
+Opening a song and restoring the local session use the same code to install instrument settings. Song files contain musical state. Selection, clipboards and held keys stay out of the saved snapshot.
 
 **Vector-9 (⌘2).** The two drum windows share a grid and send edits to separate Rust units. Each kit owns eight patterns, its own clipboard, voice settings, level and mute. Import and export use each kit’s voice IDs in engine order. New Vector-9 banks start empty to keep existing local sessions unchanged. The Song editor enables Vector-9 in sections, fills and Live cues. Modular receives its triggers through Vector-9 and Song + V9.
 

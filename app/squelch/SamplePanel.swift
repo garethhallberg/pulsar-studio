@@ -83,17 +83,17 @@ struct SamplePanel: View {
         .fileImporter(isPresented: $picking, allowedContentTypes: [.audio]) { result in
             guard case let .success(url) = result else { return }
             busy = true
-            studio.importCount += 1
-            let session = studio.sessionID
+            studio.files.importCount += 1
+            let session = studio.files.sessionID
             Task {
-                defer { busy = false; studio.importCount -= 1 }
+                defer { busy = false; studio.files.importCount -= 1 }
                 do {
                     let recording = try await Task.detached(priority: .userInitiated) {
                         let access = url.startAccessingSecurityScopedResource()
                         defer { if access { url.stopAccessingSecurityScopedResource() } }
                         return try Recording.decode(url)
                     }.value
-                    if session == studio.sessionID { install(recording) }
+                    if session == studio.files.sessionID { install(recording) }
                 } catch { problem = "Choose a readable audio file up to 128 MiB. The first 15 minutes are kept." }
             }
         }
@@ -108,7 +108,7 @@ struct SamplePanel: View {
             return
         }
         studio.recordings[slot] = recording
-        if studio.document != nil { studio.changed(); return }
+        if studio.files.document != nil { studio.changed(); return }
         let url = Recording.location(slot)
         do {
             if let recording {

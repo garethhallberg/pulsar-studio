@@ -1,0 +1,82 @@
+import SwiftUI
+
+// The Rust clock drives the display even when no instrument window is open.
+@Observable @MainActor final class Playback {
+    private(set) var running = false
+    private(set) var position: Int64 = -1
+    private var stepBase = 0
+    @ObservationIgnored private var monitor: Task<Void, Never>?
+
+    func reset(running: Bool, offline: Bool) {
+        monitor?.cancel()
+        monitor = nil
+        self.running = running
+        position = -1
+        stepBase = 0
+        guard running && !offline else { return }
+        monitor = Task { [weak self] in
+            while !Task.isCancelled {
+                self?.poll()
+                do { try await Task.sleep(for: .milliseconds(16)) } catch { return }
+            }
+        }
+    }
+
+    func poll() {
+        guard running else { return }
+        let next = studio_position()
+        update(next)
+    }
+
+    func update(_ next: Int64) {
+        // Unwrap the 18-bit display counter during long sessions.
+        if next >= 0 && position >= 0 && (position >> 45) - (next >> 45) > 131072 {
+            stepBase += 1 << 18
+        }
+        if next != position { position = next }
+    }
+
+    // The bridge packs six base-nine digits, with 8 for a silent part.
+    func playingBank(_ divisor: Int) -> Int {
+        guard running && position >= 0 else { return -1 }
+        let bank = Int(position & 0xfffff) / divisor % 9
+        return bank == 8 ? 15 : bank
+    }
+    var globalStep: Int { position < 0 ? -1 : stepBase + Int(position >> 45) }
+    var hasPart: Bool { position >= 0 && (position & (1 << 36)) != 0 }
+    var orderIndex: Int { hasPart ? Int(position >> 30) & 63 : 0 }
+    var sectionIndex: Int { hasPart ? Int(position >> 26) & 15 : -1 }
+    var barIndex: Int { hasPart ? Int(position >> 20) & 63 : 0 }
+    var tempo: Int? { position >= 0 ? Int(position >> 37) & 255 : nil }
+}
+
+extension Studio {
+    var running: Bool { playback.running }
+    var globalStep: Int { playback.globalStep }
+    var hasPart: Bool { playback.hasPart }
+    var orderIndex: Int { playback.orderIndex }
+    var sectionIndex: Int { playback.sectionIndex }
+    var barIndex: Int { playback.barIndex }
+    var currentBPM: Int { playback.tempo ?? Int(value(.tempo)) }
+    var playingDrums: Int { playback.playingBank(1) }
+    var playingVector: Int { playback.playingBank(9) }
+    var sounding: Int { playback.playingBank(81) }
+    var playingNova: Int { playback.playingBank(729) }
+    var playingRack: Int { playback.playingBank(6561) }
+    var playingOrbit: Int { playback.playingBank(59049) }
+    var drumHead: Int { playingDrums == kit.bank ? globalStep % kit.current.length : -1 }
+
+    func poll() { playback.poll() }
+
+    func transport() {
+        if running { releaseOrbit() }
+        else { orbitKey("preview", note: nil) }
+        releaseNova()
+        if !running {
+            send(studio_control(0, value(.tempo)))
+            syncMode()
+        }
+        guard studio_play(!running) else { send(false); return }
+        playback.reset(running: !running, offline: offline)
+    }
+}

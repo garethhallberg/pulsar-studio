@@ -30,10 +30,10 @@ struct NovaPanel: View {
             .onAppear { focused = true }
             .onKeyPress(phases: [.down, .up, .repeat]) { press in
                 let k = press.characters.lowercased()
-                if press.phase == .repeat && (studio.novaHeld[k] != nil || k == "z" || k == "x") {
+                if press.phase == .repeat && (studio.novaEditor.held[k] != nil || k == "z" || k == "x") {
                     return .handled
                 }
-                if press.phase == .up, studio.novaHeld[k] != nil {
+                if press.phase == .up, studio.novaEditor.held[k] != nil {
                     studio.novaKey(k, note: nil)
                     return .handled
                 }
@@ -88,9 +88,9 @@ struct NovaPanel: View {
             key("−") { length(-1) }.frame(width: 32).disabled(line.length == 1)
             Text(String(format: "%02d", line.length)).font(mono(16))
             key("+") { length(1) }.frame(width: 32).disabled(line.length == 16)
-            key("COPY") { studio.novaClipboard = line }
-            key("PASTE") { if let copy = studio.novaClipboard { studio.pasteNova(copy) } }
-                .disabled(studio.novaClipboard == nil)
+            key("COPY") { studio.novaEditor.clipboard = line }
+            key("PASTE") { if let copy = studio.novaEditor.clipboard { studio.pasteNova(copy) } }
+                .disabled(studio.novaEditor.clipboard == nil)
             key("CLEAR") { clearing = true }
         }
     }
@@ -114,14 +114,14 @@ struct NovaPanel: View {
                 HStack(spacing: 5) {
                     ForEach(0..<4) { col in
                         let i = row*4 + col
-                        key(nova.pads[i].0, active: line.steps[studio.novaStep] == i, tint: rose, height: 42) {
+                        key(nova.pads[i].0, active: line.steps[studio.novaEditor.step] == i, tint: rose, height: 42) {
                             studio.enterChord(i)
                         }
                     }
                 }
             }
             HStack {
-                Text("STEP \(studio.novaStep+1)").font(mono(12)).foregroundStyle(rose)
+                Text("STEP \(studio.novaEditor.step+1)").font(mono(12)).foregroundStyle(rose)
                 key("REST") { studio.enterChord(-1) }
                 key("HOLD") { studio.enterChord(-2) }
             }
@@ -203,7 +203,7 @@ struct NovaPanel: View {
                 let text = c >= 0 ? nova.pads[c].0 : c == -2 ? "—" : "·"
                 let playing = studio.playingNova == nova.bank && studio.globalStep % line.length == i
                 Button {
-                    studio.novaStep = i
+                    studio.novaEditor.step = i
                     studio.previewChord(c)
                 } label: {
                     VStack(spacing: 4) {
@@ -212,7 +212,7 @@ struct NovaPanel: View {
                         Text(String(format: "%02d", i+1)).font(mono(10))
                     }.foregroundStyle(c == -1 ? silver : ink)
                 }.buttonStyle(Cap(fill: c == -1 ? ink : c == -2 ? silver : rose, height: 62))
-                    .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(studio.novaStep == i ? cream : .clear, lineWidth: 2))
+                    .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(studio.novaEditor.step == i ? cream : .clear, lineWidth: 2))
                     .disabled(i >= line.length)
                     .accessibilityLabel("Step \(i+1) " + (c == -1 ? "Rest" : c == -2 ? "Hold" : text))
                     .padding(.leading, i > 0 && i % 4 == 0 ? 5 : 0)
@@ -232,7 +232,7 @@ struct NovaPanel: View {
             ForEach(0..<13) { i in
                 let k = String(keys[i])
                 let dark = [1,3,6,8,10].contains(i)
-                let lit = studio.novaHeld[k] != nil || studio.novaHeld["mouse"+k] != nil
+                let lit = studio.novaEditor.held[k] != nil || studio.novaEditor.held["mouse"+k] != nil
                 VStack {
                     Text(pitches[i]).font(mono(14))
                     Text(k.uppercased()).font(mono(11))

@@ -66,7 +66,7 @@ import Foundation
         precondition(reopened.initial.patch.values[0] == studio.value(.tempo))
     }
     studio.returnToLocal()
-    precondition(studio.document == nil && studio.patch.banks == local.patch.banks && studio.kit.banks == local.kit.banks)
+    precondition(studio.files.document == nil && studio.patch.banks == local.patch.banks && studio.kit.banks == local.kit.banks)
     precondition(studio.rack.wires == local.rack.wires && !studio.running)
     let legacy = Data("""
     {"format":"pulsar-song","version":1,"tempo":true,"units":{"sq":{"len":7,"notes":[{"n":5,"g":true}]},
@@ -401,10 +401,10 @@ let vectorBeat = Rhythm(rows: [0x1111, 0x1010, 0, 0, 0, 0, 0, 0x1111, 0x4444, 1,
     s.releaseNova()
     _ = studio_test_rms(96000)
     let quiet = studio_test_rms(6000)
-    precondition(live > 0.001 && quiet < 0.0001 && s.novaHeld.isEmpty)
+    precondition(live > 0.001 && quiet < 0.0001 && s.novaEditor.held.isEmpty)
     s.editNova { $0.set = 1; $0.bank = 2; $0.gate = 0.18 }
     for c in [-1,-1,0,-2,-1,-1,-1,-1,-1,-1,0,-1,-1,-1,-1,-1] { s.enterChord(c) }
-    precondition(s.novaStep == 0 && s.nova.pads[0].1 == [48,55,58,62,65])
+    precondition(s.novaEditor.step == 0 && s.nova.pads[0].1 == [48,55,58,62,65])
     let local = Nova.restore(s.nova.data)
     precondition(local == s.nova)
     let file = SongFile(name: "Chords", state: s.snapshot)
@@ -441,7 +441,7 @@ let vectorBeat = Rhythm(rows: [0x1111, 0x1010, 0, 0, 0, 0, 0, 0x1111, 0x4444, 1,
     s.editOrbit { $0.bank = 7 }
     s.orbitLength(64)
     for i in [0,16,32,48,63] {
-        s.orbitStep = i
+        s.orbitEditor.step = i
         s.editOrbitStep { $0 = Step(note: i%12, accent: true, slide: i == 63, gate: true) }
     }
     let local = Orbit.restore(s.orbit.data)
@@ -456,7 +456,7 @@ let vectorBeat = Rhythm(rows: [0x1111, 0x1010, 0, 0, 0, 0, 0, 0x1111, 0x4444, 1,
     s.transport()
     s.editOrbit { $0.keyTranspose = true }
     s.orbitKey("g", note: 67)
-    precondition(s.orbit.transpose == 7 && s.orbitHeld.isEmpty)
+    precondition(s.orbit.transpose == 7 && s.orbitEditor.held.isEmpty)
     s.editOrbit { $0.keyTranspose = false; $0.hold = true; $0.mode = 1; $0.octaves = 2 }
     s.orbitKey("a", note: 60)
     s.orbitKey("g", note: 67)

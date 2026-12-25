@@ -1,0 +1,49 @@
+import Foundation
+
+extension Studio {
+    func syncMode() {
+        send(studio_mode(arrangement.mode.id))
+        if arrangement.mode == .live && !arrangement.sections.isEmpty {
+            send(studio_cue(UInt32(arrangement.cue)))
+        }
+    }
+
+    func mode(_ mode: PlayMode, cue: Int? = nil) {
+        if let cue {
+            guard arrangement.sections.indices.contains(cue) else { return }
+            arrangement.cue = cue
+        } else if arrangement.mode == mode { return }
+        arrangement.mode = mode
+        syncMode()
+        if mode == .pattern { send(studio_control(0, value(.tempo))) }
+        changed()
+    }
+
+    func syncArrangement() {
+        for (i,part) in arrangement.sections.enumerated() { send(part.sendToEngine(i)) }
+        for (i,part) in arrangement.order.enumerated() { send(studio_entry(UInt32(i), UInt32(part))) }
+        send(studio_order_length(UInt32(arrangement.order.count)))
+    }
+
+    func arrange(_ edit: (inout Arrangement) -> Void) {
+        var next = arrangement
+        edit(&next)
+        let reindexed = next.sections.count < arrangement.sections.count
+        let reordered = next.order != arrangement.order
+        // A playing order position may no longer exist after a structural edit.
+        if running && (reindexed || (reordered && arrangement.mode == .song)) { transport() }
+        let previous = arrangement
+        arrangement = next
+        if reindexed || reordered {
+            syncArrangement()
+            if reindexed { syncMode() }
+        } else {
+            for (i, part) in next.sections.enumerated() {
+                if !previous.sections.indices.contains(i) || previous.sections[i] != part {
+                    send(part.sendToEngine(i))
+                }
+            }
+        }
+        changed()
+    }
+}
