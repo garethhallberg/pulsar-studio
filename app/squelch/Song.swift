@@ -259,6 +259,11 @@ struct SongFile: Sendable {
             return result
         }
         if let array = value as? [Any], let old = before as? [Any], var result = source as? [Any] {
+            // Only a deliberate shrink may drop entries. Fixed-size editors
+            // can see fewer slots than a newer file actually contains.
+            if array.count < old.count && array.count < result.count {
+                result.removeLast(result.count - array.count)
+            }
             for (i,item) in array.enumerated() {
                 if i >= result.count { result.append(item); continue }
                 let previous = old.indices.contains(i) ? old[i] : nil

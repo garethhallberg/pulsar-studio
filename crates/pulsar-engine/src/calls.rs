@@ -1,7 +1,5 @@
 //! Engine calls by name or number, as the UI sends them.
 //!
-//! The UI speaks the same call names in the browser (to the AudioWorklet) and
-//! in the Mac app (to this crate), so `engine.js` needs no second vocabulary.
 //! Each call is parsed on the UI side into a small `Copy` value and applied on
 //! the audio thread, which never allocates.
 
@@ -50,7 +48,7 @@ fn bank_byte(x: f64) -> u8 {
 
 /// Call names by number, for backends that can't pass strings (the
 /// AudioWorklet's `schedule` export). The order is part of the interface:
-/// `web/studio/engine.js` has the same list. Append only.
+/// Saved takes store indices into this list. Append only.
 pub const NAMES: [&str; 21] = [
     "set_param", "set_drum_voice", "set_drum_step", "set_length", "select_bank", "set_mode",
     "set_section", "set_song_length", "set_song_entry", "trigger_section", "drum_trigger",

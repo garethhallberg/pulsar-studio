@@ -1,5 +1,7 @@
 # Modular workshop
 
+**Archived guide for the previous interface.** For the current app, see the [Pulsar Native tutorials](native/guide.md).
+
 **New to patching?** [Your first cables](first-cables.md) has four independent experiments. Each starts with a blank case and includes a recording so you can check the sound.
 
 What would you miss if the riff stopped? In *Undertow* it's three high notes. You'll teach the case to answer them, take them away for a minute and bring them back over a different beat.

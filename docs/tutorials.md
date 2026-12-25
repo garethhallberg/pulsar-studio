@@ -1,14 +1,18 @@
 # Pulsar Studio tutorials
 
+**Archived guide for the previous interface.** For the current app, see the [Pulsar Native tutorials](native/guide.md).
+
 **[Your first cables](first-cables.md)** — four short experiments with an empty modular case. Hear each change, learn to find a missing connection or [trigger a recording](first-cables.md#trigger-a-passing-car).
 
 **[Modular workshop](modular-workshop.md)** — turn a short riff into a four-minute song, then play an hour-long set. Both arrangements are ready to open in Pulsar Studio.
+
+For recordings, timed cues and song downloads from lessons 28–31, open [Whole Tracks — Learn by Listening](native/whole-tracks.md).
 
 Thirty-two hands-on tutorials. To make a finished track loud enough without crushing it, see [Tutorial 32](#tutorial-32-finish-a-track-loud-enough-not-crushed). For four more complete tracks like Tutorial 19, start with [One More Turn](#tutorial-28-one-more-turn-how-a-groove-evolves). [Tutorial 24](#tutorial-24-combine-rhythms-with-logic) begins four lessons on shaping rhythms and performing generative patches. [Tutorial 20](#tutorial-20-catch-a-voltage) begins a four-part experiment in making melodies from noise. For modular synthesis, start with [Your first patch](#tutorial-16-your-first-patch); [Tutorial 19](#tutorial-19-a-whole-track-boxes-and-case-together) puts the boxes and the case together in one track.
 
 ## Before you start
 
-**Using Pulsar Native?** Choose **Help → Pulsar Native Tutorials** in that app for the separate guide to the Studio launcher, instrument windows, Mixer and patch leads. For a first patch, start with **Modular 1 — Hear one cable** in native Help. Open **Modules** in the native rack for a colour key to the panel headers. The lessons here use the full Pulsar Studio interface.
+**Using Pulsar Native?** Choose **Help → Pulsar Native Tutorials** in that app for the separate guide to the Studio launcher, instrument windows, Mixer and patch leads. For a first patch, start with **Modular 1 — Hear one cable** in native Help. Open **Modules** in the native rack for a colour key to the panel headers. These lessons describe the earlier interface.
 
 Open **Help › Pulsar Studio Tutorials** to read this guide offline in your browser. **Your First Cables** and **Modular Workshop** are also in the Help menu.
 

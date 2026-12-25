@@ -9,7 +9,7 @@ struct OrbitPanel: View {
     @State private var clearing = false
     private var orbit: Orbit { studio.orbit }
     private var line: OrbitLine { orbit.current }
-    private var selected: Int { studio.orbitStep }
+    private var selected: Int { studio.orbitEditor.step }
     private var step: Step { line.notes[selected] }
     private var page: Int { selected / 16 }
     private let keys = Array("awsedftgyhujk")
@@ -34,12 +34,12 @@ struct OrbitPanel: View {
                 ForEach(0..<4) { i in
                     key("\(i*16+1)–\(i*16+16)", active: page == i, tint: coral) {
                         following = false
-                        studio.orbitStep = i*16
+                        studio.orbitEditor.step = i*16
                     }.disabled(i*16 >= line.length)
                 }
                 key("FOLLOW", active: following, tint: aqua) {
                     following.toggle()
-                    if following && studio.orbitHead >= 0 { studio.orbitStep = studio.orbitHead }
+                    if following && studio.orbitHead >= 0 { studio.orbitEditor.step = studio.orbitHead }
                 }
             }
             HStack(spacing: 4) {
@@ -52,11 +52,11 @@ struct OrbitPanel: View {
             .onAppear { focused = true }
             .onChange(of: studio.orbitHead) { _, head in
                 guard following, head >= 0, head/16 != page else { return }
-                studio.orbitStep = head
+                studio.orbitEditor.step = head
             }
             .onKeyPress(phases: [.down, .up, .repeat]) { press in
                 let k = press.characters.lowercased()
-                if press.phase == .up, studio.orbitHeld[k] != nil {
+                if press.phase == .up, studio.orbitEditor.held[k] != nil {
                     studio.orbitKey(k, note: nil)
                     return .handled
                 }
@@ -110,9 +110,9 @@ struct OrbitPanel: View {
                 ForEach(1...64, id: \.self) { n in Text("\(n)").tag(n) }
             }.labelsHidden().frame(width: 59)
             key("+") { studio.orbitLength(line.length+1) }.frame(width: 32).disabled(line.length == 64)
-            key("COPY") { studio.orbitClipboard = line }
-            key("PASTE") { if let copy = studio.orbitClipboard { studio.pasteOrbit(copy) } }
-                .disabled(studio.orbitClipboard == nil)
+            key("COPY") { studio.orbitEditor.clipboard = line }
+            key("PASTE") { if let copy = studio.orbitEditor.clipboard { studio.pasteOrbit(copy) } }
+                .disabled(studio.orbitEditor.clipboard == nil)
             key("CLEAR") { clearing = true }
         }
     }
@@ -238,7 +238,7 @@ struct OrbitPanel: View {
         let s = line.notes[i]
         return Button {
             if studio.running { following = false }
-            studio.orbitStep = i
+            studio.orbitEditor.step = i
             studio.previewOrbit(s)
         } label: {
             VStack(spacing: 3) {
@@ -269,7 +269,7 @@ struct OrbitPanel: View {
                     if studio.running { following = false }
                     studio.editOrbitStep { $0.note = i; $0.gate = true }
                     studio.previewOrbit(step)
-                    studio.orbitStep = (selected+1) % line.length
+                    studio.orbitEditor.step = (selected+1) % line.length
                 } label: {
                     VStack(spacing: 6) {
                         Text(pitches[i]).font(mono(16))

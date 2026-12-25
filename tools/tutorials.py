@@ -1,4 +1,5 @@
 """Build the offline guides from Markdown. Requires Python-Markdown."""
+from base64 import b64encode
 from html import escape
 from pathlib import Path
 import re
@@ -11,6 +12,7 @@ page = """<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PAGE_TITLE</title>
+<link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,PAGE_ICON">
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#141619;color:#e6e5df;font:17px/1.65 system-ui,sans-serif}
@@ -96,25 +98,68 @@ markChapter();
 """
 
 
+# Keep the tab icon available when a guide is opened directly from disk.
+page = page.replace("PAGE_ICON", b64encode((docs / "favicon.png").read_bytes()).decode("ascii"))
+
+
 def render(text):
     html = markdown.markdown(text, extensions=["tables", "sane_lists"])
-    return re.sub(r'href="(tutorials|modular-workshop|first-cables)\.md(?=["#])', r'href="\1.html', html)
+    return re.sub(r'href="(tutorials|modular-workshop|first-cables|(?:native/)?(?:guide|whole-tracks))\.md(?=["#])', r'href="\1.html', html)
 
 
-def build(filename, first_number=0):
+track_style = """
+.player{position:sticky;top:0;background:#1c2025;padding:12px 14px;border-top:2px solid #79e3cd;box-shadow:0 5px 12px #0005;z-index:2}
+.player audio{width:100%;height:38px}
+.cues{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.cues button{font:600 13px system-ui;padding:7px 10px;border-radius:4px;background:#303b40;color:#fff;border:1px solid #46545c;cursor:pointer}
+.cues button:hover,.cues button:focus-visible{border-color:#79e3cd}
+.cues span{color:#79e3cd;margin-right:5px;font-variant-numeric:tabular-nums}
+summary{cursor:pointer;color:#79e3cd;font-weight:600;padding:12px 0}
+details{border-top:1px solid #41464d}
+@media(max-height:650px),print{.player{position:static}}
+@media print{.player{display:none}}
+"""
+track_script = """
+const tracks = document.querySelectorAll('.player audio');
+for (const track of tracks) {
+  track.addEventListener('play', () => {
+    for (const other of tracks) if (other !== track) other.pause();
+  });
+  for (const button of track.parentElement.querySelectorAll('button')) {
+    button.onclick = () => {
+      track.currentTime = Number(button.dataset.sec);
+      track.play();
+    };
+  }
+}
+"""
+
+
+def build(filename, first_number=0, originals=None):
     source = (docs / filename).read_text(encoding="utf-8")
     intro, *chapters = re.split(r"^## ", source, flags=re.M)
     title, lead = intro.split("\n", 1)
     heading = escape(title.removeprefix("# "))
-    links, sections = [], []
+    links, sections, lessons = [], [], {}
     for i, chapter in enumerate(chapters, start=first_number):
         chapter_title, body = chapter.split("\n", 1)
         anchor = re.sub("[^a-z0-9]+", "-", chapter_title.lower()).strip("-")
         label = escape(re.sub(r"^Tutorial \d+: ", "", chapter_title))
         number = f"{i:02}" if i else "•"
         links.append(f'<a href="#{anchor}"><b>{number}</b>{label}</a>')
-        content = render(body)
-        content = content.replace("<table>", '<div class="scroll" tabindex="0"><table>').replace("</table>", "</table></div>")
+        if originals is not None:
+            # Keep the full lessons offline without maintaining two copies.
+            link = re.search(r"\[Read the original lesson\]\(\.\./tutorials\.md#([a-z0-9-]+)\)\s*\Z", body)
+            if not link or link[1] != f"tutorial-{i}-{anchor}":
+                raise ValueError(f"Check the original lesson link for {chapter_title}")
+            lesson = originals[link[1]].replace('href="../songs/', 'href="../../songs/')
+            content = render(body[:link.start()]) + (
+                f'<details><summary>Original lesson {i} · previous interface</summary>{lesson}</details>'
+            )
+        else:
+            content = render(body)
+            content = content.replace("<table>", '<div class="scroll" tabindex="0"><table>').replace("</table>", "</table></div>")
+        lessons[anchor] = content
         sections.append(f'<section id="{anchor}"><h2><small>{number}</small>{label}</h2>\n{content}</section>')
 
     output = page.replace("PAGE_TITLE", heading).replace("INTRO", render(lead))
@@ -122,10 +167,15 @@ def build(filename, first_number=0):
     if filename.startswith("native/"):
         output = output.replace("</svg>Pulsar Studio", "</svg>Pulsar Native")
         output = output.replace("</style>", "main img{display:block;max-width:100%;height:auto;margin:24px auto;border-radius:8px}\n</style>")
+    if originals is not None:
+        output = output.replace("</style>", track_style + "</style>")
+        output = output.replace("</script>", track_script + "</script>")
     (docs / filename).with_suffix(".html").write_text(output, encoding="utf-8")
+    return lessons
 
 
-build("tutorials.md")
+archive = build("tutorials.md")
+build("native/whole-tracks.md", first_number=28, originals=archive)
 build("modular-workshop.md")
 build("first-cables.md", first_number=1)
 build("native/guide.md")

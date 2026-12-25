@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 
 struct OrbitLine: Equatable, Sendable {
     var notes = Array(repeating: Step(), count: 64)
@@ -26,6 +27,13 @@ struct Orbit: Equatable, Sendable {
     var values = sounds[0]
     var current: OrbitLine { banks[bank] }
 
+}
+
+@Observable @MainActor final class OrbitEditor {
+    var step = 0
+    var clipboard: OrbitLine?
+    var held: [String: Int] = [:]
+    @ObservationIgnored var previewTask: Task<Void, Never>?
 }
 
 extension Studio {
@@ -69,7 +77,7 @@ extension Studio {
         if orbit.keyTranspose != old.keyTranspose { releaseOrbit() }
         orbitControls(since: old)
         if orbit.bank != old.bank { send(orbit_bank(UInt32(orbit.bank))) }
-        orbitStep = min(orbitStep, orbit.current.length-1)
+        orbitEditor.step = min(orbitEditor.step, orbit.current.length-1)
         changed()
     }
 
@@ -77,7 +85,7 @@ extension Studio {
         guard (1...64).contains(n) else { return }
         let b = orbit.bank
         orbit.banks[b].length = n
-        orbitStep = min(orbitStep, n-1)
+        orbitEditor.step = min(orbitEditor.step, n-1)
         send(orbit_length(UInt32(b), UInt32(n)))
         changed()
     }
@@ -85,47 +93,47 @@ extension Studio {
     func pasteOrbit(_ line: OrbitLine) {
         let b = orbit.bank
         orbit.banks[b] = line
-        orbitStep = 0
+        orbitEditor.step = 0
         syncOrbitBank(b)
         changed()
     }
 
     func editOrbitStep(_ edit: (inout Step) -> Void) {
         let b = orbit.bank
-        edit(&orbit.banks[b].notes[orbitStep])
-        syncOrbitStep(b, orbitStep)
+        edit(&orbit.banks[b].notes[orbitEditor.step])
+        syncOrbitStep(b, orbitEditor.step)
         changed()
     }
 
     func orbitKey(_ key: String, note: Int?) {
         if let note {
-            guard orbitHeld[key] == nil, (0...127).contains(note) else { return }
+            guard orbitEditor.held[key] == nil, (0...127).contains(note) else { return }
             if key != "preview" && orbit.keyTranspose {
                 editOrbit { $0.transpose = min(24, max(-24, note-60)) }
                 return
             }
-            if !orbitHeld.values.contains(note) { send(orbit_key(UInt32(note), true)) }
-            orbitHeld[key] = note
-        } else if let n = orbitHeld.removeValue(forKey: key), !orbitHeld.values.contains(n) {
+            if !orbitEditor.held.values.contains(note) { send(orbit_key(UInt32(note), true)) }
+            orbitEditor.held[key] = note
+        } else if let n = orbitEditor.held.removeValue(forKey: key), !orbitEditor.held.values.contains(n) {
             send(orbit_key(UInt32(n), false))
         }
     }
 
     func previewOrbit(_ step: Step) {
         guard !running && !orbit.hold else { return }
-        orbitPreview?.cancel()
+        orbitEditor.previewTask?.cancel()
         orbitKey("preview", note: nil)
-        guard step.gate && orbitHeld.isEmpty else { return }
+        guard step.gate && orbitEditor.held.isEmpty else { return }
         orbitKey("preview", note: 60 + step.note + step.octave*12)
-        orbitPreview = Task { [weak self] in
+        orbitEditor.previewTask = Task { [weak self] in
             do { try await Task.sleep(for: .milliseconds(260)) } catch { return }
             self?.orbitKey("preview", note: nil)
         }
     }
 
     func releaseOrbit() {
-        orbitPreview?.cancel()
-        for key in Array(orbitHeld.keys) { orbitKey(key, note: nil) }
+        orbitEditor.previewTask?.cancel()
+        for key in Array(orbitEditor.held.keys) { orbitKey(key, note: nil) }
         // Empty the latched key set without changing the saved Hold switch.
         if orbit.hold && sampleRate != 0 {
             send(orbit_control(38, 0))

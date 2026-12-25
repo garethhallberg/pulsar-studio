@@ -1,5 +1,5 @@
 //! Shared helpers for the renderer and the engine's integration tests:
-//! loading patterns from the same text formats the web UI's presets use, and
+//! loading patterns from the same text formats legacy presets use, and
 //! writing WAV files.
 
 use pulsar_engine::{param, unit, Engine};
@@ -75,7 +75,7 @@ pub fn detroit_stabs() -> Vec<Vec<u8>> {
     [48u8, 51, 53, 55, 56, 58, 50, 45].iter().map(|r| [0u8, 7, 10, 14, 17].iter().map(|x| r + x).collect()).collect()
 }
 
-/// The rack's "Acid house" groove, as in the web UI.
+/// The rack's "Acid house" groove.
 pub fn load_acid_house(e: &mut Engine) {
     e.set_param(unit::GLOBAL, param::TEMPO, 124.0);
     e.set_param(unit::GLOBAL, param::SWING, 0.12);

@@ -1,25 +1,5 @@
 import SwiftUI
 
-extension Studio {
-    func syncMode() {
-        send(studio_mode(arrangement.mode.id))
-        if arrangement.mode == .live && !arrangement.sections.isEmpty {
-            send(studio_cue(UInt32(arrangement.cue)))
-        }
-    }
-
-    func mode(_ mode: PlayMode, cue: Int? = nil) {
-        if let cue {
-            guard arrangement.sections.indices.contains(cue) else { return }
-            arrangement.cue = cue
-        } else if arrangement.mode == mode { return }
-        arrangement.mode = mode
-        syncMode()
-        if mode == .pattern { send(studio_control(0, value(.tempo))) }
-        changed()
-    }
-}
-
 struct PlaybackModes: View {
     @Environment(Studio.self) private var studio
     var body: some View {
@@ -93,10 +73,11 @@ struct SongPanel: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text("SONG").font(.system(size: 29, weight: .black).italic())
-                Text((studio.document?.name ?? "Local session") + (studio.dirty ? " •" : ""))
+                Text((studio.files.document?.name ?? "Local session") + (studio.files.dirty ? " •" : ""))
                     .font(mono(14)).lineLimit(1)
                 Spacer()
-                Button("Save") { studio.saveSong() }
+                Button(studio.files.saving ? "Saving…" : "Save") { Task { await studio.saveSong() } }
+                    .disabled(studio.files.saving)
                 TransportButton(studio: studio)
             }
             PlaybackModes()
@@ -133,7 +114,7 @@ struct SongPanel: View {
             }
         }.padding(18).frame(minWidth: 800, idealWidth: 920, minHeight: 650, idealHeight: 700)
             .background(chassis.gradient).foregroundStyle(cream)
-            .onChange(of: studio.sessionID, initial: true) { _, _ in
+            .onChange(of: studio.files.sessionID, initial: true) { _, _ in
                 selected = song.order.first ?? 0
                 occurrence = song.order.isEmpty ? nil : 0
                 deleting = false
@@ -210,7 +191,7 @@ struct SongPanel: View {
     private func block(_ i: Int, section: Int) -> some View {
         let part = song.sections[section], tint = colour(section)
         let playing = song.mode == .song && studio.hasPart && studio.orderIndex == i
-        let token = studio.sessionID.uuidString + "/"
+        let token = studio.files.sessionID.uuidString + "/"
         return Button { select(section, at: i) } label: {
             VStack(alignment: .leading, spacing: 5) {
                 HStack(spacing: 5) {
@@ -253,11 +234,11 @@ struct SongPanel: View {
     }
 
     private func inspector(_ part: SongPart, at i: Int) -> some View {
-        let session = studio.sessionID
+        let session = studio.files.sessionID
         let binding = Binding<SongPart>(get: {
             song.sections.indices.contains(i) ? song.sections[i] : part
         }, set: { value in
-            guard session == studio.sessionID, song.sections.indices.contains(i), song.sections[i] != value else { return }
+            guard session == studio.files.sessionID, song.sections.indices.contains(i), song.sections[i] != value else { return }
             studio.arrange { $0.sections[i] = value }
         })
         return VStack(spacing: 10) {

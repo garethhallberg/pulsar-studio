@@ -1,146 +1,74 @@
 import SwiftUI
 import AppKit
 
-@MainActor func checkInstrument() throws {
-    try checkClock(rate: 44100)
-    try checkClock(rate: 48000)
-    try checkRack()
-    checkFirstLeads()
-    try checkArrangement()
-    try checkVector()
-    try checkNova()
-    try checkOrbit()
-    try checkMixer()
-    if let i = CommandLine.arguments.firstIndex(of: "--vector-song"), i+1 < CommandLine.arguments.count {
-        try checkVectorSong(URL(fileURLWithPath: CommandLine.arguments[i+1]))
-    }
-    if let i = CommandLine.arguments.firstIndex(of: "--songs") {
-        let directory = URL(fileURLWithPath: CommandLine.arguments[i+1])
-        try checkSongs(directory)
-        try checkGlassHarbour(directory.appendingPathComponent("Glass Harbour.pulsar.json"))
-    }
+@MainActor func checkSquelch() throws {
     let s = Studio(testRate: 48000)
     s.connect()
     s.bypassSendsForTest()
     defer { s.shutdown() }
-    precondition(s.error == nil)
-    if let i = CommandLine.arguments.firstIndex(of: "--snapshot") {
-        _ = NSApplication.shared
-        let url = URL(fileURLWithPath: CommandLine.arguments[i+1])
-        func draw<V: View>(_ view: V, to file: URL) throws {
-            let renderer = ImageRenderer(content: view.environment(s).preferredColorScheme(.dark))
-            guard let image = renderer.cgImage,
-                  let png = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]) else {
-                fatalError("Could not draw the panel")
-            }
-            try png.write(to: file)
-        }
-        try draw(Panel(synth: s), to: url)
-        try draw(DrumPanel(), to: url.deletingLastPathComponent().appendingPathComponent("pulsar16-panel.png"))
-        s.vectorKit.banks[0] = vectorBeat
-        try draw(DrumPanel(machine: .vector), to: url.deletingLastPathComponent().appendingPathComponent("vector9-panel.png"))
-        s.vectorKit = .vector
-        s.nova.banks[0].steps = [0,-2,-1,-1,1,-2,-1,-1,2,-2,-1,-1,3,-2,-1,-1]
-        try draw(NovaPanel(), to: url.deletingLastPathComponent().appendingPathComponent("nova6-panel.png"))
-        s.nova = Nova()
-        for (i,n) in [0,-1,3,7,10,-1,7,-1,0,3,-1,7,5,-1,3,-1].enumerated() where n >= 0 {
-            s.orbit.banks[0].notes[i] = Step(note: n, accent: i % 4 == 0, slide: i == 3, gate: true)
-        }
-        try draw(OrbitPanel(), to: url.deletingLastPathComponent().appendingPathComponent("orbit1-panel.png"))
-        s.editMix { $0 = Mix(); $0.strips[0].slots[0].present = true }
-        s.transport()
-        _ = studio_test_rms(96000)
-        try draw(MixerPanel(), to: url.deletingLastPathComponent().appendingPathComponent("mixer-panel.png"))
-        try draw(MixerPanel(selection: 7), to: url.deletingLastPathComponent().appendingPathComponent("effects-panel.png"))
-        s.transport()
-        s.editMix { $0 = Mix() }
-        s.bypassSendsForTest()
-        _ = studio_test_rms(192000)
-        s.orbit = Orbit()
-        try draw(ModuleLibrary(installed: Rack.starter, add: { _ in }), to: url.deletingLastPathComponent().appendingPathComponent("module-library.png"))
-        try draw(ModularPanel(preview: true), to: url.deletingLastPathComponent().appendingPathComponent("modular-panel.png"))
-        let starter = s.rack
-        s.rack.order += [.sampleA, .sampleB, .sequence, .clock, .scope, .quant, .ampB, .euclid, .vcoC, .toggle]
-        try draw(ModularPanel(preview: true), to: url.deletingLastPathComponent().appendingPathComponent("expanded-panel.png"))
-        s.rack = starter
-        try draw(Launcher(), to: url.deletingLastPathComponent().appendingPathComponent("studio-launcher.png"))
-        s.arrangement = roadside()
-        // ImageRenderer cannot capture AppKit text fields and steppers.
-        let view = NSHostingView(rootView: SongPanel().environment(s).preferredColorScheme(.dark))
-        view.frame = NSRect(x: 0, y: 0, width: 920, height: 700)
-        view.appearance = NSAppearance(named: .darkAqua)
-        view.layoutSubtreeIfNeeded()
-        guard let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) else {
-            fatalError("Could not capture the arranger")
-        }
-        view.cacheDisplay(in: view.bounds, to: bitmap)
-        guard let png = bitmap.representation(using: .png, properties: [:]) else {
-            fatalError("Could not encode the arranger")
-        }
-        try png.write(to: url.deletingLastPathComponent().appendingPathComponent("song-panel.png"))
-        s.arrangement = Arrangement()
-    }
+    try requireCheck(s.error == nil)
     s.muteDrums()
     s.set(.tempo, 120)
     s.set(.cutoff, 1e38)
-    precondition(s.value(.cutoff) == 1)
+    try requireCheck(s.value(.cutoff) == 1)
     s.set(.cutoff, 0.45)
     s.transport()
     let first = studio_test_rms(4800)
     s.poll()
-    precondition(first > 0.001 && first < 1 && s.head == 0)
+    try requireCheck(first > 0.001 && first < 1 && s.head == 0)
     s.choose(1)
     _ = studio_test_rms(12000)
     s.poll()
-    precondition(s.sounding == 0 && s.head == -1)
+    try requireCheck(s.sounding == 0 && s.head == -1)
     _ = studio_test_rms(84000)
     s.poll()
-    precondition(s.sounding == 1 && s.head == 0)
+    try requireCheck(s.sounding == 1 && s.head == 0)
     s.transport()
     _ = studio_test_rms(48000)
     let rest = studio_test_rms(4800)
     s.edit { $0.accent = true; $0.slide = true }
     s.enter(7)
     let hit = studio_test_rms(4800)
-    precondition(hit > rest + 0.001 && s.selected == 1)
+    try requireCheck(hit > rest + 0.001 && s.selected == 1)
     s.length(7)
     s.copy()
     s.choose(7)
-    s.replace(s.clipboard!)
-    precondition(s.note.note == 7 && s.note.slide && s.note.accent && s.pattern.length == 7)
+    guard let copy = s.clipboard else { throw CheckFailure("Missing bass clipboard") }
+    s.replace(copy)
+    try requireCheck(s.note.note == 7 && s.note.slide && s.note.accent && s.pattern.length == 7)
     s.wave(true)
     let data = try JSONEncoder().encode(s.patch)
     let p = Patch.restore(data)
-    precondition(p.banks == s.patch.banks && p.bank == 7 && p.square)
+    try requireCheck(p.banks == s.patch.banks && p.bank == 7 && p.square)
     s.transport()
     _ = studio_test_rms(42500)
     s.poll()
-    precondition(s.head == 0 && s.sounding == 7 && s.error == nil)
+    try requireCheck(s.head == 0 && s.sounding == 7 && s.error == nil)
     s.mute()
     _ = studio_test_rms(48000)
     let muted = studio_test_rms(12000)
-    precondition(muted < 0.0001)
+    try requireCheck(muted < 0.0001)
     print("Passed. Lesson RMS \(first), audition \(hit), muted \(muted). Bank and length changes follow Rust.")
 }
 
-@MainActor private func checkClock(rate: UInt32) throws {
+@MainActor func checkClock(rate: UInt32) throws {
     let s = Studio(testRate: rate)
     s.connect()
     defer { s.shutdown() }
-    precondition(s.sampleRate == rate && !studio_open(rate))
+    try requireCheck(s.sampleRate == rate && !studio_open(rate))
     s.set(.tempo, 120)
     s.length(7)
     s.transport()
     // Split the render so the status queue is drained regularly.
     for second in 0..<14 {
         let rms = studio_test_rms(second == 13 ? rate - 1 : rate)
-        precondition(rms.isFinite && rms > 0.0001)
+        try requireCheck(rms.isFinite && rms > 0.0001)
     }
     s.poll()
-    precondition(s.globalStep == 111 && s.head == 6 && s.drumHead == 15)
+    try requireCheck(s.globalStep == 111 && s.head == 6 && s.drumHead == 15)
     _ = studio_test_rms(4)
     s.poll()
-    precondition(s.globalStep == 112 && s.head == 0 && s.drumHead == 0)
+    try requireCheck(s.globalStep == 112 && s.head == 0 && s.drumHead == 0)
     s.chooseDrums(2)
     s.chooseDrums(5, machine: .vector)
     s.choose(3)
@@ -148,31 +76,31 @@ import AppKit
     s.set(.swing, 0.2)
     _ = studio_test_rms(rate * 2)
     s.poll()
-    precondition(s.sounding == 0 && s.playingDrums == 0 && s.globalStep == 124)
+    try requireCheck(s.sounding == 0 && s.playingDrums == 0 && s.globalStep == 124)
     _ = studio_test_rms(rate * 2 / 3 - 64)
     s.poll()
-    precondition(s.globalStep == 127 && s.playingVector == 0 && s.sounding == 0 && s.playingDrums == 0)
+    try requireCheck(s.globalStep == 127 && s.playingVector == 0 && s.sounding == 0 && s.playingDrums == 0)
     _ = studio_test_rms(128)
     s.poll()
-    precondition(s.globalStep == 128 && s.playingVector == 5 && s.sounding == 3 && s.playingDrums == 2)
+    try requireCheck(s.globalStep == 128 && s.playingVector == 5 && s.sounding == 3 && s.playingDrums == 2)
     s.transport()
     s.toggle(0, 0)
     s.toggle(11, 0)
     s.voice(0, \.level, 0.9)
     s.drumLength(9)
     let data = try JSONEncoder().encode(s.kit)
-    precondition(Kit.restore(data) == s.kit)
+    try requireCheck(Kit.restore(data) == s.kit)
     // Allow the audition to decay before measuring the sequenced drum.
     _ = studio_test_rms(rate * 2)
     let quiet = studio_test_rms(rate / 8)
     s.transport()
     let hit = studio_test_rms(rate / 8)
-    precondition(hit > quiet + 0.001 && s.error == nil)
+    try requireCheck(hit > quiet + 0.001 && s.error == nil)
     print("Passed at \(rate) Hz. Both downbeats on step 112, both bank changes on step 128, isolated drum RMS \(hit).")
 }
 
 // Follow the native Modular lessons with the same blank banks as File → New Song.
-@MainActor private func checkFirstLeads() {
+@MainActor func checkFirstLeads() throws {
     let s = Studio(testRate: 48000)
     var state = SongState()
     state.kit.banks[0] = Rhythm()
@@ -186,42 +114,42 @@ import AppKit
     s.adjust(.one, 0.2)
     s.muteRack()
     s.transport()
-    func measure() -> Double {
+    func measure() throws -> Double {
         _ = studio_test_rms(48000)
         let rms = studio_test_rms(48000)
-        precondition(rms.isFinite && rms >= 0 && s.error == nil)
+        try requireCheck(rms.isFinite && rms >= 0 && s.error == nil)
         return rms
     }
-    precondition(measure() < 0.0001)
+    try requireCheck(measure() < 0.0001)
     s.wire(.first, to: .saw)
-    let direct = measure()
-    precondition(direct > 0.001)
+    let direct = try measure()
+    try requireCheck(direct > 0.001)
     for (i,n) in [13,0,20,0,25,0,20,0].enumerated() { s.setRack(UInt32(100+i), Double(n)) }
     s.wire(.pitch, to: .sequencePitch)
-    precondition(measure() > 0.001)
+    try requireCheck(measure() > 0.001)
     s.wire(.pitch, to: nil)
     s.wire(.audio, to: .saw)
     s.wire(.first, to: .amp)
-    precondition(measure() < 0.0001, "The amplifier should be closed without CV")
+    try requireCheck(measure() < 0.0001, "The amplifier should be closed without CV")
     s.wire(.gain, to: .sequenceGate)
     s.wire(.pitch, to: .sequencePitch)
-    let pulses = measure()
-    precondition(pulses > 0.001 && pulses < direct)
+    let pulses = try measure()
+    try requireCheck(pulses > 0.001 && pulses < direct)
     s.wire(.gate, to: .sequenceGate)
     s.wire(.gain, to: .envelope)
-    precondition(measure() > 0.001)
+    try requireCheck(measure() > 0.001)
     s.wire(.gate, to: nil)
-    precondition(measure() < 0.0001)
+    try requireCheck(measure() < 0.0001)
     s.loadWires([.filter: .saw, .first: .low])
     s.adjust(.cutoff, 0.25)
-    precondition(measure() > 0.0001)
+    try requireCheck(measure() > 0.0001)
     s.wire(.filter, to: nil)
     s.wire(.cutoff, to: .saw)
-    precondition(measure() < 0.0001, "CV alone should not feed the filter audio input")
+    try requireCheck(measure() < 0.0001, "CV alone should not feed the filter audio input")
     s.wire(.filter, to: .saw)
     s.wire(.cutoff, to: .envelope)
     s.wire(.gate, to: .sequenceGate)
-    precondition(measure() > 0.001)
+    try requireCheck(measure() > 0.001)
     s.wire(.cutoff, to: .sine)
     s.adjust(.two, 0)
     s.wire(.second, to: .saw)
@@ -235,18 +163,20 @@ import AppKit
         peaks.append(mixer_meter(10))
         dry.append(mixer_meter(12))
     }
-    let high = peaks.max()!, low = peaks.min()!, second = dry.min()!
-    precondition(s.rack.knobs[.two] == 0.1 && high > 0.001 && high > 2*low && second > 0.001,
+    guard let high = peaks.max(), let low = peaks.min(), let second = dry.min() else {
+        throw CheckFailure("Missing mixer peaks")
+    }
+    try requireCheck(s.rack.knobs[.two] == 0.1 && high > 0.001 && high > 2*low && second > 0.001,
                  "Filter range \(low)…\(high), dry minimum \(second)")
     print("Modular sweep range",low,high,"dry minimum",second)
     print("Modular lessons passed. Direct saw RMS",direct,"gated RMS",pulses)
 }
 
-@MainActor private func checkRack() throws {
-    precondition(Rack.starter.map(\.family) == [.io, .source, .filter, .amplifier, .io])
-    precondition(Module.studio.controlFamily == .modulation)
+@MainActor func checkRack() throws {
+    try requireCheck(Rack.starter.map(\.family) == [.io, .source, .filter, .amplifier, .io])
+    try requireCheck(Module.studio.controlFamily == .modulation)
     for module in [Module.amp, .ampB, .ampC, .ampD] {
-        precondition(module.family == .amplifier && module.controlFamily == .envelope)
+        try requireCheck(module.family == .amplifier && module.controlFamily == .envelope)
     }
     let s = Studio(testRate: 48000)
     s.connect()
@@ -256,31 +186,31 @@ import AppKit
     s.mute()
     s.transport()
     _ = studio_test_rms(48000)
-    precondition(studio_test_rms(12000) < 0.0001)
+    try requireCheck(studio_test_rms(12000) < 0.0001)
     s.muteRack()
     let follow = studio_test_rms(48000)
-    precondition(follow > 0.001 && follow < 1, "Follow SQ silent")
-    precondition(!rack_wire(12, 99) && !rack_wire(99, 9) && !rack_knob(11, .nan))
-    precondition(Jack.input(.audio).connection(with: .input(.pitch)) == nil)
-    precondition(Jack.output(.note).connection(with: .output(.gate)) == nil)
-    precondition(Jack.output(.low).connection(with: .input(.audio))?.0 == .audio)
+    try requireCheck(follow > 0.001 && follow < 1, "Follow SQ silent")
+    try requireCheck(!rack_wire(12, 99) && !rack_wire(99, 9) && !rack_knob(11, .nan))
+    try requireCheck(Jack.input(.audio).connection(with: .input(.pitch)) == nil)
+    try requireCheck(Jack.output(.note).connection(with: .output(.gate)) == nil)
+    try requireCheck(Jack.output(.low).connection(with: .input(.audio))?.0 == .audio)
     s.loadWires([.filter: .saw, .first: .low, .second: .low])
-    precondition(Set(Inlet.allCases.map(\.rawValue)) == Set(0..<51))
-    precondition(Set(Outlet.allCases.map(\.rawValue)) == Set(1...73))
+    try requireCheck(Set(Inlet.allCases.map(\.rawValue)) == Set(0..<51))
+    try requireCheck(Set(Outlet.allCases.map(\.rawValue)) == Set(1...73))
     let saved = s.rack.wires
     s.rack.order.swapAt(0, 2)
     for width: CGFloat in [1060, 1250, 1960] {
         let layout = RackLayout(order: Module.allCases, width: width)
-        for jack in Jack.all { precondition(layout.hit(layout.point(jack)) == jack) }
-        precondition(layout.hit(.zero) == nil)
+        for jack in Jack.all { try requireCheck(layout.hit(layout.point(jack)) == jack) }
+        try requireCheck(layout.hit(.zero) == nil)
     }
     let data = try JSONEncoder().encode(s.rack)
     let copy = Rack.restore(data)
-    precondition(copy.wires == saved && copy.order == s.rack.order && !copy.muted)
+    try requireCheck(copy.wires == saved && copy.order == s.rack.order && !copy.muted)
     var bad = copy
     bad.knobs[.one] = -1
     let invalid = try JSONEncoder().encode(bad)
-    precondition(Rack.restore(invalid).muted)
+    try requireCheck(Rack.restore(invalid).muted)
     _ = studio_test_rms(48000)
     let both = studio_test_rms(12000)
     s.wire(.first, to: nil)
@@ -289,13 +219,13 @@ import AppKit
     s.wire(.second, to: nil)
     _ = studio_test_rms(48000)
     let quiet = studio_test_rms(12000)
-    precondition(both > single && single > 0.001 && quiet < 0.0001 && s.error == nil)
+    try requireCheck(both > single && single > 0.001 && quiet < 0.0001 && s.error == nil)
     try checkPlayers(s)
     print("Modular RMS: Follow SQ \(follow), two outputs \(both), second only \(single), unplugged \(quiet).")
 }
 
 // Stereo WAV longer than the old 15-second limit, decoded by the same importer as Load.
-@MainActor private func checkPlayers(_ s: Studio) throws {
+@MainActor func checkPlayers(_ s: Studio) throws {
     let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".wav")
     defer { try? FileManager.default.removeItem(at: url) }
     let bytes: UInt32 = 17 * 44100 * 4
@@ -315,19 +245,19 @@ import AppKit
     }
     try wav.write(to: url)
     let clip = try Recording.decode(url)
-    precondition(abs(clip.pcm.count - 17*48000) < 512)
-    precondition(clip.upload(0) && clip.upload(1))
+    try requireCheck(abs(clip.pcm.count - 17*48000) < 512)
+    try requireCheck(clip.upload(0) && clip.upload(1))
     s.loadWires([.first: .sampleAOut, .scopeIn: .sampleAOut])
-    precondition(rack_setting(360, 1))
-    for _ in 0..<16 { precondition(studio_test_rms(48000) > 0.001) }
-    precondition((0..<320).contains { abs(rack_trace(UInt32($0))) > 0.01 })
+    try requireCheck(rack_setting(360, 1))
+    for _ in 0..<16 { try requireCheck(studio_test_rms(48000) > 0.001) }
+    try requireCheck((0..<320).contains { abs(rack_trace(UInt32($0))) > 0.01 })
     s.loadWires([.second: .sampleBOut])
     s.setRack(359, 1)
-    precondition(rack_setting(361, 1))
-    for _ in 0..<18 { precondition(studio_test_rms(48000) > 0.001) }
-    precondition(rack_setting(361, 0))
+    try requireCheck(rack_setting(361, 1))
+    for _ in 0..<18 { try requireCheck(studio_test_rms(48000) > 0.001) }
+    try requireCheck(rack_setting(361, 0))
     _ = studio_test_rms(48000)
-    precondition(studio_test_rms(48000) < 0.0001)
+    try requireCheck(studio_test_rms(48000) < 0.0001)
     print("Stereo WAV passed 15 seconds. Scope, second player, loop and cut passed.")
 }
 
@@ -339,13 +269,13 @@ extension Studio {
     }
 }
 
-@MainActor private func checkMixer() throws {
+@MainActor func checkMixer() throws {
     let s = Studio(testRate: 48000)
     s.connect()
     defer { s.shutdown() }
-    precondition(!mixer_control(0, 40, .nan) && !mixer_control(5, 50, 1) && !mixer_control(255,42,1))
+    try requireCheck(!mixer_control(0, 40, .nan) && !mixer_control(5, 50, 1) && !mixer_control(255,42,1))
     s.toggleMixMute(5)
-    precondition(!s.rack.muted && s.mixMuted(6))
+    try requireCheck(!s.rack.muted && s.mixMuted(6))
     s.toggleMixMute(5)
     s.setMixLevel(0,0.7)
     s.editMix {
@@ -356,12 +286,12 @@ extension Studio {
     s.transport()
     _ = studio_test_rms(48000)
     let left = studio_test_rms(48000)
-    precondition(s.kit.level == 0.7 && left > 0.001 && mixer_meter(0) > 0.01 && mixer_meter(1) < 0.0001)
-    precondition(mixer_meter(4) < 0.0001 && mixer_meter(14) > 0.01 && mixer_meter(49) > -100)
+    try requireCheck(s.kit.level == 0.7 && left > 0.001 && mixer_meter(0) > 0.01 && mixer_meter(1) < 0.0001)
+    try requireCheck(mixer_meter(4) < 0.0001 && mixer_meter(14) > 0.01 && mixer_meter(49) > -100)
     s.toggleMixMute(0)
     _ = studio_test_rms(48000)
     let quiet = studio_test_rms(12000)
-    precondition(s.drumMuted && quiet < 0.0001)
+    try requireCheck(s.drumMuted && quiet < 0.0001)
     s.editMix {
         $0.strips[0].pan = 1
         $0.strips[0].echo = 0.9
@@ -373,17 +303,79 @@ extension Studio {
     s.toggleMixMute(0)
     _ = studio_test_rms(96000)
     _ = studio_test_rms(48000)
-    precondition(mixer_meter(1) > 0.01 && mixer_meter(0) < 0.0001)
+    try requireCheck(mixer_meter(1) > 0.01 && mixer_meter(0) < 0.0001)
     s.toggleMixMute(0)
     _ = studio_test_rms(12000)
     let tail = studio_test_rms(24000)
-    precondition(tail > 0.0001 && s.error == nil)
+    try requireCheck(tail > 0.0001 && s.error == nil)
     let file = SongFile(name: "Mixer", state: s.snapshot)
     let copy = try SongFile(data: file.encode(s.snapshot))
-    precondition(copy.initial.mixer == s.mixer && Mix.restore(s.mixer.data) == s.mixer)
+    try requireCheck(copy.initial.mixer == s.mixer && Mix.restore(s.mixer.data) == s.mixer)
     let bad = Mix(["strips":["p16":["key":72,"pan":true,"order":[1,1,2,3],"eq":[2,-1,false]]],
                    "wall":["ceiling":12],"echo":["time":100,"on":0]])
-    precondition(bad.strips[0].order == [0,1,2,3] && bad.strips[0].key == 0 && bad.strips[0].pan == 0.5)
-    precondition(bad.strips[0].eq == [1,0,0.5] && bad.fx[3][1] == 0 && bad.fx[0][1] == 5 && bad.fx[0][0] == 1)
+    try requireCheck(bad.strips[0].order == [0,1,2,3] && bad.strips[0].key == 0 && bad.strips[0].pan == 0.5)
+    try requireCheck(bad.strips[0].eq == [1,0,0.5] && bad.fx[3][1] == 0 && bad.fx[0][1] == 5 && bad.fx[0][0] == 1)
     print("Mixer solo, pan, mute, meters, echo tail and restore passed.",left,quiet,tail)
+}
+
+
+@MainActor func checkSnapshots(_ url: URL) throws {
+    let s = Studio(testRate: 48000)
+    s.connect()
+    defer { s.shutdown() }
+    try requireCheck(s.error == nil)
+    s.bypassSendsForTest()
+    _ = NSApplication.shared
+    func draw<V: View>(_ view: V, to file: URL) throws {
+        let renderer = ImageRenderer(content: view.environment(s).preferredColorScheme(.dark))
+        guard let image = renderer.cgImage,
+              let png = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]) else {
+            throw CheckFailure("Could not draw the panel")
+        }
+        try png.write(to: file)
+    }
+    try draw(Panel(synth: s), to: url)
+    try draw(DrumPanel(), to: url.deletingLastPathComponent().appendingPathComponent("pulsar16-panel.png"))
+    s.vectorKit.banks[0] = vectorBeat
+    try draw(DrumPanel(machine: .vector), to: url.deletingLastPathComponent().appendingPathComponent("vector9-panel.png"))
+    s.vectorKit = .vector
+    s.nova.banks[0].steps = [0,-2,-1,-1,1,-2,-1,-1,2,-2,-1,-1,3,-2,-1,-1]
+    try draw(NovaPanel(), to: url.deletingLastPathComponent().appendingPathComponent("nova6-panel.png"))
+    s.nova = Nova()
+    for (i,n) in [0,-1,3,7,10,-1,7,-1,0,3,-1,7,5,-1,3,-1].enumerated() where n >= 0 {
+        s.orbit.banks[0].notes[i] = Step(note: n, accent: i % 4 == 0, slide: i == 3, gate: true)
+    }
+    try draw(OrbitPanel(), to: url.deletingLastPathComponent().appendingPathComponent("orbit1-panel.png"))
+    s.editMix { $0 = Mix(); $0.strips[0].slots[0].present = true }
+    s.transport()
+    _ = studio_test_rms(96000)
+    try draw(MixerPanel(), to: url.deletingLastPathComponent().appendingPathComponent("mixer-panel.png"))
+    try draw(MixerPanel(selection: 7), to: url.deletingLastPathComponent().appendingPathComponent("effects-panel.png"))
+    s.transport()
+    s.editMix { $0 = Mix() }
+    s.bypassSendsForTest()
+    _ = studio_test_rms(192000)
+    s.orbit = Orbit()
+    try draw(ModuleLibrary(installed: Rack.starter, add: { _ in }), to: url.deletingLastPathComponent().appendingPathComponent("module-library.png"))
+    try draw(ModularPanel(preview: true), to: url.deletingLastPathComponent().appendingPathComponent("modular-panel.png"))
+    let starter = s.rack
+    s.rack.order += [.sampleA, .sampleB, .sequence, .clock, .scope, .quant, .ampB, .euclid, .vcoC, .toggle]
+    try draw(ModularPanel(preview: true), to: url.deletingLastPathComponent().appendingPathComponent("expanded-panel.png"))
+    s.rack = starter
+    try draw(Launcher(), to: url.deletingLastPathComponent().appendingPathComponent("studio-launcher.png"))
+    s.arrangement = roadside()
+    // ImageRenderer cannot capture AppKit text fields and steppers.
+    let view = NSHostingView(rootView: SongPanel().environment(s).preferredColorScheme(.dark))
+    view.frame = NSRect(x: 0, y: 0, width: 920, height: 700)
+    view.appearance = NSAppearance(named: .darkAqua)
+    view.layoutSubtreeIfNeeded()
+    guard let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) else {
+        throw CheckFailure("Could not capture the arranger")
+    }
+    view.cacheDisplay(in: view.bounds, to: bitmap)
+    guard let png = bitmap.representation(using: .png, properties: [:]) else {
+        throw CheckFailure("Could not encode the arranger")
+    }
+    try png.write(to: url.deletingLastPathComponent().appendingPathComponent("song-panel.png"))
+    s.arrangement = Arrangement()
 }

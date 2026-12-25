@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 
 struct ChordLine: Equatable, Sendable {
     var steps = Array(repeating: -1, count: 16)
@@ -70,6 +71,14 @@ struct Nova: Equatable, Sendable {
     var pads: [(String, [Int])] { Self.chords[set] }
 }
 
+@Observable @MainActor final class NovaEditor {
+    var step = 0
+    var clipboard: ChordLine?
+    var held: [String: Int] = [:]
+    var preview: [Int] = []
+    @ObservationIgnored var previewTask: Task<Void, Never>?
+}
+
 extension Studio {
     func syncNova() {
         send(nova_control(0, nova.volume))
@@ -109,7 +118,7 @@ extension Studio {
             syncChords(b)
         }
         if nova.bank != old.bank { send(nova_bank(UInt32(nova.bank))) }
-        novaStep = min(novaStep, nova.current.length-1)
+        novaEditor.step = min(novaEditor.step, nova.current.length-1)
         changed()
     }
 
@@ -121,44 +130,44 @@ extension Studio {
     func enterChord(_ c: Int) {
         guard (-2...7).contains(c) else { return }
         let b = nova.bank
-        nova.banks[b].steps[novaStep] = c
-        syncChord(b, novaStep)
-        novaStep = (novaStep+1) % nova.current.length
+        nova.banks[b].steps[novaEditor.step] = c
+        syncChord(b, novaEditor.step)
+        novaEditor.step = (novaEditor.step+1) % nova.current.length
         previewChord(c)
         changed()
     }
 
     func previewChord(_ c: Int) {
-        guard !running, novaHeld.isEmpty else { return }
+        guard !running, novaEditor.held.isEmpty else { return }
         releasePreview()
         guard nova.pads.indices.contains(c) else { return }
-        novaPreview = nova.pads[c].1
-        for n in novaPreview { send(nova_note(UInt32(n), true)) }
-        novaTask = Task { [weak self] in
+        novaEditor.preview = nova.pads[c].1
+        for n in novaEditor.preview { send(nova_note(UInt32(n), true)) }
+        novaEditor.previewTask = Task { [weak self] in
             do { try await Task.sleep(for: .milliseconds(500)) } catch { return }
             self?.releasePreview()
         }
     }
 
     private func releasePreview() {
-        novaTask?.cancel()
-        for n in novaPreview { send(nova_note(UInt32(n), false)) }
-        novaPreview.removeAll()
+        novaEditor.previewTask?.cancel()
+        for n in novaEditor.preview { send(nova_note(UInt32(n), false)) }
+        novaEditor.preview.removeAll()
     }
 
     func novaKey(_ key: String, note: Int?) {
         if let note {
-            guard novaHeld[key] == nil, (0...127).contains(note) else { return }
+            guard novaEditor.held[key] == nil, (0...127).contains(note) else { return }
             releasePreview()
-            if !novaHeld.values.contains(note) { send(nova_note(UInt32(note), true)) }
-            novaHeld[key] = note
-        } else if let n = novaHeld.removeValue(forKey: key), !novaHeld.values.contains(n) {
+            if !novaEditor.held.values.contains(note) { send(nova_note(UInt32(note), true)) }
+            novaEditor.held[key] = note
+        } else if let n = novaEditor.held.removeValue(forKey: key), !novaEditor.held.values.contains(n) {
             send(nova_note(UInt32(n), false))
         }
     }
 
     func releaseNova() {
         releasePreview()
-        for key in Array(novaHeld.keys) { novaKey(key, note: nil) }
+        for key in Array(novaEditor.held.keys) { novaKey(key, note: nil) }
     }
 }

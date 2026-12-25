@@ -3,9 +3,9 @@ import AppKit
 
 @main
 enum NativeStudio {
-    @MainActor static func main() throws {
+    @MainActor static func main() async {
         if CommandLine.arguments.contains("--check") {
-            try checkInstrument()
+            exit(await runChecks())
         } else {
             StudioApp.main()
         }
@@ -18,13 +18,35 @@ enum NativeStudio {
     func applicationDidFinishLaunching(_ notification: Notification) { studio.connect(); studio.offerRecovery() }
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        studio.confirmClose() ? .terminateNow : .terminateCancel
+        if let write = studio.files.pendingWrite {
+            Task {
+                let success = (try? await write.value) != nil
+                sender.reply(toApplicationShouldTerminate: success && !studio.files.dirty && studio.files.importCount == 0)
+            }
+            return .terminateLater
+        }
+        guard studio.files.dirty || studio.files.importCount != 0 else { return .terminateNow }
+        Task {
+            let confirmed = await studio.confirmClose()
+            sender.reply(toApplicationShouldTerminate: confirmed)
+        }
+        return .terminateLater
     }
     func applicationWillTerminate(_ notification: Notification) { studio.shutdown() }
 }
 
 enum Desk: String, CaseIterable {
     case studio, drums, vector, bass, nova, orbit, modular, mixer, song
+    static let panelWidth: CGFloat = 1050
+    var panelHeight: CGFloat {
+        switch self {
+        case .bass: 620
+        case .mixer: 680
+        case .drums, .vector, .nova, .orbit: 636
+        case .studio, .modular, .song: 0 // Resizable layouts do not use ScaledPanel.
+        }
+    }
+
     var title: String {
         switch self {
         case .studio: "Studio"
@@ -70,13 +92,13 @@ struct Workspace: View {
             switch desk {
             case .studio: Launcher()
             case .modular: ModularPanel()
-            case .mixer: ScaledPanel(height: 680) { MixerPanel() }
+            case .mixer: ScaledPanel(height: desk.panelHeight) { MixerPanel() }
             case .song: SongPanel()
-            case .vector: ScaledPanel(height: 636) { DrumPanel(machine: .vector) }
-            case .drums: ScaledPanel(height: 636) { DrumPanel() }
-            case .orbit: ScaledPanel(height: 636) { OrbitPanel() }
-            case .nova: ScaledPanel(height: 636) { NovaPanel() }
-            case .bass: ScaledPanel(height: 620) { Panel(synth: session.studio) }
+            case .vector: ScaledPanel(height: desk.panelHeight) { DrumPanel(machine: .vector) }
+            case .drums: ScaledPanel(height: desk.panelHeight) { DrumPanel() }
+            case .orbit: ScaledPanel(height: desk.panelHeight) { OrbitPanel() }
+            case .nova: ScaledPanel(height: desk.panelHeight) { NovaPanel() }
+            case .bass: ScaledPanel(height: desk.panelHeight) { Panel(synth: session.studio) }
             }
         }
         .environment(session.studio)
@@ -100,16 +122,21 @@ struct ScaledPanel<Content: View>: View {
     @ViewBuilder let content: () -> Content
     var body: some View {
         GeometryReader { geo in
-            content().frame(width: 1050, height: height)
-                .scaleEffect(min(geo.size.width / 1050, geo.size.height / height))
+            content().frame(width: Desk.panelWidth, height: height)
+                .scaleEffect(min(geo.size.width / Desk.panelWidth, geo.size.height / height))
                 .position(x: geo.size.width / 2, y: geo.size.height / 2)
-        }.frame(minWidth: 735, idealWidth: 1050, minHeight: height * 0.7, idealHeight: height)
+        }.frame(minWidth: Desk.panelWidth * 0.7, idealWidth: Desk.panelWidth, minHeight: height * 0.7, idealHeight: height)
             .background(ink)
     }
 }
 
 struct WindowFrame: NSViewRepresentable {
     let desk: Desk
+    static func titleIsVisible(_ window: NSRect, on displays: [NSRect]) -> Bool {
+        let top = NSPoint(x: window.midX, y: window.maxY - 10)
+        return displays.contains { $0.contains(top) }
+    }
+
     final class Marker: NSView {
         var desk = Desk.studio
         override func viewDidMoveToWindow() {
@@ -118,7 +145,7 @@ struct WindowFrame: NSViewRepresentable {
             NotificationCenter.default.removeObserver(self)
             let name = "Native-" + desk.rawValue
             if desk == .bass || desk == .drums || desk == .vector || desk == .nova || desk == .orbit {
-                window.contentAspectRatio = NSSize(width: 1050, height: desk == .drums ? 636 : 620)
+                window.contentAspectRatio = NSSize(width: Desk.panelWidth, height: desk.panelHeight)
             }
             let restored = window.setFrameUsingName(name)
             window.setFrameAutosaveName(name)
@@ -133,8 +160,7 @@ struct WindowFrame: NSViewRepresentable {
                 let y = desk == .bass ? frame.minY + window.frame.height + 18 : frame.maxY - 18
                 window.setFrameTopLeftPoint(NSPoint(x: x, y: y))
             }
-            let top = NSPoint(x: window.frame.midX, y: window.frame.maxY - 10)
-            if !NSScreen.screens.contains(where: { $0.visibleFrame.contains(top) }) {
+            if !WindowFrame.titleIsVisible(window.frame, on: NSScreen.screens.map(\.visibleFrame)) {
                 window.center()
             }
             UserDefaults.standard.set(true, forKey: desk.rawValue)
@@ -176,29 +202,33 @@ struct StudioApp: App {
 struct StudioCommands: Commands {
     let studio: Studio
     @FocusedValue(\.desk) private var focused
+
+    private func openGuide(_ name: String) {
+        guard let url = Bundle.main.url(forResource: name, withExtension: "html",
+                                        subdirectory: "Guides/native"),
+              NSWorkspace.shared.open(url) else {
+            let alert = NSAlert()
+            alert.messageText = "Couldn’t open the Pulsar Native tutorials."
+            alert.informativeText = "Check that the app contains the offline guide and a browser is available."
+            alert.runModal()
+            return
+        }
+    }
+
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
-            Button("New Song") { studio.newSong() }.keyboardShortcut("n")
-            Button("Open Song…") { studio.openSong() }.keyboardShortcut("o")
+            Button("New Song") { Task { await studio.newSong() } }.disabled(studio.files.saving).keyboardShortcut("n")
+            Button("Open Song…") { Task { await studio.openSong() } }.disabled(studio.files.saving).keyboardShortcut("o")
             Divider()
-            Button("Save Song") { studio.saveSong() }.keyboardShortcut("s")
-            Button("Save Song As…") { studio.saveSong(asCopy: true) }
-                .keyboardShortcut("s", modifiers: [.command, .shift])
+            Button("Save Song") { Task { await studio.saveSong() } }.disabled(studio.files.saving).keyboardShortcut("s")
+            Button("Save Song As…") { Task { await studio.saveSong(asCopy: true) } }
+                .disabled(studio.files.saving).keyboardShortcut("s", modifiers: [.command, .shift])
             Divider()
-            Button("Return to Local Session") { studio.returnToLocal() }.disabled(studio.document == nil)
+            Button("Return to Local Session") { Task { await studio.returnToLocal() } }.disabled(studio.files.saving || studio.files.document == nil)
         }
         CommandGroup(replacing: .help) {
-            Button("Pulsar Native Tutorials") {
-                guard let url = Bundle.main.url(forResource: "guide", withExtension: "html",
-                                                subdirectory: "Guides/native"),
-                      NSWorkspace.shared.open(url) else {
-                    let alert = NSAlert()
-                    alert.messageText = "Couldn’t open the Pulsar Native tutorials."
-                    alert.informativeText = "Check that the app contains the offline guide and a browser is available."
-                    alert.runModal()
-                    return
-                }
-            }
+            Button("Pulsar Native Tutorials") { openGuide("guide") }
+            Button("Whole Tracks — Learn by Listening") { openGuide("whole-tracks") }
         }
         CommandMenu("Transport") {
             Button(studio.running ? "Stop" : "Start") { studio.transport() }
@@ -210,16 +240,16 @@ struct StudioCommands: Commands {
         }
         CommandMenu("Pattern") {
             Button("Copy Pattern") {
-                if focused == .orbit { studio.orbitClipboard = studio.orbit.current }
-                else if focused == .nova { studio.novaClipboard = studio.nova.current }
+                if focused == .orbit { studio.orbitEditor.clipboard = studio.orbit.current }
+                else if focused == .nova { studio.novaEditor.clipboard = studio.nova.current }
                 else if focused == .vector { studio.vectorClipboard = studio.vectorKit.current }
                 else if drumsFocused { studio.drumClipboard = studio.kit.current } else { studio.copy() }
             }.keyboardShortcut("c").disabled(!inEditor)
             Button("Paste Pattern") {
                 if focused == .orbit {
-                    if let line = studio.orbitClipboard { studio.pasteOrbit(line) }
+                    if let line = studio.orbitEditor.clipboard { studio.pasteOrbit(line) }
                 } else if focused == .nova {
-                    if let line = studio.novaClipboard { studio.pasteNova(line) }
+                    if let line = studio.novaEditor.clipboard { studio.pasteNova(line) }
                 } else if focused == .vector {
                     if let rhythm = studio.vectorClipboard { studio.replaceDrums(rhythm, machine: .vector) }
                 } else if drumsFocused {
@@ -241,8 +271,8 @@ struct StudioCommands: Commands {
     private var inEditor: Bool { drumsFocused || focused == .bass || focused == .nova || focused == .orbit }
     private var canPaste: Bool {
         switch focused {
-        case .orbit: studio.orbitClipboard != nil
-        case .nova: studio.novaClipboard != nil
+        case .orbit: studio.orbitEditor.clipboard != nil
+        case .nova: studio.novaEditor.clipboard != nil
         case .vector: studio.vectorClipboard != nil
         case .drums: studio.drumClipboard != nil
         case .bass: studio.clipboard != nil
