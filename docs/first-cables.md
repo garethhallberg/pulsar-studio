@@ -1,5 +1,7 @@
 # Your first cables
 
+**Archived guide for the previous interface.** For the current app, see the [Pulsar Native tutorials](native/guide.md).
+
 If you've plugged two things together, turned a knob and heard absolutely nothing, try **[Where did the sound go?](#where-did-the-sound-go)**. You'll make that happen on purpose and fix it with one cable.
 
 Each of these four experiments starts with a new song and an empty case. Pick any one. The first three recordings change halfway through. For [Trigger a passing car](#trigger-a-passing-car), use the supplied clips or your own sounds. Stop Pulsar while you listen, then try to make the change yourself.

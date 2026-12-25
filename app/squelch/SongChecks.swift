@@ -54,7 +54,9 @@ import Foundation
         studio.edit { $0.accent.toggle() }
         studio.adjust(.cutoff, 0.73)
         _ = try copy.write(studio.snapshot, to: target, replacing: true)
-        let reopened = try SongFile(data: SongFile.read(target))
+        let edited = try SongFile.read(target)
+        try SongJSON(edited).checkEdits(to: SongJSON(data))
+        let reopened = try SongFile(data: edited)
         precondition(reopened.initial.orbit == studio.orbit)
         precondition(reopened.initial.nova == studio.nova)
         precondition(reopened.initial.vectorKit == studio.vectorKit)
@@ -139,13 +141,8 @@ import Foundation
     precondition(song.initial.recordings[1]?.pcm == state.recordings[1]?.pcm && song.initial.rack.setting(359) == 1)
     precondition(song.initial.rack.columns == 3 && song.initial.rack.order.prefix(5).elementsEqual(state.rack.order))
     try checkEditor(studio, temp)
-    // Use the full studio's actual file reader as the second half of the compatibility check.
-    let node = Process()
-    node.executableURL = URL(fileURLWithPath: "/usr/bin/env")
-    node.arguments = ["node", "tools/test_native_songs.mjs", directory.path, temp.path]
-    try node.run()
-    node.waitUntilExit()
-    precondition(node.terminationStatus == 0)
+    try SongJSON(SongFile.read(temp.appendingPathComponent("Native.pulsar.json"))).checkNewSong()
+    try SongJSON(SongFile.read(temp.appendingPathComponent("ArrangerCheck.pulsar.json"))).checkArrangement()
     print("Passed \(fixtures.count) song imports, edits and round trips, legacy banks, samples and conflict checks.")
 }
 
@@ -511,5 +508,97 @@ let vectorBeat = Rhythm(rows: [0x1111, 0x1010, 0, 0, 0, 0, 0, 0x1111, 0x4444, 1,
     precondition(s.orderIndex == 0 && s.playingOrbit == 15 && s.error == nil)
     for i in levels.indices {
         precondition((2...4).contains(i) ? levels[i] > 0.0001 : levels[i] < 0.0001)
+    }
+}
+
+// Check the on-disk fields independently of SongFile. A matching change to the
+// reader and writer could otherwise hide a break in the version 1 format.
+private struct SongJSON {
+    let root: [String: Any]
+
+    init(_ data: Data) throws {
+        guard let object = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            throw SongError.invalid("test document")
+        }
+        root = object
+    }
+
+    subscript(path: String) -> Any? {
+        var value: Any? = root
+        for key in path.split(separator: ".") {
+            if let index = Int(key), let list = value as? [Any], list.indices.contains(index) {
+                value = list[index]
+            } else {
+                value = (value as? [String: Any])?[String(key)]
+            }
+        }
+        return value
+    }
+
+    func expect(_ path: String, _ expected: Any?) throws {
+        // Arrays distinguish a missing field from an explicit JSON null.
+        func canonical(_ value: Any?) throws -> Data {
+            try JSONSerialization.data(withJSONObject: value.map { [$0] } ?? [], options: .sortedKeys)
+        }
+        let matches = try canonical(self[path]) == canonical(expected)
+        precondition(matches, "Unexpected song field at \(path)")
+    }
+
+    func checkEdits(to original: SongJSON) throws {
+        for path in ["mixer", "song", "take", "units.v9", "units.nv", "units.ob"] {
+            try expect(path, original[path])
+        }
+        if original["units.mod"] != nil {
+            for key in ["layout", "samples", "inputs", "conductor"] {
+                try expect("units.mod." + key, original["units.mod." + key])
+            }
+        }
+        try expect("tempo", original["tempo"] as? Int == 137 ? 138 : 137)
+        try expect("units.mod.knobs.11", 0.73)
+    }
+
+    func checkNewSong() throws {
+        try expect("format", "pulsar-song")
+        try expect("version", 1)
+        try expect("mixer.strips.mod2.pan", 0.25)
+        try expect("mixer.strips.mod2.order", [2,1,0,3])
+        try expect("mixer.strips.mod2.slots.2.present", true)
+        try expect("mixer.strips.mod2.slots.2.on", false)
+        try expect("mixer.glue.auto", true)
+        try expect("mixer.wall.ceiling", -2.5)
+        try expect("units.mod.samples.1.data", "AQIDBA==")
+        try expect("units.mod.samples.1.loop", true)
+        for key in ["sq", "p16"] {
+            precondition((self["units." + key + ".banks"] as? [Any])?.count == 8)
+        }
+        try expect("units.v9.bank", 3)
+        for hit in ["CR.0", "RD.6", "OH.2", "CH.4", "AC.8"] {
+            try expect("units.v9.banks.3.pat." + hit, true)
+        }
+        try expect("units.v9.banks.3.pat.CB", nil)
+        try expect("units.nv.set", "Detroit stabs")
+        try expect("units.nv.mode", "arp")
+        try expect("units.nv.arp", "up-down")
+        try expect("units.nv.p.vca", "gate")
+        for (index, note) in [-1,-1,0,-2].enumerated() {
+            try expect("units.nv.banks.0.steps.\(index)", note)
+        }
+        try expect("units.ob.banks.7.len", 64)
+        try expect("units.ob.banks.7.notes.63", ["n": 9, "o": -1, "a": true, "s": true, "g": true] as [String: Any])
+        try expect("units.ob.arp.mode", 3)
+        try expect("units.ob.arp.tr", -7)
+        try expect("units.ob.keyTr", true)
+    }
+
+    func checkArrangement() throws {
+        try expect("song.mode", "song")
+        try expect("song.order", [0,1])
+        try expect("song.sections.0.name", "Roadside")
+        try expect("song.sections.0.bars", 8)
+        try expect("song.sections.0.banks", [-1,-1,-1,-1,-1,0])
+        try expect("song.sections.1.tempo", 132)
+        try expect("song.sections.1.fills.5", 1)
+        try expect("song.sections.1.mutes.2", true)
+        try expect("song.sections.1.echo", false)
     }
 }

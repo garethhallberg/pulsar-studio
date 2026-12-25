@@ -1,5 +1,7 @@
 # Pulsar Studio tutorials
 
+**Archived guide for the previous interface.** For the current app, see the [Pulsar Native tutorials](native/guide.md).
+
 **[Your first cables](first-cables.md)** — four short experiments with an empty modular case. Hear each change, learn to find a missing connection or [trigger a recording](first-cables.md#trigger-a-passing-car).
 
 **[Modular workshop](modular-workshop.md)** — turn a short riff into a four-minute song, then play an hour-long set. Both arrangements are ready to open in Pulsar Studio.
@@ -8,7 +10,7 @@ Thirty-two hands-on tutorials. To make a finished track loud enough without crus
 
 ## Before you start
 
-**Using Pulsar Native?** Choose **Help → Pulsar Native Tutorials** in that app for the separate guide to the Studio launcher, instrument windows, Mixer and patch leads. For a first patch, start with **Modular 1 — Hear one cable** in native Help. Open **Modules** in the native rack for a colour key to the panel headers. The lessons here use the full Pulsar Studio interface.
+**Using Pulsar Native?** Choose **Help → Pulsar Native Tutorials** in that app for the separate guide to the Studio launcher, instrument windows, Mixer and patch leads. For a first patch, start with **Modular 1 — Hear one cable** in native Help. Open **Modules** in the native rack for a colour key to the panel headers. These lessons describe the earlier interface.
 
 Open **Help › Pulsar Studio Tutorials** to read this guide offline in your browser. **Your First Cables** and **Modular Workshop** are also in the Help menu.
 

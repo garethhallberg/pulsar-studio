@@ -98,7 +98,7 @@ markChapter();
 
 def render(text):
     html = markdown.markdown(text, extensions=["tables", "sane_lists"])
-    return re.sub(r'href="(tutorials|modular-workshop|first-cables)\.md(?=["#])', r'href="\1.html', html)
+    return re.sub(r'href="(tutorials|modular-workshop|first-cables|native/guide)\.md(?=["#])', r'href="\1.html', html)
 
 
 def build(filename, first_number=0):

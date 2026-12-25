@@ -2,7 +2,7 @@
 
 **Pulsar Native 0.2.9 — open Mixer with ⌘7.** Pulsar-16, Vector-9, Squelch-03, Nova-6, Orbit-1 and a configurable Modular case share one Rust clock. Open Modular with ⌘6, unmute it and press Space to hear the case follow the bass line.
 
-SwiftUI is the chosen direction for Pulsar Studio. The file compatibility checks now cover all example songs. All six instruments have native panels. Mixer, effects and metering are available for comparison. The hands-on recovery and playback checks remain open. Keep the [full studio](design.md) available throughout the migration.
+**25 December 2026.** SwiftUI is the only app interface. The build checks imported songs, edits and saved JSON directly in Swift. Earlier comparisons in this roadmap refer to the previous app at Git revision `65afebe`. Hands-on recovery and playback checks remain open.
 
 The [Pulsar Native tutorials](native/guide.md) are available offline from **Help → Pulsar Native Tutorials**. Keep the lessons and screenshots in step with each new panel.
 
@@ -58,11 +58,11 @@ The SwiftUI case exposes studio signals, an LFO, oscillator, filter, envelope, V
 
 Compare release builds on the same Mac, output device, buffer size, sample rate and musical loop. Record idle and playing CPU, memory, control response, redraws and audio dropouts. Repeat while moving windows and editing patterns. Compare keyboard access, readability and ease of playing by hand.
 
-Before retiring the original app, open existing songs in both apps and compare the audio at the same sample rate. Repeat after saving and reopening copies in SwiftUI. Check timing, instrument settings, automation, sample playback and levels. Resolve differences and verify performance, reliability and recovery before switching users over.
+For a playback comparison, open existing songs in both apps and compare the audio at the same sample rate. Repeat after saving and reopening copies in SwiftUI. Check timing, instrument settings, automation, sample playback and levels. Resolve differences and verify performance, reliability and recovery before switching users over.
 
 ### Song compatibility
 
-- [x] Open every current example, edit copies, reload them in Native and verify them with the original file reader. Preserve instruments outside Native, mixer, arrangement and takes.
+- [x] Open every current example, edit copies, reload them in Native and check the saved version 1 fields independently. Preserve untouched instruments, mixer, arrangement and takes.
 - [x] Support New, Open, Save, Save As, local session restoration and separate recovery copies. Refuse newer versions and conflicting overwrites.
 - [ ] Check native panels, cancellation, unexpected termination and recovery on a live Mac with a large embedded recording.
 - [x] Play saved arrangements and Live cues for native instruments. Verify section order, fills, loops, tempo changes and mode switching offline.
@@ -118,7 +118,7 @@ Use a working copy of `~/Music/Pulsar/acid_1.json` outside the repository. Keep 
 - [x] Share levels and mutes across windows. Load and edit seven strips, inserts, sends, master effects and loudness metering.
 - [x] Test solo, left and right pan, dry mute, wet tails, peak readings and mixer file compatibility offline.
 - [ ] Compare a familiar song in both apps. Check section overrides, independent Modular outputs and insert order after saving a copy.
-- [ ] Compare loudness and rendered output against the full studio before retiring its UI.
+- [ ] Compare loudness and rendered output against a reference render from the previous release.
 
 ### Modular tutorials and fixes
 
@@ -126,10 +126,13 @@ Use a working copy of `~/Music/Pulsar/acid_1.json` outside the repository. Keep 
 - [ ] Work through the lessons on a Mac. For each problem, record the starting patch, the last action and the expected and actual sound. Reproduce it, fix it and repeat the lesson.
 - [ ] Consider four or more independent Modular outputs later. Keep the existing two outputs compatible with old songs and mixer settings.
 
-### Before retiring the JavaScript UI
+### Remaining native work
 
-- [x] Merge the SwiftUI instruments, song editor and mixer into main (PR #1).
-- [ ] Audit the full studio feature by feature, including takes, remaining Modular tools, export, stems, recovery and keyboard access. Record any missing workflows and test old songs before removing the existing UI.
+- [x] Retire the JavaScript interface and its app shell. Check saved songs without Node.
+- [ ] Add take recording and replay. Preserve existing events and their call IDs.
+- [ ] Connect stereo WAV and stem export to the Rust mixdown engine.
+- [ ] Review Modular patch storage, layout tools and keyboard access against the previous release.
+- [ ] Test recovery and large sessions on a live Mac.
 
 ### Native app icons
 
@@ -145,7 +148,7 @@ Use a working copy of `~/Music/Pulsar/acid_1.json` outside the repository. Keep 
 | ⌘3 / ⌘4 / ⌘5 | Squelch-03 / Nova-6 / Orbit-1 |
 | ⌘6 / ⌘7 / ⌘8 | Modular / Mixer / Song |
 
-Studio, Pulsar-16, Vector-9, Squelch-03, Nova-6, Orbit-1, Modular, Mixer and Song use the shortcuts above. The focused drum, bass, chord or lead window takes ⌥1–8 for banks, ⌘C for copy and ⌘V for paste. The full studio retains its existing shortcuts.
+Studio, Pulsar-16, Vector-9, Squelch-03, Nova-6, Orbit-1, Modular, Mixer and Song use the shortcuts above. The focused drum, bass, chord or lead window takes ⌥1–8 for banks, ⌘C for copy and ⌘V for paste.
 
 ## 7. XY pad — to explore
 

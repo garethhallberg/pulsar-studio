@@ -23,18 +23,18 @@ Open this guide from **Help → Pulsar Native Tutorials**. Keep it beside the in
 
 **Before changing anything**, press **⌘S** to save a copy of your local session as a song. The drum and bass lessons use spare banks. Check yours first. Modular has one current patch. Save the patch as a song before replacing its wiring. Loading another recording into a sample slot replaces the app’s copy. Your original file stays where it was.
 
-**Coming from Pulsar Studio?** Click an instrument name in Studio to bring its window forward. Closing a window leaves the instrument playing. Use its **Mute** button to silence it. The Studio **Master** knob controls the whole mix. Use **⌘7** to mix. Keep the original studio for recorded takes and export.
+**Coming from Pulsar Studio?** Click an instrument name in Studio to bring its window forward. Closing a window leaves the instrument playing. Use its **Mute** button to silence it. The Studio **Master** knob controls the whole mix. Use **⌘7** to mix. Take recording, take playback and audio export are still pending.
 
 ## Open a song and save a variation
 
 1. Press **⌘0**. **Local session** is the set of patterns and recordings Native remembers on this Mac. Choose **File → Open Song…** (**⌘O**) and select a version 1 **.pulsar.json** file. If you have the project folder, try **songs/Seven Steps.pulsar.json**.
-2. Playback stops when the song opens. Press **⌘6** and scroll to see the imported patch. Press **Space** to hear it. Native follows the saved mode and section order for Pulsar-16, Vector-9, Squelch-03, Nova-6, Orbit-1 and Modular. The saved mix plays too. Recorded takes stay in the file for the original studio.
+2. Playback stops when the song opens. Press **⌘6** and scroll to see the imported patch. Press **Space** to hear it. Native follows the saved mode and section order for Pulsar-16, Vector-9, Squelch-03, Nova-6, Orbit-1 and Modular. The saved mix plays too. Saved takes stay in the file but do not play.
 3. Change the tempo in Studio. A dot beside the title marks unsaved work. Choose **File → Save Song As…** (**⇧⌘S**) and name the copy **Seven Steps Slow.pulsar.json**. Further saves with **⌘S** update this copy.
 4. Reopen your copy to check the tempo. Choose **File → Return to Local Session** to restore the instruments you had before opening a file. To start with empty drum and bass patterns, choose **File → New Song** (**⌘N**).
 
 **Recovery.** Native keeps a separate recovery copy after a pause in editing. Save explicitly to update the song on disk. After an unexpected quit, choose **Recover** on the next launch and save the recovered song under a name you choose. If another app has edited your file, use **Save Song As…** to keep both versions.
 
-Recordings travel inside the song. The whole song must fit within **128 MiB**, including the encoded samples. The original studio has its own panel layout. Native saves its layout separately inside the file.
+Recordings travel inside the song. The whole song must fit within **128 MiB**, including the encoded samples. Native saves its panel layout separately inside the file, preserving any earlier layout.
 
 ## Play the song order
 

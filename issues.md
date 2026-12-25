@@ -1,5 +1,7 @@
 # Pulsar Studio code review — issues
 
+Historical review of the earlier studio. References to the removed UI and export commands apply to Git revision `65afebe`. Engine findings remain relevant.
+
 **Overall score:** about **7.5/10** for engineering craft and design, **6/10** for boundary safety as it stands today.
 
 This is an unusually disciplined codebase: the audio thread avoids allocation, the engine/DSP/native/UI layers are clearly separated, the documentation is thoughtful, and the tests assert measured audio behaviour rather than merely exercising code. The reason this is not higher is that several central guarantees — especially “no NaN, ever” and “song files are untrusted” — are only partially enforced. The current test suites pass, including the hostile-input tests, but they do not cover the gaps below.

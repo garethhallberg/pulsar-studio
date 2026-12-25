@@ -24,7 +24,7 @@ extension Studio {
             let stem = songURL?.deletingPathExtension()
             let label = stem?.pathExtension == "pulsar" ? stem?.deletingPathExtension() : stem
             panel.nameFieldStringValue = (label.map { $0.lastPathComponent + " Copy" } ?? "Untitled") + ".pulsar.json"
-            panel.message = "Save a Pulsar song. Mixer settings are included. Recorded takes are preserved for the full studio."
+            panel.message = "Save a Pulsar song. Mixer settings are included. Recorded takes are preserved but do not play in Pulsar Native."
             guard panel.runModal() == .OK else { return false }
             target = panel.url
         }
