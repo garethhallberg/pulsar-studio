@@ -177,6 +177,8 @@ Use the beat and eight-step bass line from the previous lessons. Set Swing to ze
 
 **Can you make a sound with just one lead?** These six short lessons build on each other. Allow about twenty minutes. Save your current song first. You can stop between lessons and save your practice patch with **⇧⌘S**.
 
+**Follow the colours.** Open **Modules** for the colour key and the panels you can add. In **Follow SQ**, trace the sound from coral **VCO A** through the green **Filter** and pink **VCA** to cyan **Output**. The yellow **Env** controls the VCA. To hear the blue LFO move the filter, connect **Studio CV · Sine → Filter · CV**. Lead colours help you trace individual connections.
+
 1. Choose **File → New Song**. In Studio (**⌘0**) choose **Pattern**, set **Tempo** to **120** and turn **Master** down to about **25%**.
 2. Open Modular (**⌘6**). Click **Clear** to remove the starter leads. Set **Out 1** on the Output panel to **20%**. Click **Unmute** if shown. Press **Start**. Silence is right for now.
 3. Find **VCO A**. Click the round **Saw** socket on the right of that panel, then **Out 1** on the left of **Output**. Listen for a steady buzz. VCO means voltage-controlled oscillator. It makes sound continuously while the transport runs.

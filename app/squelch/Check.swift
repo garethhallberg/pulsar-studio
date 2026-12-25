@@ -57,6 +57,7 @@ import AppKit
         s.bypassSendsForTest()
         _ = studio_test_rms(192000)
         s.orbit = Orbit()
+        try draw(ModuleLibrary(installed: Rack.starter, add: { _ in }), to: url.deletingLastPathComponent().appendingPathComponent("module-library.png"))
         try draw(ModularPanel(preview: true), to: url.deletingLastPathComponent().appendingPathComponent("modular-panel.png"))
         let starter = s.rack
         s.rack.order += [.sampleA, .sampleB, .sequence, .clock, .scope, .quant, .ampB, .euclid, .vcoC, .toggle]
@@ -242,6 +243,11 @@ import AppKit
 }
 
 @MainActor private func checkRack() throws {
+    precondition(Rack.starter.map(\.family) == [.io, .source, .filter, .amplifier, .io])
+    precondition(Module.studio.controlFamily == .modulation)
+    for module in [Module.amp, .ampB, .ampC, .ampD] {
+        precondition(module.family == .amplifier && module.controlFamily == .envelope)
+    }
     let s = Studio(testRate: 48000)
     s.connect()
     s.bypassSendsForTest()
