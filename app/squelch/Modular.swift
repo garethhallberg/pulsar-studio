@@ -201,6 +201,7 @@ struct ModularPanel: View {
     @State private var hover: Jack?
     @State private var loose: CGPoint?
     @State private var cancelled = false
+    @State private var showingModules = false
     @State private var dragging = false
     @GestureState private var move: (Module, CGSize)?
     @State private var message = "Click two sockets or drag a lead. Click a connected input to unplug."
@@ -209,11 +210,13 @@ struct ModularPanel: View {
         VStack(spacing: 14) {
             HStack(spacing: 12) {
                 Text("MODULAR").font(.system(size: 29, weight: .black).italic())
-                Menu("Modules") {
-                    ForEach(Module.allCases.filter { !studio.rack.order.contains($0) }, id: \.self) { module in
-                        Button(module.rawValue) { studio.showModule(module) }
+                Button("Modules ▾") { showingModules = true }
+                    .popover(isPresented: $showingModules) {
+                        ModuleLibrary(installed: studio.rack.order) { module in
+                            showingModules = false
+                            studio.showModule(module)
+                        }
                     }
-                }.frame(width: 103)
                 Spacer()
                 key("FOLLOW SQ", height: 40) { preset(Rack.follow) }.frame(width: 100)
                 key("DRONE", height: 40) { preset([.filter: .saw, .first: .low]) }.frame(width: 78)
@@ -313,18 +316,23 @@ struct ModularPanel: View {
     }
 
     private func face(_ module: Module, _ layout: RackLayout) -> some View {
-        let tint: Color = switch module {
-        case .studio: amber
-        case .oscillator: coral
-        case .filter: lime
-        case .amp: .pink
-        case .output, .sampleA, .sampleB: aqua
-        default: silver
-        }
+        let tint = module.controlFamily.colour
         return VStack(spacing: 0) {
             HStack {
                 Image(systemName: "line.3.horizontal")
-                Text(module.rawValue.uppercased()).font(.system(size: 16, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.72)
+                HStack(spacing: 4) {
+                    if module.family == .amplifier {
+                        Text("ENV").padding(.horizontal, 5).padding(.vertical, 2)
+                            .background(tint, in: RoundedRectangle(cornerRadius: 4))
+                        Text(String(module.rawValue.uppercased().dropFirst(4)))
+                    } else {
+                        Text(module.rawValue.uppercased())
+                        if module == .studio {
+                            Text("LFO").padding(.horizontal, 5).padding(.vertical, 2)
+                                .background(tint, in: RoundedRectangle(cornerRadius: 4))
+                        }
+                    }
+                }.font(.system(size: 16, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.72)
                 Spacer()
                 if !Rack.starter.contains(module) {
                     Button {
@@ -336,8 +344,8 @@ struct ModularPanel: View {
                             Jack.output($0.value).details.module == module })
                         .help("Unplug all leads to remove")
                 }
-            }.padding(.horizontal, 14).frame(height: 40).foregroundStyle(ink).background(tint.gradient)
-                .help("Drag to swap modules")
+            }.padding(.horizontal, 14).frame(height: 40).foregroundStyle(ink).background(module.family.colour.gradient)
+                .help(module.family.rawValue + " · Drag to swap modules")
                 .gesture(DragGesture(coordinateSpace: .named("rack"))
                     .updating($move) { v, state, _ in state = (module, v.translation) }
                     .onEnded { v in

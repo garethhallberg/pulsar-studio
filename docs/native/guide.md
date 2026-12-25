@@ -1,6 +1,6 @@
 # Pulsar Native tutorials
 
-For **Pulsar Native 0.2.9** on Mac. Start with a beat and a bass line, then use them to play a second synth and trigger a recording. Each lesson tells you what to listen for. You can also go straight to [playing a sample](#play-a-recording).
+For **Pulsar Native 0.2.9** on Mac. Start with a beat and a bass line, then use them to play a second synth and trigger a recording. Each lesson tells you what to listen for. Go straight to [your first Modular patch](#modular-1-hear-one-cable) or [playing a sample](#play-a-recording).
 
 Open this guide from **Help → Pulsar Native Tutorials**. Keep it beside the instrument you’re playing. Click back into a Pulsar window before using keyboard shortcuts.
 
@@ -173,16 +173,101 @@ Use the beat and eight-step bass line from the previous lessons. Set Swing to ze
 3. Watch the two playheads. At **120 BPM**, both return to step one together after **112 steps**, or **seven bars**. That takes **14 seconds**.
 4. Return the bass to **08**. Its first note now lands twice in every drum bar.
 
+## Modular 1 — Hear one cable
+
+**Can you make a sound with just one lead?** These six short lessons build on each other. Allow about twenty minutes. Save your current song first. You can stop between lessons and save your practice patch with **⇧⌘S**.
+
+**Follow the colours.** Open **Modules** for the colour key and the panels you can add. In **Follow SQ**, trace the sound from coral **VCO A** through the green **Filter** and pink **VCA** to cyan **Output**. The yellow **Env** controls the VCA. To hear the blue LFO move the filter, connect **Studio CV · Sine → Filter · CV**. Lead colours help you trace individual connections.
+
+1. Choose **File → New Song**. In Studio (**⌘0**) choose **Pattern**, set **Tempo** to **120** and turn **Master** down to about **25%**.
+2. Open Modular (**⌘6**). Click **Clear** to remove the starter leads. Set **Out 1** on the Output panel to **20%**. Click **Unmute** if shown. Press **Start**. Silence is right for now.
+3. Find **VCO A**. Click the round **Saw** socket on the right of that panel, then **Out 1** on the left of **Output**. Listen for a steady buzz. VCO means voltage-controlled oscillator. It makes sound continuously while the transport runs.
+4. Turn **Tune** up a little and back to **0 st**. Now click **Square**, then **Out 1**. Hear the hollower tone? One input accepts one lead. Square has replaced Saw.
+5. Click **Out 1** alone to unplug it. The buzz stops. Reconnect **VCO A · Saw → Output · Out 1**. This is the starting point for lesson 2.
+
+**If you hear nothing**, press **⌘7**. Check **Mod 1** is unmuted, click **Clear Solo** if available and look at the Mod 1 meter. A moving meter means sound reached the mixer. Check Master before changing the patch. Return with **⌘6**.
+
+## Modular 2 — Give the buzz a tune
+
+**Start with** Saw connected directly to Out 1. A pitch lead does the job of turning Tune for each note.
+
+1. Open **Modules → Sequence**. Scroll down to find it. If Sequence is absent from the menu, it is already in the rack.
+2. Choose **Bank A**. Click the top-left step, then choose **C3** from the menu beside the bank. Fill both rows from left to right. Use **Rest** for a dash. Replace all eight steps.
+
+| Row | First | Second | Third | Fourth |
+| --- | --- | --- | --- | --- |
+| Top | C3 | Rest | G3 | Rest |
+| Bottom | C4 | Rest | G3 | Rest |
+
+3. Start playback if stopped. The buzz stays on one note. Connect **Sequence · Pitch → VCO A · Pitch**. Listen for low, middle, high, middle.
+4. Unplug **VCO A · Pitch**. You are back to the steady buzz. Leave it unplugged for lesson 3.
+
+**Why were there no gaps?** Pitch holds the previous note through a rest. You need a second signal to control when the sound gets through.
+
+Pause Pulsar before playing the clip. The first two seconds have just the audio lead. The last two add Pitch.
+
+<audio controls preload="none" aria-label="Steady buzz followed by a four-note tune" src="../audio/drone-pitch.wav"></audio>
+
+## Modular 3 — Turn notes into pulses
+
+**Start with** the pattern from lesson 2 and only Saw connected to Out 1. This time you will make the patch go silent on purpose.
+
+1. Connect **VCO A · Saw → Env + VCA · Audio**. Saw now feeds two inputs. You still hear its direct connection to Out 1.
+2. Connect **Env + VCA · VCA → Output · Out 1**. The buzz disappears. A VCA is a voltage-controlled amplifier. With nothing at **CV**, its volume is turned down. Leave Master alone.
+3. Connect **Sequence · Gate → Env + VCA · CV**. A gate switches between low and high. Each note opens the amplifier briefly. Listen for four taps per second on one pitch.
+4. Reconnect **Sequence · Pitch → VCO A · Pitch**. Now you can hear both the rhythm and the tune.
+
+Pause Pulsar to compare. The clip adds the pitch lead halfway through.
+
+<audio controls preload="none" aria-label="Four taps on one pitch, then the same rhythm playing a tune" src="../audio/pulse-tune.wav"></audio>
+
+**Try a repair.** Unplug **Audio**. The gate is still opening the amplifier, but no sound arrives. Reconnect Saw to Audio. You have just found two different reasons a VCA can be silent.
+
+## Modular 4 — Soften the edges
+
+**Start with** the four leads from lesson 3. A gate opens the amplifier abruptly. An envelope lets you shape how it opens and closes.
+
+1. Connect **Sequence · Gate → Env + VCA · Gate**. Leave the existing lead to CV in place for now.
+2. On **Env + VCA**, connect its **Env** output back to its own **CV** input. This replaces the direct gate lead at CV. The gate now starts the envelope, which controls the amplifier.
+3. Turn **Attack** up slowly. Listen for the softer start. Very long attacks can make short notes hard to hear. Return it to about **4%**.
+4. Raise **Release** until the gaps start filling in. Return it to about **8%**. Unplug **Gate** and let the last note fade. Reconnect it to hear the pattern again.
+
+**Save this patch** as “Four notes”. The next experiment replaces its leads.
+
+## Modular 5 — Make the filter move
+
+**Start with** the Sequence pattern from lesson 2. Click **Drone**. This replaces all leads with **Saw → Filter Signal** and **Filter Low → Out 1**. The Sequence notes stay in memory.
+
+1. Start playback. Move Filter **Cutoff** between **25%** and **75%**. Listen for the difference between a muffled and a bright buzz. Leave it near **25%**.
+2. Click **Filter · Signal** to unplug it. Connect **VCO A · Saw → Filter · CV**. The filter is silent. CV moves the cutoff, but the filter still needs audio at Signal. Unplug **CV** and reconnect **Saw → Signal**.
+3. Connect **Env + VCA · Env → Filter · CV**. The sound stays steady until you connect **Sequence · Gate → Env + VCA · Gate**. Listen for a bright accent on each note. The oscillator keeps one pitch because nothing is connected to Pitch.
+4. Replace the lead at **Filter · CV** with **Studio CV · Sine**. Turn **LFO Rate** up and down. A low-frequency oscillator gives you a repeating sweep independent of the notes.
+
+Pause Pulsar to hear step 3. The envelope starts moving the cutoff after two seconds.
+
+<audio controls preload="none" aria-label="Dark steady tone followed by rhythmic filter accents" src="../audio/dark-bright.wav"></audio>
+
+## Modular 6 — Mix two outputs
+
+**Start with** the sweeping filter from lesson 5. Leave **Filter · Low → Output · Out 1** in place. You will blend the filtered sound with the original buzz from the same oscillator.
+
+1. Turn **Out 2** down to zero. Connect **VCO A · Saw → Output · Out 2**. The original Saw lead to Filter Signal stays connected.
+2. Open **Mixer** with **⌘7**. Make sure **Mod 1** and **Mod 2** are both unmuted. Raise the Mod 2 fader to about **10%**. Return to Modular and check that its Out 2 knob now reads the same value.
+3. In Mixer, solo **Mod 1**. You hear the sweep. The meter can fall almost to zero at the bottom of the sweep. Click its **S** again to release it, then solo **Mod 2**. You hear the steady buzz. Click **Clear Solo** to blend them.
+4. Try panning Mod 1 a little left and Mod 2 a little right. Add Hall to Mod 2 alone. Mute it and listen for the reverb fading while the sweep continues.
+
+You have one rack with two paths to the mixer. Both can share a source or carry completely different sounds. Try replacing the Saw lead at Out 2 with [a recording](#play-a-recording).
+
 ## Patch a second voice
 
 ![Modular starter rack with the six coloured Follow SQ leads between the five panels](modular-panel.png)
 
-Press **⌘6**. If you want to keep your current wiring, photograph it first. **Follow SQ** and **Drone** replace all leads. **Clear** removes all leads. These controls leave the knobs alone.
+Press **⌘6**. If you want to keep your current wiring, save a copy with **⇧⌘S**. **Follow SQ** and **Drone** replace all leads. **Clear** removes all leads. These controls leave the knobs alone.
 
 1. Choose **Follow SQ**, click **Unmute** if shown and start playback with a sounding Squelch pattern.
 2. In Studio, mute Squelch. You should still hear the Modular voice following the bass notes. The mute silences the bass audio while its pitch and gate still reach **Studio CV**.
 3. Click **Studio CV → Sine**, then **Filter → CV**. Listen for a repeating sweep. Turn **LFO Rate** to change its speed. Click the connected **CV** input to remove just that lead.
-4. Hover over a socket to trace the signal. Drag a plug from one input to another to move it. Press **Esc** to cancel. For keyboard patching, open **Patch**, choose an input and then its source.
+4. Hover over a socket to trace the signal. Drag a plug from one input to another to move it. Press **Esc** to cancel. For keyboard patching, open **Patch by input**, choose an input and then its source.
 
 To build the same voice yourself, click **Clear** and make these six connections. The first two carry the tune and timing. The envelope turns each gate into a changing volume. The last three carry sound.
 
