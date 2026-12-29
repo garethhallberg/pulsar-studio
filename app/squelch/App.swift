@@ -49,9 +49,10 @@ enum Desk: String, CaseIterable {
     /// The size a panel is drawn at. ScaledPanel fits it to a window that opens at panelWidth.
     var canvas: CGSize {
         switch self {
-        case .bass, .drums: CGSize(width: 1280, height: 820)
+        case .bass, .drums, .vector: CGSize(width: 1280, height: 820)
+        case .nova: CGSize(width: 1280, height: 930)
         case .mixer: CGSize(width: 1050, height: 680)
-        case .vector, .nova, .orbit: CGSize(width: 1050, height: 636)
+        case .orbit: CGSize(width: 1050, height: 636)
         case .studio, .modular, .song: .zero // Resizable layouts do not use ScaledPanel.
         }
     }
@@ -104,7 +105,7 @@ struct Workspace: View {
             case .modular: ModularPanel()
             case .mixer: ScaledPanel(canvas: desk.canvas) { MixerPanel() }
             case .song: SongPanel()
-            case .vector: ScaledPanel(canvas: desk.canvas) { DrumPanel(machine: .vector) }
+            case .vector: ScaledPanel(canvas: desk.canvas) { VectorPanel() }
             case .drums: ScaledPanel(canvas: desk.canvas) { PulsarPanel() }
             case .orbit: ScaledPanel(canvas: desk.canvas) { OrbitPanel() }
             case .nova: ScaledPanel(canvas: desk.canvas) { NovaPanel() }

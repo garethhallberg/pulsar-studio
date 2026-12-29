@@ -135,3 +135,31 @@ struct Rotary: View {
         }.frame(maxWidth: .infinity)
     }
 }
+
+struct SynthFader: View {
+    let label: String
+    let name: String
+    let tint: Color
+    let value: Double
+    let update: (Double) -> Void
+    var body: some View {
+        VStack(spacing: 5) {
+            Text(label).font(mono(10)).foregroundStyle(cream)
+            ZStack(alignment: .bottom) {
+                Capsule().fill(.black).frame(width: 5)
+                Capsule().fill(tint.opacity(0.7)).frame(width: 5, height: 100*value)
+                RoundedRectangle(cornerRadius: 2).fill(tint.gradient).frame(width: 23, height: 10)
+                    .overlay(Rectangle().fill(ink).frame(height: 1)).offset(y: -90*value)
+            }.frame(width: 31, height: 100).contentShape(Rectangle())
+                .gesture(DragGesture(minimumDistance: 0).onChanged { g in
+                    let next = min(1, max(0, (95-g.location.y)/90))
+                    if next.isFinite { update(next) }
+                })
+            Text("\(Int((value*100).rounded()))").font(mono(10)).foregroundStyle(tint)
+        }.accessibilityElement(children: .ignore).accessibilityLabel(name)
+            .accessibilityValue("\(Int((value*100).rounded())) percent")
+            .accessibilityAdjustableAction { direction in
+                update(min(1, max(0, value + (direction == .increment ? 0.01 : -0.01))))
+            }
+    }
+}

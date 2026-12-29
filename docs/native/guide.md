@@ -106,13 +106,13 @@ Press **⌘2** for the blue drum machine. Vector-9 starts with empty banks so yo
 
 ![Vector-9 with a four-beat kick, alternating hats, a crash and two accents](vector9-panel.png)
 
-1. Stop and choose an empty bank with **Length 16**. Click **BD** to audition the bass drum and light steps **01, 05, 09, 13**. Add **SD** on **05, 13**.
-2. Put **CH** on the same steps as BD. Put **OH** on **03, 07, 11, 15**. Press Space. Listen for the open hat between kicks.
-3. Add **CR** on **01** and **AC** on **01, 09**. Click the Crash name and shorten **Decay**. Only the crash changes.
-4. Copy this pattern into another empty bank. Remove the crash in the copy and add **RD** on **03, 07, 11, 15**. Switch banks during playback. Listen for the ride to take over at the next bar.
+1. Stop and choose an empty bank with **Length 16**. Press the **BASS DRUM** button to hear it, then light steps **01, 05, 09, 13**. Press **SNARE** and add **05, 13**. The step keys write the voice on the orange label. You can also click any lamp on the board.
+2. Put **CL HAT** on the same steps as the bass drum. Put **OPEN HAT** on **03, 07, 11, 15**. Press Space. Listen for the open hat between kicks.
+3. Add **CRASH** on **01** and **ACCENT** on **01, 09**. Press **CRASH** again and turn **Decay** down. Only the crash changes. The paper window sketches the new shape.
+4. Copy this pattern into another empty bank. Remove the crash in the copy and add **RIDE** on **03, 07, 11, 15**. Switch banks during playback. Listen for the ride to take over at the next bar.
 5. To use that variation once, open **⌘8**, select a section and choose the first bank for Vector-9 and the copy for **Last Fill**. Add the section to the order if needed. Choose **Song** and listen to its final bar.
 
-The blue bank is the one you edit. **▶** marks the sounding bank. Switching between **⌘1** and **⌘2** keeps each kit’s selected voice, banks and clipboard separate. The two drum machines share tempo and swing. For a Modular trigger, use **Modules → Vector-9** and connect **BD** to a trigger input.
+The orange bank key is the one you edit. A red bar marks the sounding bank and a brown bar marks a bank with a pattern in it. Switching between **⌘1** and **⌘2** keeps each kit’s selected voice, banks and clipboard separate. The two drum machines share tempo and swing. For a Modular trigger, use **Modules → Vector-9** and connect **BD** to a trigger input.
 
 ## Write a Squelch bass line
 
@@ -130,18 +130,18 @@ The blue bank is the one you edit. **▶** marks the sounding bank. Switching be
 
 ## Write chords on Nova-6
 
-Press **⌘4**. Start in **Pattern**, unmute Nova-6 and choose a spare bank. New banks are empty. The pink chord pads **write steps**. The row of keys along the bottom plays live and leaves the pattern alone.
+Press **⌘4**. Start in **Pattern**, unmute Nova-6 and choose a spare bank. New banks are empty. The **CHORD** keys **write steps**. The piano along the bottom plays live and leaves the pattern alone.
 
 ![Nova-6 with four chords, one held step after each and the House stab patch](nova6-panel.png)
 
-1. Stop, choose **Deep house** and **House stab**, then select step **01**. Check the length is 16. The white outline shows where the next pad goes.
+1. Stop, use **◀ ▶** to choose **Deep house**, press **House stab**, then select step **01**. Check the length is 16. The cream outline shows where the next chord goes.
 2. Press **Cm9**, **Hold**, **Rest**, **Rest**. The cursor moves four places. Repeat with **Fm9**, **Abmaj7** and **Gm7**. Start playback. Listen for four chord changes per bar.
-3. Switch to **Soft pad**. Listen to the slower attack and longer release. Try **Chorus II** and drag **Cut** in the filter section. Selecting a patch again restores its slider settings.
-4. Switch **Chords** to **Arp**. Try **Up**, then **Down**. Replace the two rests after the first chord with holds to hear more notes. Shorten **Gate** to leave more space between them.
-5. Stop and hold **A**, **D** and **G** together on the computer keyboard for a C major chord. The upper letter row supplies the black keys. **Z** and **X** shift octave. Click a bottom key to return focus to the instrument after using a menu.
+3. Switch to **Soft pad**. Listen to the slower attack and longer release. Try **Chorus II**. Drag **Cutoff** in the filter section and watch the curve in the paper window. Selecting a patch again restores its slider settings.
+4. Press **ARP**. The key beside it steps through up, down, up and down, and random. Replace the two rests after the first chord with holds to hear more notes. Shorten **Gate** to leave more space between them.
+5. Stop and hold **A**, **D** and **G** together on the computer keyboard for a C major chord. The upper letter row supplies the black keys. **Z** and **X** shift octave. Click a piano key to return focus to the instrument after using a menu.
 6. To hear two short offbeat chords, choose a fresh bank, **Detroit stabs**, **House stab** and **Chords**. Set Gate near **19%**. Put **Cm11** on **03** and **11** only. Play it against a four-beat kick.
 
-**Banks and sets.** Copy and Paste transfer the step pattern and length. The chord set and sound apply across all eight banks. Changing the set revoices every bank. Use **⌘8** to assign Nova-6 banks and fills to sections. A dash on a sequencer key means Hold, a dot means Rest.
+**Banks and sets.** Copy and Paste transfer the step pattern and length. The chord set and sound apply across all eight banks. Changing the set revoices every bank. Use **⌘8** to assign Nova-6 banks and fills to sections. An orange step key has a chord, an orange bar means Hold and a plain key means Rest. The board above stacks the notes of each chord. Click a column to select that step.
 
 ## Play a lead on Orbit-1
 

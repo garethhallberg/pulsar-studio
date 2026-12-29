@@ -31,7 +31,7 @@ extension View {
 }
 
 /// Repeatable noise, so a panel has the same grain on every launch.
-private struct Grain {
+struct Grain {
     private var state: UInt64
     init(_ seed: UInt64) { state = (seed &* 0x9E37_79B9_7F4A_7C15) | 1 }
     mutating func next() -> Double {
@@ -394,6 +394,47 @@ private struct KnobCap: View {
 
 /// A knob centred on its own frame. Drag up or down; double-click to reset.
 /// The caption shows the value while the pointer is over the knob.
+/// Turns any knob: drag up or down, double-click to reset. `watch` hears when its value should show.
+struct KnobTurn: ViewModifier {
+    let title: String
+    let fraction: Double
+    let reading: String
+    let increment: Double
+    let reset: () -> Void
+    let watch: (Bool) -> Void
+    let turn: (Double) -> Void
+    @State private var origin: Double?
+    @State private var hovering = false
+
+    private func finishDrag() {
+        origin = nil
+        if !hovering { watch(false) }
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .contentShape(Circle().inset(by: -6))
+            .onHover { over in
+                hovering = over
+                if origin == nil { watch(over) }
+            }
+            .gesture(DragGesture(minimumDistance: 1).onChanged { drag in
+                if origin == nil { watch(true) }
+                let start = origin ?? fraction
+                origin = start
+                let next = start - Double(drag.translation.height) / 170
+                if next.isFinite { turn(min(1, max(0, next))) }
+            }.onEnded { _ in finishDrag() })
+            .onTapGesture(count: 2, perform: reset)
+            .help("Drag up or down to adjust \(title.lowercased()). Double-click to reset.")
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(title).accessibilityValue(reading)
+            .accessibilityAdjustableAction { direction in
+                turn(min(1, max(0, fraction + (direction == .increment ? increment : -increment))))
+            }
+    }
+}
+
 struct DeckDial: View {
     let title: String
     let fraction: Double
@@ -405,13 +446,7 @@ struct DeckDial: View {
     let reset: () -> Void
     var watch: (Bool) -> Void = { _ in }
     let turn: (Double) -> Void
-    @State private var origin: Double?
-    @State private var hovering = false
-
-    private func finishDrag() {
-        origin = nil
-        if !hovering { watch(false) }
-    }
+    @State private var showing = false
 
     var body: some View {
         ZStack {
@@ -424,30 +459,16 @@ struct DeckDial: View {
                 .rotationEffect(.degrees(-135 + 270 * min(1, max(0, fraction))))
         }
         .frame(width: radius * 2, height: radius * 2)
-        .contentShape(Circle().inset(by: -6))
-        .onHover { over in
-            hovering = over
-            if origin == nil { watch(over) }
-        }
-        .gesture(DragGesture(minimumDistance: 1).onChanged { drag in
-            if origin == nil { watch(true) }
-            let start = origin ?? fraction
-            origin = start
-            let next = start - Double(drag.translation.height) / 170
-            if next.isFinite { turn(min(1, max(0, next))) }
-        }.onEnded { _ in finishDrag() })
-        .onTapGesture(count: 2, perform: reset)
+        .modifier(KnobTurn(title: title, fraction: fraction, reading: reading, increment: increment, reset: reset,
+                           watch: { on in
+                               showing = on
+                               watch(on)
+                           }, turn: turn))
         .overlay(alignment: .bottom) {
             if caption {
-                Engraved(hovering || origin != nil ? reading : title, size: radius > 60 ? 15 : 12)
-                    .offset(y: radius > 60 ? 46 : 32).allowsHitTesting(false)
+                Engraved(showing ? reading : title, size: radius > 60 ? 15 : 12)
+                    .offset(y: radius > 60 ? 46 : 32).allowsHitTesting(false).accessibilityHidden(true)
             }
-        }
-        .help("Drag up or down to adjust \(title.lowercased()). Double-click to reset.")
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(title).accessibilityValue(reading)
-        .accessibilityAdjustableAction { direction in
-            turn(min(1, max(0, fraction + (direction == .increment ? increment : -increment))))
         }
     }
 }

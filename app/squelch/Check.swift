@@ -337,7 +337,7 @@ extension Studio {
     try draw(Panel(synth: s), to: url)
     try draw(PulsarPanel(), to: url.deletingLastPathComponent().appendingPathComponent("pulsar16-panel.png"))
     s.vectorKit.banks[0] = vectorBeat
-    try draw(DrumPanel(machine: .vector), to: url.deletingLastPathComponent().appendingPathComponent("vector9-panel.png"))
+    try draw(VectorPanel(), to: url.deletingLastPathComponent().appendingPathComponent("vector9-panel.png"))
     s.vectorKit = .vector
     s.nova.banks[0].steps = [0,-2,-1,-1,1,-2,-1,-1,2,-2,-1,-1,3,-2,-1,-1]
     try draw(NovaPanel(), to: url.deletingLastPathComponent().appendingPathComponent("nova6-panel.png"))

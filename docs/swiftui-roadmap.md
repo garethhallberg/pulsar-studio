@@ -153,7 +153,8 @@ Use a working copy of `~/Music/Pulsar/acid_1.json` outside the repository. Keep 
 See [the design notes](design.md#where-it-stands) for the look of each window.
 
 - [x] Build the Studio Deck parts and redraw Squelch-03 and Pulsar-16.
-- [ ] Redraw Vector-9, Nova-6 and Orbit-1 in Bakelite.
+- [x] Redraw Vector-9 and Nova-6 in Bakelite.
+- [ ] Redraw Orbit-1 in Bakelite.
 - [ ] Redraw Modular, Studio, Mixer and Song.
 - [ ] Show the track length in Song.
 - [ ] Record a take in passes, one instrument at a time, with the earlier moves playing back.

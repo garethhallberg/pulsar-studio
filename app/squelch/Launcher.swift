@@ -1,6 +1,7 @@
 import SwiftUI
 
 let vectorTint = Color(red: 0.37, green: 0.78, blue: 1)
+let rose = Color(red: 1, green: 0.48, blue: 0.71)
 let lime = Color(red: 0.73, green: 0.97, blue: 0.29)
 let chassis = Color(red: 0.13, green: 0.14, blue: 0.15)
 

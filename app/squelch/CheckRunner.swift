@@ -78,12 +78,11 @@ func requireCheck(_ passed: Bool, _ message: String = #function,
     try requireCheck(WindowFrame.titleIsVisible(panel, on: [main, external]))
     try requireCheck(!WindowFrame.titleIsVisible(panel, on: [main]), "Restore an off-screen panel to the main display")
     try requireCheck(Desk.panelWidth == 1050)
-    for desk in [Desk.bass, .drums] {
+    for desk in [Desk.bass, .drums, .vector] {
         try requireCheck(desk.canvas == CGSize(width: 1280, height: 820), desk.title)
     }
-    for desk in [Desk.vector, .nova, .orbit] {
-        try requireCheck(desk.canvas == CGSize(width: 1050, height: 636), desk.title)
-    }
+    try requireCheck(Desk.nova.canvas == CGSize(width: 1280, height: 930))
+    try requireCheck(Desk.orbit.canvas == CGSize(width: 1050, height: 636))
     try requireCheck(Desk.mixer.canvas == CGSize(width: 1050, height: 680))
     // Notes on the glass line up with their keys, and every key can be clicked.
     for width: CGFloat in [1108, 1192] {
@@ -91,6 +90,9 @@ func requireCheck(_ passed: Bool, _ message: String = #function,
         try requireCheck(abs(columns.x(15) + columns.cell - width) < 0.01)
         for i in 0..<16 { try requireCheck(columns.step(at: columns.x(i) + columns.cell / 2) == i) }
     }
+    // The last step fits on the neon board, and every step key can be clicked.
+    try requireCheck(LampColumns.x(15) + LampColumns.cell <= 968)
+    for i in 0..<16 { try requireCheck(LampColumns.step(at: LampColumns.x(i) + LampColumns.cell / 2) == i) }
     try requireCheck(VU.travel(peak: 0) == 0 && VU.travel(peak: .nan) == 0 && VU.travel(peak: 9) == 1)
     try requireCheck(abs(VU.travel(peak: VU.reference) - VU.travel(db: 0)) < 0.0001)
 }
