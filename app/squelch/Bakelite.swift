@@ -485,7 +485,6 @@ struct BakeliteDial: View {
 
     var body: some View {
         ZStack {
-            NumberScale(radius: radius)
             Circle().fill(RadialGradient(colors: [tone(0xFFFBEC), tone(0xEFDFB4), tone(0xB99A5E)],
                                          center: UnitPoint(x: 0.38, y: 0.28), startRadius: 0, endRadius: radius * 1.7))
                 .overlay(Circle().strokeBorder(tone(0x785A28).opacity(0.35), lineWidth: 2).padding(radius * 0.12))
@@ -503,6 +502,8 @@ struct BakeliteDial: View {
             }.rotationEffect(.degrees(-135 + 270 * min(1, max(0, fraction))))
         }
         .frame(width: radius * 2, height: radius * 2)
+        // Behind the knob rather than beside it, or its extra width would stretch the knob.
+        .background { NumberScale(radius: radius) }
         .modifier(KnobTurn(title: title, fraction: fraction, reading: reading, increment: increment,
                            reset: reset, watch: { showing = $0 }, turn: turn))
         .overlay(alignment: .bottom) {

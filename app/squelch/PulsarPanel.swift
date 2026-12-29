@@ -51,7 +51,7 @@ struct PulsarPanel: View {
             grid
             Text(machine.ids[selected]).font(mono(24)).foregroundStyle(Metal.lamp)
                 .accessibilityLabel(machine.voices[selected] + " steps").place(44, bay + 278, 60, 40)
-            ForEach(0..<16) { i in stepKey(i) }
+            steps
             Text("KIT LEVEL").font(mono(12)).tracking(2).foregroundStyle(Metal.dimText)
                 .place(40, bay + 358, 100, 36)
             DeckFader(title: "Kit level", value: kit.level) { studio.drumLevel($0) }
@@ -185,8 +185,18 @@ struct PulsarPanel: View {
                 ForEach(0..<16) { i in
                     cell(row, i).place(84 + columns.x(i), 5 + CGFloat(row) * 13.6, columns.cell, 13.6)
                 }
+                slide(row).place(84, 5 + CGFloat(row) * 13.6, columns.width, 13.6)
             }
         }.modifier(SmokedGlass()).place(44, bay + 78, 1192, 174)
+    }
+
+    @ViewBuilder private var steps: some View {
+        ForEach(0..<16) { i in stepKey(i) }
+        slide(selected).place(128, bay + 272, columns.width, 56)
+    }
+
+    private func slide(_ row: Int) -> some View {
+        StepSlide(cell: columns.cell, left: columns.x) { i, first in studio.toggle(row, i, audition: first) }
     }
 
     private func cell(_ row: Int, _ i: Int) -> some View {

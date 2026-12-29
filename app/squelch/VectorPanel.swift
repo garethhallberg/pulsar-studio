@@ -31,7 +31,7 @@ struct VectorPanel: View {
             board
             LabelTape(Self.tapes[selected], colours: Bake.orangeTape, size: 13)
                 .frame(width: 104, alignment: .leading).place(62, 630, 104, 28)
-            ForEach(0..<16) { i in stepKey(i) }
+            steps
             strip.place(62, 704, 968, 78)
             rightColumn
         }
@@ -116,8 +116,20 @@ struct VectorPanel: View {
                 ForEach(0..<16) { i in
                     lamp(row, i).place(LampColumns.x(i), 8.2 + CGFloat(row) * 18.6, LampColumns.cell, 18.6)
                 }
+                slide(row).place(0, 8.2 + CGFloat(row) * 18.6, 968, 18.6)
             }
         }.place(62, 352, 968, 240)
+    }
+
+    @ViewBuilder private var steps: some View {
+        ForEach(0..<16) { i in stepKey(i) }
+        slide(selected).place(62, 612, 968, 64)
+    }
+
+    private func slide(_ row: Int) -> some View {
+        StepSlide(cell: LampColumns.cell, left: LampColumns.x) { i, first in
+            studio.toggle(row, i, audition: first, machine: .vector)
+        }
     }
 
     private func lamp(_ row: Int, _ i: Int) -> some View {

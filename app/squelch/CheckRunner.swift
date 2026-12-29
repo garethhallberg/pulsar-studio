@@ -93,6 +93,14 @@ func requireCheck(_ passed: Bool, _ message: String = #function,
     // The last step fits on the neon board, and every step key can be clicked.
     try requireCheck(LampColumns.x(15) + LampColumns.cell <= 968)
     for i in 0..<16 { try requireCheck(LampColumns.step(at: LampColumns.x(i) + LampColumns.cell / 2) == i) }
+    // A slide toggles each step once, in order, and a fast one skips none.
+    var run = StepRun()
+    func slide(_ x: CGFloat) -> [Int] { run.reach(x, cell: LampColumns.cell, left: LampColumns.x) }
+    try requireCheck(slide(LampColumns.x(2) + 10) == [2])
+    try requireCheck(slide(LampColumns.x(2) + 20) == [])
+    try requireCheck(slide(LampColumns.x(6) + 10) == [3, 4, 5, 6])
+    try requireCheck(slide(LampColumns.x(0) + 10) == [1, 0])
+    try requireCheck(slide(2000) == Array(7..<16))
     try requireCheck(VU.travel(peak: 0) == 0 && VU.travel(peak: .nan) == 0 && VU.travel(peak: 9) == 1)
     try requireCheck(abs(VU.travel(peak: VU.reference) - VU.travel(db: 0)) < 0.0001)
 }

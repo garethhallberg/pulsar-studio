@@ -82,7 +82,7 @@ Close the bass window while the groove plays. You should still hear the bass. Pr
 ![Pulsar-16 with a column of knobs for each voice, the pattern on dark glass and sixteen silver step keys](pulsar16-panel.png)
 
 1. Stop playback and press **⌘1**. Pick an unused bank, for example **B**. Set **Length** to **16**. Start with an empty grid. **Clear** erases the selected pattern after confirmation.
-2. Click the **BD** key under its knobs to hear the bass drum. The key lights and the step keys below now belong to BD. Click step keys **01**, **05**, **09** and **13**. Those four cells light up in the BD row on the glass.
+2. Click the **BD** key under its knobs to hear the bass drum. The key lights and the step keys below now belong to BD. Click step keys **01**, **05**, **09** and **13**. Those four cells light up in the BD row on the glass. To write several at once, press a step and slide along the row. Each step you cross switches on or off once. This works on the glass and on Vector-9 too.
 3. Add the remaining hits below by clicking cells on the glass. Each click switches a cell on or off, whichever voice is selected.
 
 | Row | Steps to light | Listen for |
@@ -106,7 +106,7 @@ Press **⌘2** for the blue drum machine. Vector-9 starts with empty banks so yo
 
 ![Vector-9 with a four-beat kick, alternating hats, a crash and two accents](vector9-panel.png)
 
-1. Stop and choose an empty bank with **Length 16**. Press the **BASS DRUM** button to hear it, then light steps **01, 05, 09, 13**. Press **SNARE** and add **05, 13**. The step keys write the voice on the orange label. You can also click any lamp on the board.
+1. Stop and choose an empty bank with **Length 16**. Press the **BASS DRUM** button to hear it, then light steps **01, 05, 09, 13**. Press **SNARE** and add **05, 13**. The step keys write the voice on the orange label. You can also click any lamp on the board, or press and slide along a row.
 2. Put **CL HAT** on the same steps as the bass drum. Put **OPEN HAT** on **03, 07, 11, 15**. Press Space. Listen for the open hat between kicks.
 3. Add **CRASH** on **01** and **ACCENT** on **01, 09**. Press **CRASH** again and turn **Decay** down. Only the crash changes. The paper window sketches the new shape.
 4. Copy this pattern into another empty bank. Remove the crash in the copy and add **RIDE** on **03, 07, 11, 15**. Switch banks during playback. Listen for the ride to take over at the next bar.
