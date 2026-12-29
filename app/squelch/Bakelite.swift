@@ -1,7 +1,7 @@
 import SwiftUI
 
 // Bakelite: hammered enamel in an oak case, with cream pointer knobs, label tape
-// and neon lamps. Shared by Vector-9, Nova-6 and later Orbit-1.
+// and neon lamps. Shared by Vector-9, Nova-6 and Orbit-1.
 
 func condensed(_ size: CGFloat, _ weight: Font.Weight = .semibold) -> Font {
     .system(size: size, weight: weight).width(.condensed)
@@ -78,11 +78,13 @@ enum Bake {
     }()
 }
 
-private struct Oak: View {
+struct Oak: View {
+    var top = tone(0xB98046)
+    var bottom = tone(0x83522A)
     var body: some View {
         Canvas { ctx, size in
             ctx.fill(Path(CGRect(origin: .zero, size: size)),
-                     with: .linearGradient(Gradient(colors: [tone(0xB98046), tone(0x83522A)]),
+                     with: .linearGradient(Gradient(colors: [top, bottom]),
                                            startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)))
             var grain = Grain(23)
             var x: CGFloat = 0
@@ -101,12 +103,11 @@ private struct Oak: View {
     }
 }
 
-struct EnamelCase: View {
+struct EnamelFace: View {
     let top: Color
     let bottom: Color
     var body: some View {
         GeometryReader { geo in
-            Oak()
             ZStack {
                 LinearGradient(colors: [top, bottom], startPoint: .top, endPoint: .bottom)
                 Hammertone.tile?.resizable(resizingMode: .tile)
@@ -115,6 +116,17 @@ struct EnamelCase: View {
                 RadialGradient(colors: [.black.opacity(0.28), .clear], center: UnitPoint(x: 0.85, y: 1),
                                startRadius: 0, endRadius: geo.size.width * 0.55)
             }
+        }
+    }
+}
+
+struct EnamelCase: View {
+    let top: Color
+    let bottom: Color
+    var body: some View {
+        GeometryReader { geo in
+            Oak()
+            EnamelFace(top: top, bottom: bottom)
             .overlay(Rectangle().strokeBorder(.white.opacity(0.28)))
             .frame(width: geo.size.width - 52, height: geo.size.height)
             .shadow(color: .black.opacity(0.7), radius: 7)
@@ -396,15 +408,26 @@ struct BakeliteBanks: View {
 
 struct BakeliteLength: View {
     let length: Int
+    var limit = 16
     let update: (Int) -> Void
+    @State private var origin: Int?
     var body: some View {
         HStack(spacing: 8) {
             bakeKey("−", size: 20) { update(length - 1) }.frame(width: 38)
                 .disabled(length <= 1).accessibilityLabel("Shorten pattern")
             NeonText(text: String(length), size: 26).modifier(NeonWindow()).frame(width: 50)
+                .contentShape(Rectangle())
+                .gesture(DragGesture(minimumDistance: 1).onChanged { drag in
+                    let start = origin ?? length
+                    origin = start
+                    // The whole range takes the same reach, whether it is 16 steps or 64.
+                    let next = min(limit, max(1, start - Int((drag.translation.height * CGFloat(limit) / 160).rounded())))
+                    if next != length { update(next) }
+                }.onEnded { _ in origin = nil })
+                .help("Drag up or down to change the length")
                 .accessibilityLabel("Pattern length").accessibilityValue(String(length))
             bakeKey("+", size: 20) { update(length + 1) }.frame(width: 38)
-                .disabled(length >= 16).accessibilityLabel("Lengthen pattern")
+                .disabled(length >= limit).accessibilityLabel("Lengthen pattern")
         }
     }
 }
@@ -416,6 +439,7 @@ struct PatternStrip<Trailing: View>: View {
     let filled: (Int) -> Bool
     let choose: (Int) -> Void
     let length: Int
+    var limit = 16
     let update: (Int) -> Void
     @ViewBuilder let trailing: () -> Trailing
     var body: some View {
@@ -423,7 +447,7 @@ struct PatternStrip<Trailing: View>: View {
             LabelTape("BANK")
             BakeliteBanks(selected: selected, playing: playing, filled: filled, choose: choose)
             LabelTape("STEPS").padding(.leading, 8)
-            BakeliteLength(length: length, update: update)
+            BakeliteLength(length: length, limit: limit, update: update)
             Spacer(minLength: 0)
             HStack(spacing: 7) { trailing() }
         }
@@ -551,6 +575,83 @@ struct BakeliteFader: View {
     }
 }
 
+/// A small pointer switch with its setting printed beside it. Click for the next setting,
+/// or right-click to pick one.
+struct BakeliteSwitch: View {
+    let title: String
+    let options: [String]
+    let index: Int
+    let choose: (Int) -> Void
+    private var at: Int { min(options.count - 1, max(0, index)) }
+    private func angle(_ i: Int) -> Double { -60 + 120 * Double(i) / Double(max(1, options.count - 1)) }
+
+    var body: some View {
+        Button { choose((at + 1) % options.count) } label: {
+            HStack(spacing: 9) {
+                ZStack {
+                    ForEach(options.indices, id: \.self) { i in
+                        Capsule().fill(Bake.print).frame(width: 1.6, height: 5).offset(y: -24)
+                            .rotationEffect(.degrees(angle(i)))
+                    }
+                    Circle().fill(RadialGradient(colors: [tone(0xFFFBEC), tone(0xEFDFB4), tone(0xB99A5E)],
+                                                 center: UnitPoint(x: 0.38, y: 0.28), startRadius: 0, endRadius: 31))
+                        .overlay(Circle().stroke(tone(0x462D0A).opacity(0.6)))
+                        .shadow(color: .black.opacity(0.45), radius: 2, x: 1, y: 4).frame(width: 36, height: 36)
+                    ZStack {
+                        Beak().fill(LinearGradient(colors: [tone(0xFFFDF2), tone(0xD9C08A)], startPoint: .leading, endPoint: .trailing))
+                            .overlay(Beak().stroke(tone(0x462D0A).opacity(0.7)))
+                        Capsule().fill(Bake.brown).frame(width: 2, height: 18).offset(y: -9)
+                    }.frame(width: 36, height: 36).rotationEffect(.degrees(angle(at)))
+                }.frame(width: 50, height: 50)
+                VStack(alignment: .leading, spacing: 3) {
+                    LabelTape(title, size: 12)
+                    PrintedLabel(options[at], size: 16)
+                }
+                Spacer(minLength: 0)
+            }.contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .contextMenu {
+            ForEach(options.indices, id: \.self) { i in Button(options[i]) { choose(i) } }
+        }
+        .help("Click for the next setting, or right-click to choose")
+        .accessibilityLabel(title).accessibilityValue(options[at])
+    }
+}
+
+struct FaderGroup {
+    let title: String
+    let x: CGFloat
+    let faders: [(id: Int, label: String, name: String)]
+}
+
+/// Titled groups of faders on their recessed plates, placed on the panel's own canvas.
+struct FaderWall: View {
+    let groups: [FaderGroup]
+    let pitch: CGFloat
+    let values: [Double]
+    let update: (Int, Double) -> Void
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            ForEach(groups.indices, id: \.self) { g in
+                let group = groups[g]
+                let width = CGFloat(group.faders.count) * pitch
+                LabelTape(group.title, size: 13).frame(width: 90).place(group.x + width / 2 - 46, 176, 90, 24)
+                RoundedRectangle(cornerRadius: 7).fill(.black.opacity(0.2))
+                    .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(.white.opacity(0.1)))
+                    .place(group.x - 1, 204, width, 166)
+                ForEach(group.faders.indices, id: \.self) { at in
+                    let fader = group.faders[at]
+                    BakeliteFader(label: fader.label, name: fader.name, value: values[fader.id]) { next in
+                        update(fader.id, next)
+                    }.place(group.x + CGFloat(at) * pitch, 212, pitch - 2, 154)
+                }
+            }
+        }
+    }
+}
+
 private struct FaderScale: View {
     var body: some View {
         Canvas { ctx, size in
@@ -566,6 +667,17 @@ private struct FaderScale: View {
 
 // MARK: - Sixteen steps
 
+/// A cream outline around the step being edited.
+struct StepCursor: View {
+    let shown: Bool
+    var body: some View {
+        if shown {
+            RoundedRectangle(cornerRadius: 10).strokeBorder(Bake.print, lineWidth: 2).padding(-5)
+                .offset(y: 2).allowsHitTesting(false)
+        }
+    }
+}
+
 /// Step keys and the lamps above them share these columns.
 enum LampColumns {
     static let cell: CGFloat = 46
@@ -573,5 +685,167 @@ enum LampColumns {
     static func x(_ i: Int) -> CGFloat { 113 + CGFloat(i) * 51 + CGFloat(i / 4) * 10 }
     static func step(at x: CGFloat) -> Int? {
         (0..<16).first { x >= self.x($0) - 2.5 && x <= self.x($0) + cell + 2.5 }
+    }
+}
+
+// MARK: - Paper and piano
+
+/// What the paper window draws. Every value runs from 0 to 1, and `width` narrows the pulse.
+struct SoundShape {
+    var saw = 0.0, pulse = 0.0, sub = 0.0, noise = 0.0, width = 0.0
+    var highPass = 0.0, cutoff = 0.5, resonance = 0.0
+    var attack = 0.0, decay = 0.3, sustain = 0.5, release = 0.2
+}
+
+/// Wave, filter and envelope, drawn from the faders. A guide to the shape, not a measurement.
+struct SoundDrawing: View {
+    let sound: SoundShape
+
+    var body: some View {
+        Canvas { ctx, size in
+            for (text, x) in [("WAVE", 16.0), ("FILTER", 118.0), ("ENVELOPE", 256.0)] {
+                ctx.draw(Text(text).font(condensed(15)).foregroundStyle(Bake.brown),
+                         at: CGPoint(x: x, y: 18), anchor: .leading)
+            }
+            for x in [104.0, 242.0] {
+                ctx.fill(Path(CGRect(x: x, y: 14, width: 1, height: size.height - 24)), with: .color(Bake.brown.opacity(0.3)))
+            }
+            let pen = StrokeStyle(lineWidth: 2.4, lineJoin: .round)
+            ctx.stroke(wave(CGRect(x: 16, y: 42, width: 72, height: 42)), with: .color(Bake.trace), style: pen)
+            for (shape, box) in [(filter(CGRect(x: 118, y: 34, width: 110, height: 56)), CGRect(x: 118, y: 34, width: 110, height: 56)),
+                                 (envelope(CGRect(x: 256, y: 38, width: 94, height: 52)), CGRect(x: 256, y: 38, width: 94, height: 52))] {
+                var area = shape
+                area.addLine(to: CGPoint(x: box.maxX, y: box.maxY))
+                area.addLine(to: CGPoint(x: box.minX, y: box.maxY))
+                area.closeSubpath()
+                ctx.fill(area, with: .color(Bake.trace.opacity(0.13)))
+                ctx.stroke(shape, with: .color(Bake.trace), style: pen)
+            }
+        }
+        .accessibilityElement(children: .ignore).accessibilityLabel("Drawing of the wave, filter and envelope")
+    }
+
+    /// Three cycles of the chosen waves added together.
+    private func wave(_ box: CGRect) -> Path {
+        let total = max(1, sound.saw + sound.pulse + sound.sub + sound.noise)
+        let duty = 0.5 - sound.width * 0.35
+        var grain = Grain(5)
+        var path = Path()
+        let count = 144
+        for i in 0...count {
+            let cycles = Double(i) / Double(count) * 3
+            let phase = cycles.truncatingRemainder(dividingBy: 1)
+            let square = phase < duty ? sound.pulse : 0
+            // The sub runs an octave down, so it takes two cycles to repeat.
+            let below = cycles.truncatingRemainder(dividingBy: 2) < 1 ? sound.sub : 0
+            let height = (sound.saw * phase + square + below + sound.noise * grain.next()) / total
+            let point = CGPoint(x: box.minX + box.width * CGFloat(i) / CGFloat(count), y: box.maxY - box.height * CGFloat(height))
+            if i == 0 { path.move(to: point) } else { path.addLine(to: point) }
+        }
+        return path
+    }
+
+    private func filter(_ box: CGRect) -> Path {
+        let high = sound.highPass, cut = sound.cutoff, resonance = sound.resonance
+        var path = Path()
+        for i in 0...80 {
+            let f = Double(i) / 80
+            let d = (f - cut) * 9
+            let slope = 1 / (1 + exp(d * 1.6)) * 0.6
+            let peak = resonance * 0.4 * exp(-(d * 2.1) * (d * 2.1))
+            let bass = high < 0.01 ? 1 : 1 / (1 + exp((high * 0.6 - f) * 22))
+            let point = CGPoint(x: box.minX + box.width * CGFloat(f), y: box.maxY - box.height * CGFloat((slope + peak) * bass))
+            if i == 0 { path.move(to: point) } else { path.addLine(to: point) }
+        }
+        return path
+    }
+
+    private func envelope(_ box: CGRect) -> Path {
+        let share = box.width / 3.4
+        let top = box.minY + 2, sustain = box.maxY - (box.height - 2) * CGFloat(sound.sustain)
+        let peak = box.minX + 2 + share * CGFloat(sound.attack)
+        let settled = peak + 2 + share * CGFloat(sound.decay)
+        let end = box.maxX
+        let release = end - 2 - share * CGFloat(sound.release)
+        var path = Path()
+        path.move(to: CGPoint(x: box.minX, y: box.maxY))
+        path.addLine(to: CGPoint(x: peak, y: top))
+        path.addCurve(to: CGPoint(x: settled, y: sustain),
+                      control1: CGPoint(x: peak + (settled - peak) * 0.25, y: top + (sustain - top) * 0.7),
+                      control2: CGPoint(x: peak + (settled - peak) * 0.6, y: sustain))
+        path.addLine(to: CGPoint(x: release, y: sustain))
+        path.addCurve(to: CGPoint(x: end, y: box.maxY),
+                      control1: CGPoint(x: release + (end - release) * 0.25, y: sustain + (box.maxY - sustain) * 0.7),
+                      control2: CGPoint(x: release + (end - release) * 0.6, y: box.maxY))
+        return path
+    }
+}
+
+/// Three octaves of keys, some marked with the computer keyboard's letters.
+struct BenchPiano: View {
+    let start: Int
+    let letters: [String]
+    /// The key, counted from the left, that carries the first letter.
+    var firstLetter = 12
+    let sounding: Set<Int>
+    let press: (Int) -> Void
+    let release: (Int) -> Void
+    private static let white = [0, 2, 4, 5, 7, 9, 11]
+    // Each black key sits on the join after this many white keys.
+    private static let black = [(1, 1), (3, 2), (6, 4), (8, 5), (10, 6)]
+    private let pitch: CGFloat = 1020 / 22
+    @State private var down: Int?
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            RoundedRectangle(cornerRadius: 5).fill(tone(0x0A0A0B))
+                .shadow(color: .black.opacity(0.5), radius: 5, y: 4)
+            ForEach(0..<22) { i in
+                key(i / 7 * 12 + Self.white[i % 7], dark: false).place(6 + CGFloat(i) * pitch, 4, pitch - 2, 78)
+            }
+            ForEach(0..<15) { i in
+                let place = Self.black[i % 5]
+                key(i / 5 * 12 + place.0, dark: true)
+                    .place(6 + CGFloat(i / 5 * 7 + place.1) * pitch - 15, 4, 28, 48)
+            }
+        }
+    }
+
+    private func key(_ offset: Int, dark: Bool) -> some View {
+        let note = start + offset
+        let lit = sounding.contains(note)
+        let letter = letters.indices.contains(offset - firstLetter) ? letters[offset - firstLetter].uppercased() : ""
+        let shape = UnevenRoundedRectangle(topLeadingRadius: 2, bottomLeadingRadius: 5,
+                                           bottomTrailingRadius: 5, topTrailingRadius: 2)
+        let colours: [Color] = lit ? [tone(0xF7AD6A), tone(0xD9702A)]
+            : dark ? [tone(0x17181A), tone(0x34363B)] : [tone(0xFFFDF6), tone(0xECE5D3)]
+        return Text(letter).font(condensed(15, .bold))
+            .foregroundStyle(dark && !lit ? Bake.print : tone(0x2B1D10)).padding(.bottom, 6)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+            .background(shape.fill(LinearGradient(colors: colours, startPoint: .top, endPoint: .bottom)))
+            .overlay(alignment: .top) { Rectangle().fill(.white.opacity(dark ? 0.3 : 0.9)).frame(height: 1) }
+            .offset(y: lit ? 2 : 0)
+            .background(shape.fill(dark ? Color.black : tone(0xA59E8C)).offset(y: 4)
+                .shadow(color: .black.opacity(dark ? 0.5 : 0), radius: 3, y: 3))
+            .contentShape(Rectangle())
+            .gesture(DragGesture(minimumDistance: 0).onChanged { _ in
+                // One press, however far the pointer moves while held.
+                guard down != note else { return }
+                down = note
+                press(note)
+            }.onEnded { _ in
+                down = nil
+                release(note)
+            })
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(pitches[offset % 12]) \(note / 12 - 1)")
+            .accessibilityAddTraits(lit ? [.isButton, .isSelected] : .isButton)
+            .accessibilityAction {
+                press(note)
+                Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(400))
+                    release(note)
+                }
+            }
     }
 }

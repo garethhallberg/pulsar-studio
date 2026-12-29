@@ -22,7 +22,7 @@ Open this guide from **Help → Pulsar Native Tutorials**. Keep it beside the in
 | ⇧⌘E | Export Audio | Save a stereo WAV |
 | Space | Any studio window | Start or stop everything together |
 
-![Studio with Record, Play Take, Clear, six instruments, Mixer and Song](studio-launcher.png)
+![Studio with a level meter, the song display, Record and Start, a strip for each instrument, Mixer and Song](studio-launcher.png)
 
 **Before changing anything**, press **⌘S** to save a copy of your local session as a song. The drum and bass lessons use spare banks. Check yours first. Modular has one current patch. Save the patch as a song before replacing its wiring. Loading another recording into a sample slot replaces the app’s copy. Your original file stays where it was.
 
@@ -44,7 +44,7 @@ Recordings travel inside the song. The whole song must fit within **128 MiB**, i
 ## Play the song order
 
 1. Open **Ghost Circuit.pulsar.json** and press **⌘0**. The highlighted button shows the mode saved in the file. Choose **Song** to follow the arrangement. Some examples, including Seven Steps, start in Pattern.
-2. Press **⌘8** or click the cream **Song** button in Studio. Start playback. A solid block follows the engine. The amber **BAR** display counts within the current section. **2 / 4** means the second bar of a four-bar section. The order loops after the last block.
+2. Press **⌘8** or click the silver **Song** key at the bottom of Studio. Start playback. A solid block follows the engine. The amber **BAR** display counts within the current section. **2 / 4** means the second bar of a four-bar section. The order loops after the last block.
 3. Click a block to inspect its section. In Song mode, **double-click a block** to jump straight to its first beat. If playback is stopped, the outlined play symbol marks where **Start** will begin. Repeated sections have separate starting points. Finish recording a take before jumping. **Off** lets an instrument sit out. **Last Fill** substitutes a bank on the last bar. Check the **M** buttons for section mutes. A bank can be active while its instrument is muted.
 4. Click **Cue** beside a section to loop it. During playback it takes over at the next bar. Click **Song** to restart the order from the top on the next bar, or **Pattern** to hear the banks selected on the instrument panels.
 
@@ -70,9 +70,9 @@ Each song holds up to 16 sections and 64 order entries. The local session rememb
 ## Start a groove and hear swing
 
 1. Press **⌘0** and select **Pattern**. Drag **Master** down to a comfortable starting level. Drag knobs vertically and double-click a knob to restore its starting value.
-2. Check the six **Mute** buttons. A coral button means muted. Mute Modular, Orbit-1, Nova-6 and Vector-9 and unmute Pulsar-16 and bass.
-3. On a fresh install both instruments have a pattern in **A**. Click **Start**. The strip under the title counts the 16 steps. If you have already edited A, use the next two lessons to build your own patterns.
-4. Drag **Tempo** to **120**. Press **⌘3** and check the BPM display. Change it there and look back at Studio. Both windows control the same clock.
+2. Check the six **Mute** buttons. A red lamp means muted. Mute Modular, Orbit-1, Nova-6 and Vector-9 and unmute Pulsar-16 and bass.
+3. On a fresh install both instruments have a pattern in **A**. Click **Start**. The lamps on the glass count the 16 steps. If you have already edited A, use the next two lessons to build your own patterns.
+4. Drag the **BPM** counter to **120**. Press **⌘3** and check the BPM display. Change it there and look back at Studio. Both windows control the same clock.
 5. Move **Swing** from zero to about **30%**. Listen for pairs of short and long gaps. If your pattern plays only on odd-numbered steps, add a closed hat on step **04** in the next lesson to hear the delay clearly.
 
 Close the bass window while the groove plays. You should still hear the bass. Press **⌘3** to bring it back, then **Space** to stop.
@@ -145,15 +145,15 @@ Press **⌘4**. Start in **Pattern**, unmute Nova-6 and choose a spare bank. New
 
 ## Play a lead on Orbit-1
 
-Press **⌘5**, unmute Orbit-1 and choose **Pattern** in Studio. The bottom row writes notes. Your computer keyboard plays live without editing. Choose **Classic lead** and start on an empty bank with **Length 16**.
+Press **⌘5**, unmute Orbit-1 and choose **Pattern** in Studio. The piano writes notes. Your computer keyboard plays live without editing. Choose **Classic lead** and start on an empty bank with **Length 16**.
 
-![Orbit-1 with the Classic lead patch, step keys and four page buttons](orbit1-panel.png)
+![Orbit-1 with the Classic lead patch and a melody on the lamp board, one note tied to the next](orbit1-panel.png)
 
-1. Select step **01** and click **C** on the bottom row. The cursor advances. Select **03** and click **D♯**, **G** and **A♯** in turn. Click step **04** and switch on **Tie**. Set **Glide** to **Auto**. Press Space and listen for G sliding into A♯.
+1. Select step **01** and click the **C** marked **A** on the piano. The cursor advances. The keys to its left write an octave lower and the keys from the next C write an octave higher. Select **03** and click **D♯**, **G** and **A♯** in turn. Click step **04** and switch on **Tie**. Click the **GLIDE** switch until it reads **Auto**. Press Space and listen for G sliding into A♯.
 2. Select **01** and turn on **Accent**. Try **Oct +** to raise that note. Click it again to return to normal. **Rest** switches a step off or back on.
-3. Stop. Choose **64** from the length menu. Click **17–32**, **33–48** and **49–64**, adding a different note at the start of each page. Turn **Follow** on and start. The playhead runs across four pages. Select a page or step to stay there while playback continues.
-4. For live playing, click **Keys**. Play **A–K** on your computer keyboard. **Z** and **X** move the live keys down and up an octave. Try **Up**, **1/16** and **2 oct** in Live Arp, then hold **A**, **D** and **G** together. **Hold** keeps the notes going after you lift your fingers. Turn it off to release them.
-5. With **Key Transpose** on, the same keys shift the sequence. At octave zero **A** restores the original key. Click the semitone readout to reset it. **Tune** adjusts the sound separately.
+3. Stop. Drag the **STEPS** number up to **64**. Click **17–32**, **33–48** and **49–64**, adding a different note at the start of each page. Turn **Follow** on and start. The playhead runs across four pages. Select a page or step to stay there while playback continues.
+4. Play **A–K** on your computer keyboard. **Z** and **X** move the live keys down and up an octave. Use **▶** beside **ARP** to choose **Up**, set the rate to **1/16** and the range to **2**, then hold **A**, **D** and **G** together. **Hold** keeps the notes going after you lift your fingers. Turn it off to release them.
+5. With **Key Transpose** on, the same keys shift the sequence. At octave zero **A** restores the original key. Click the **TRANS** display to reset it. **Tune** adjusts the sound separately.
 
 **Try an existing arrangement.** Open **songs/Glass Harbour.pulsar.json** and press **⌘8**. Orbit sits out Mist. In Lights it feeds the case while its own output is muted. Listen for the Square lead in Crossing, then a switch to bank B in Far bank. The instrument window can stay on bank A for editing while B plays.
 
@@ -319,7 +319,7 @@ Sample B works the same way. To hear both together, connect one player’s **Out
 
 ## Record a performance
 
-Try bringing the bass in halfway through a beat. Start with a drum and bass pattern you can hear together. The purple **Mixer** and cream **Song** buttons at the bottom of Studio open windows. **Song** beside **Pattern** selects a playback mode.
+Try bringing the bass in halfway through a beat. Start with a drum and bass pattern you can hear together. The silver **Mixer** and **Song** keys at the bottom of Studio open windows. **Song** beside **Pattern** selects a playback mode.
 
 1. Stop playback. Open **Mixer** (**⌘7**), turn the Squelch-03 fader down and leave the drum fader up. Put Studio (**⌘0**) beside Mixer.
 2. Click **Record** in Studio. Playback starts immediately from the first beat. Let the drums play for a bar, then slowly bring up the bass. Try a mute or a filter sweep.
@@ -337,7 +337,7 @@ Try bringing the bass in halfway through a beat. Start with a drum and bass patt
 ![Export Audio with a one-bar pattern at 48 kHz, 24-bit, As mixed and the effects tail on](export-panel.png)
 
 1. Open **Mixer** (**⌘7**) and listen to the balance. Check the mutes, solos and master level. You can leave playback running.
-2. Press **⇧⌘E** or choose **File → Export Audio…**. The **WAV…** button in Studio opens the same window.
+2. Press **⇧⌘E** or choose **File → Export Audio…**. The **WAV** key in Studio opens the same window.
 3. Choose **Whole song** to follow the order once, including repeats, fills and tempo changes. For a loop, choose **Patterns**, set the bar count and turn off **Include the effects tail**. This uses the banks selected on the instrument panels.
 4. Leave **48 kHz**, **24-bit** and **As mixed** selected for a first pass. Click **Export WAV…**, choose a name and folder, then click **Export**.
 5. Click **Show in Finder** and play the file. Listen to the first beat and the end. With the tail on, the last echo and reverb can fade for up to ten seconds. With it off, a one-bar loop at 120 BPM lasts exactly two seconds.
@@ -354,7 +354,7 @@ Export starts on the first downbeat and uses the current mix, including unsaved 
 
 | What happens | What to check |
 | --- | --- |
-| Nothing plays | Bring Studio forward with **⌘0**. Check Start, Master and the coral mute buttons. If you see **Retry audio**, check the Mac’s audio output and click Retry audio. |
+| Nothing plays | Bring Studio forward with **⌘0**. Check Start, Master and the red mute lamps. If you see **Retry audio**, check the Mac’s audio output and click Retry audio. |
 | The clock runs but a pattern is silent | Check the selected bank for notes or lit cells. A bank change during playback waits for the next bar. |
 | The filter is silent | Patch VCO A Saw to Filter **Signal**. **CV** controls the cutoff. Connect Low to Out 1 and start at low volume for a continuous tone. |
 | A lead is visible but the case is silent | Trace backwards from Out 1 or Out 2. A VCA needs both audio and a control signal at CV. Check that Modular is unmuted. |

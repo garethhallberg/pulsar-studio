@@ -22,19 +22,20 @@ A song holds one take with the version 1 named rows. The bridge accepts up to 2,
 
 **Song timeline navigation.** The large amber bar counter shows progress within the playing section. A double-click in Song mode addresses an occurrence in the order. While stopped it cues the next Start without editing the song. During playback the renderer restarts on the selected downbeat with the absolute song step so patterns keep their phase. It restores inherited tempo and earlier take settings, skips earlier note triggers and schedules the remaining moves. Recording stays linear.
 
-**0.4.0 hardware panels (in progress, 29 December 2026).** Every window is being redrawn as a piece of equipment. The old panels shared one set of black buttons in different colours, stock sliders and pop-ups, and spelled melodies out in letters. Squelch-03, Pulsar-16, Vector-9 and Nova-6 are built. The engine, bridge and song format are unchanged.
+**0.4.0 hardware panels (in progress, 29 December 2026).** Every window is being redrawn as a piece of equipment. The old panels shared one set of black buttons in different colours, stock sliders and pop-ups, and spelled melodies out in letters. All five instruments and Studio are built. The engine, bridge and song format are unchanged.
 
 | Window | Look | Status |
 | --- | --- | --- |
 | Squelch-03, Pulsar-16 | Studio Deck: brushed aluminium, anodised bays, smoked glass and amber lamps, a family with the reel-to-reel player | Built |
 | Vector-9 | Bakelite in blue enamel: twelve strike buttons, a lamp board and sixteen step keys | Built |
 | Nova-6 | Bakelite in plum enamel: a paper window for wave, filter and envelope, with chords on a lamp board | Built |
-| Orbit-1 | Bakelite in rust enamel: the same paper window, with the melody on a lamp board | Designed |
+| Orbit-1 | Bakelite in rust enamel: the same paper window, with the melody on a lamp board | Built |
 | Modular | Each module looks as if it came from a different maker. Socket positions and family colours stay the same | Ten of 40 faceplates designed |
-| Studio, Mixer | Studio Deck. Each instrument in Studio is a slice of its own panel. The master effects are four different units | Designed |
+| Studio | Studio Deck with the master meter and song display. Each instrument is a slice of its own panel | Built |
+| Mixer | Studio Deck. The master effects are four different units | Designed |
 | Song | Studio Deck with track length, a lane of recorded moves for each instrument and rows of bank keys in place of pop-ups | Designed |
 
-`Deck.swift` holds the Studio Deck parts: surfaces, keys, knobs, counters and the VU meter. `Panel.swift` and `PulsarPanel.swift` place them on a 1280 × 820 canvas. `Bakelite.swift` holds the enamel case, label tape, paper and neon windows, pointer knobs, faders and keys. `VectorPanel.swift` uses a 1280 × 820 canvas and `NovaPanel.swift` 1280 × 930. The paper drawings follow the controls and are not measured from the audio. `KnobTurn` gives both families the same drag, reset and accessibility behaviour. `Desk.canvas` gives each instrument and the Mixer its drawing size and `ScaledPanel` fits it to the window, which still opens 1,050 points wide. A window frame saved with the old proportions keeps its width and title bar position and gains the new height.
+`Deck.swift` holds the Studio Deck parts: surfaces, keys, knobs, counters and the VU meter. `Panel.swift` and `PulsarPanel.swift` place them on a 1280 × 820 canvas. `Bakelite.swift` holds the enamel case, label tape, paper and neon windows, pointer knobs, faders and keys. `VectorPanel.swift` uses a 1280 × 820 canvas, `NovaPanel.swift` 1280 × 930 and `OrbitPanel.swift` 1280 × 990. Nova-6 and Orbit-1 share their fader wall, paper drawings and piano. `Launcher.swift` draws Studio at 620 × 1100. The paper drawings follow the controls and are not measured from the audio. `KnobTurn` gives both families the same drag, reset and accessibility behaviour. `Desk.canvas` gives each instrument and the Mixer its drawing size and `ScaledPanel` fits it to the window. Instruments open 1,050 points wide and Studio 500. A redrawn panel taller than the screen shrinks to fit when it opens. A window frame saved with the old proportions keeps its width and title bar position and gains the new height.
 
 Metal and glass are drawn in code from a fixed noise seed, so there are no image files and the grain is the same on every launch. `StepColumns` sets the columns for the step keys and the glass above them, so each note sits over its key. The VU meter reads the channel's existing peak meters 30 times a second and redraws only the needle. It shows peaks on a VU scale, with 0 VU at −9 dBFS, and is there for movement rather than measurement.
 
@@ -54,7 +55,7 @@ Pulsar-16 has every voice's controls on the panel, so nothing needs selecting be
 | `ArrangementEditing.swift` | Apply section changes, synchronise the order and handle Live cues |
 | `Instrument.swift`, `Nova.swift`, `Orbit.swift` | Instrument controls and temporary editor state, including held keys and preview tasks where applicable |
 | `Deck.swift` | Studio Deck surfaces, keys, knobs and meters shared by redrawn panels |
-| `Bakelite.swift` | Enamel case, label tape, neon, pointer knobs, faders and keys for Vector-9, Nova-6 and later Orbit-1 |
+| `Bakelite.swift` | Enamel case, label tape, neon, pointer knobs, faders and keys for Vector-9, Nova-6 and Orbit-1 |
 
 Opening a song and restoring the local session use the same code to install instrument settings. Song files contain musical state. Selection, clipboards and held keys stay out of the saved snapshot.
 
@@ -62,7 +63,7 @@ Opening a song and restoring the local session use the same code to install inst
 
 **Nova-6 (⌘4).** The panel shares the existing six-voice synth and arpeggiator. Files keep chord indices, rests and holds. The bridge resolves the four sets into MIDI notes for all banks whenever the set changes. Live keys and stopped chord previews release on focus loss or document changes. The display bridge packs six bank positions as base-nine digits to keep one atomic snapshot. The engine’s public bank packing and saved calls are unchanged.
 
-**Orbit-1 (⌘5).** Each of eight banks keeps 64 steps, including notes beyond its active length. Four pages share the step editor and the playhead follows the engine. Live keys feed the existing monophonic voice and arpeggiator. Stop resets the arpeggiator’s clock state immediately so a key pressed in the same audio block can sound. Key transpose changes the pattern offset without overwriting notes. Releasing focus clears the latched set. The UI unwraps the 18-bit step counter for long sessions.
+**Orbit-1 (⌘5).** Each of eight banks keeps 64 steps, including notes beyond its active length. Four pages share the step editor and the playhead follows the engine. The three octaves of the piano match a step’s octave setting, so a click writes both. Live keys feed the existing monophonic voice and arpeggiator. Stop resets the arpeggiator’s clock state immediately so a key pressed in the same audio block can sound. Key transpose changes the pattern offset without overwriting notes. Releasing focus clears the latched set. The UI unwraps the 18-bit step counter for long sessions.
 
 Native Modular groups panels by function in the Modules picker. Header colours follow the panel wherever it moves. The yellow envelope controls share a pink VCA panel and the first blue LFO shares cyan Studio CV. Leads keep their own colours. The family switch covers every module so a new panel needs an explicit assignment.
 

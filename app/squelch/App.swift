@@ -46,17 +46,21 @@ enum NativeStudio {
 enum Desk: String, CaseIterable {
     case studio, drums, vector, bass, nova, orbit, modular, mixer, song
     static let panelWidth: CGFloat = 1050
-    /// The size a panel is drawn at. ScaledPanel fits it to a window that opens at panelWidth.
+    /// How wide the window opens.
+    var openingWidth: CGFloat { self == .studio ? 500 : Self.panelWidth }
+    /// The size a panel is drawn at. ScaledPanel fits it to a window that opens at openingWidth.
     var canvas: CGSize {
         switch self {
         case .bass, .drums, .vector: CGSize(width: 1280, height: 820)
         case .nova: CGSize(width: 1280, height: 930)
         case .mixer: CGSize(width: 1050, height: 680)
-        case .orbit: CGSize(width: 1050, height: 636)
-        case .studio, .modular, .song: .zero // Resizable layouts do not use ScaledPanel.
+        case .orbit: CGSize(width: 1280, height: 990)
+        case .studio: CGSize(width: 620, height: 1100)
+        case .modular, .song: .zero // Resizable layouts do not use ScaledPanel.
         }
     }
-    var isInstrument: Bool { [.bass, .drums, .vector, .nova, .orbit].contains(self) }
+    /// Redrawn panels are hardware, so their windows resize in proportion.
+    var keepsShape: Bool { [.studio, .bass, .drums, .vector, .nova, .orbit].contains(self) }
 
     var title: String {
         switch self {
@@ -101,7 +105,7 @@ struct Workspace: View {
     var body: some View {
         Group {
             switch desk {
-            case .studio: Launcher()
+            case .studio: ScaledPanel(canvas: desk.canvas, width: desk.openingWidth) { Launcher() }
             case .modular: ModularPanel()
             case .mixer: ScaledPanel(canvas: desk.canvas) { MixerPanel() }
             case .song: SongPanel()
@@ -130,14 +134,15 @@ struct Workspace: View {
 // Keep the proportions of the hardware while fitting smaller displays.
 struct ScaledPanel<Content: View>: View {
     let canvas: CGSize
+    var width = Desk.panelWidth
     @ViewBuilder let content: () -> Content
-    private var height: CGFloat { Desk.panelWidth * canvas.height / canvas.width }
+    private var height: CGFloat { width * canvas.height / canvas.width }
     var body: some View {
         GeometryReader { geo in
             content().frame(width: canvas.width, height: canvas.height)
                 .scaleEffect(min(geo.size.width / canvas.width, geo.size.height / canvas.height))
                 .position(x: geo.size.width / 2, y: geo.size.height / 2)
-        }.frame(minWidth: Desk.panelWidth * 0.7, idealWidth: Desk.panelWidth, minHeight: height * 0.7, idealHeight: height)
+        }.frame(minWidth: width * 0.7, idealWidth: width, minHeight: height * 0.7, idealHeight: height)
             .background(ink)
     }
 }
@@ -155,17 +160,24 @@ struct WindowFrame: NSViewRepresentable {
             super.viewDidMoveToWindow()
             guard let window else { return }
             NotificationCenter.default.removeObserver(self)
-            let name = "Native-" + desk.rawValue
-            if desk.isInstrument { window.contentAspectRatio = desk.canvas }
+            // The old launcher was narrower with the same proportions, so its saved frame would
+            // open the new one too small to read. The new name starts it afresh.
+            let name = "Native-" + (desk == .studio ? "studio-deck" : desk.rawValue)
+            if desk.keepsShape { window.contentAspectRatio = desk.canvas }
             let restored = window.setFrameUsingName(name)
-            if restored && desk.isInstrument { fit(window) }
+            if restored && desk.keepsShape { fit(window) }
+            if !restored && desk == .studio {
+                window.setContentSize(NSSize(width: desk.openingWidth,
+                                             height: desk.openingWidth * desk.canvas.height / desk.canvas.width))
+            }
+            if desk.keepsShape { shrinkToScreen(window) }
             window.setFrameAutosaveName(name)
             if !restored, let frame = NSScreen.main?.visibleFrame {
                 let x: CGFloat
                 if desk == .studio {
                     x = frame.minX + 12
                 } else {
-                    let left = min(frame.minX + 438, frame.maxX - window.frame.width - 14)
+                    let left = min(frame.minX + 526, frame.maxX - window.frame.width - 14)
                     x = desk == .bass ? frame.maxX - window.frame.width - 12 : max(frame.minX + 12, left - 80)
                 }
                 let y = desk == .bass ? frame.minY + window.frame.height + 18 : frame.maxY - 18
@@ -188,6 +200,15 @@ struct WindowFrame: NSViewRepresentable {
                                                                 width: content.width, height: height))
             frame.origin.y = window.frame.maxY - frame.height
             window.setFrame(frame, display: true)
+        }
+        /// Tall panels can open bigger than a laptop screen. Bring the whole panel into view.
+        private func shrinkToScreen(_ window: NSWindow) {
+            guard let screen = (window.screen ?? NSScreen.main)?.visibleFrame, window.frame.height > screen.height else { return }
+            let bar = window.frame.height - window.contentRect(forFrameRect: window.frame).height
+            let height = screen.height - bar
+            let top = min(window.frame.maxY, screen.maxY)
+            window.setContentSize(NSSize(width: (height * desk.canvas.width / desk.canvas.height).rounded(), height: height))
+            window.setFrameTopLeftPoint(NSPoint(x: window.frame.minX, y: top))
         }
         @objc func closing() { UserDefaults.standard.set(false, forKey: desk.rawValue) }
     }

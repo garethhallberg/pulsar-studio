@@ -58,6 +58,13 @@ extension Studio {
     var orderIndex: Int { playback.cuedEntry ?? playback.orderIndex }
     var sectionIndex: Int { playback.sectionIndex }
     var barIndex: Int { playback.barIndex }
+    /// The section sounding now, or the one Start would play.
+    var currentSection: Int? {
+        guard arrangement.mode != .pattern else { return nil }
+        if running { return hasPart ? sectionIndex : nil }
+        if arrangement.mode == .live { return arrangement.cue }
+        return arrangement.order.indices.contains(orderIndex) ? arrangement.order[orderIndex] : nil
+    }
     private var activeTake: Performance? { deck.take.flatMap { $0.enabled ? $0 : nil } }
     var currentBPM: Int {
         if let entry = playback.cuedEntry, arrangement.order.indices.contains(entry) {

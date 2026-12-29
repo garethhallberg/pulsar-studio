@@ -18,17 +18,10 @@ struct SongReadout: View {
     @Environment(Studio.self) private var studio
     private var song: Arrangement { studio.arrangement }
 
-    private var currentSection: Int? {
-        guard song.mode != .pattern else { return nil }
-        if studio.running { return studio.hasPart ? studio.sectionIndex : nil }
-        if song.mode == .live { return song.cue }
-        return song.order.indices.contains(studio.orderIndex) ? song.order[studio.orderIndex] : nil
-    }
-
     var body: some View {
         HStack(spacing: 16) {
             details
-            if prominentBar, let section = currentSection, song.sections.indices.contains(section) {
+            if prominentBar, let section = studio.currentSection, song.sections.indices.contains(section) {
                 let total = song.sections[section].bars
                 HStack(spacing: 12) {
                     Text("BAR").font(mono(14)).tracking(1)
@@ -56,7 +49,7 @@ struct SongReadout: View {
             } else {
                 let ordered = song.mode == .song
                 let index = ordered ? studio.orderIndex : 0
-                if let section = currentSection, song.sections.indices.contains(section) {
+                if let section = studio.currentSection, song.sections.indices.contains(section) {
                     let part = song.sections[section]
                     HStack {
                         Text(ordered ? "\(index+1)/\(song.order.count)" : "LIVE").foregroundStyle(aqua)
