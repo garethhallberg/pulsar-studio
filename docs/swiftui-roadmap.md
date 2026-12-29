@@ -155,7 +155,8 @@ See [the design notes](design.md#where-it-stands) for the look of each window.
 - [x] Build the Studio Deck parts and redraw Squelch-03 and Pulsar-16.
 - [x] Redraw Vector-9 and Nova-6 in Bakelite.
 - [x] Redraw Orbit-1 in Bakelite and Studio as a Studio Deck.
-- [ ] Redraw Modular, Mixer and Song.
+- [x] Redraw the Mixer as a Studio Deck, with a unit for each effect.
+- [ ] Redraw Modular and Song.
 - [ ] Show the track length in Song.
 - [ ] Record a take in passes, one instrument at a time, with the earlier moves playing back.
 - [ ] Remove controls the redrawn panels no longer use.

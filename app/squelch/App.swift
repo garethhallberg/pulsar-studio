@@ -53,14 +53,14 @@ enum Desk: String, CaseIterable {
         switch self {
         case .bass, .drums, .vector: CGSize(width: 1280, height: 820)
         case .nova: CGSize(width: 1280, height: 930)
-        case .mixer: CGSize(width: 1050, height: 680)
+        case .mixer: CGSize(width: 1280, height: 890)
         case .orbit: CGSize(width: 1280, height: 990)
         case .studio: CGSize(width: 620, height: 1100)
         case .modular, .song: .zero // Resizable layouts do not use ScaledPanel.
         }
     }
     /// Redrawn panels are hardware, so their windows resize in proportion.
-    var keepsShape: Bool { [.studio, .bass, .drums, .vector, .nova, .orbit].contains(self) }
+    var keepsShape: Bool { [.studio, .bass, .drums, .vector, .nova, .orbit, .mixer].contains(self) }
 
     var title: String {
         switch self {

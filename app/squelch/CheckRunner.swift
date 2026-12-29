@@ -84,7 +84,7 @@ func requireCheck(_ passed: Bool, _ message: String = #function,
     try requireCheck(Desk.nova.canvas == CGSize(width: 1280, height: 930))
     try requireCheck(Desk.orbit.canvas == CGSize(width: 1280, height: 990))
     try requireCheck(Desk.studio.canvas == CGSize(width: 620, height: 1100))
-    try requireCheck(Desk.mixer.canvas == CGSize(width: 1050, height: 680))
+    try requireCheck(Desk.mixer.canvas == CGSize(width: 1280, height: 890))
     // Notes on the glass line up with their keys, and every key can be clicked.
     for width: CGFloat in [1108, 1192] {
         let columns = StepColumns(width: width)

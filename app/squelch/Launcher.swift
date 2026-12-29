@@ -1,8 +1,6 @@
 import SwiftUI
 
 // The windows still to be redrawn share these.
-let vectorTint = Color(red: 0.37, green: 0.78, blue: 1)
-let rose = Color(red: 1, green: 0.48, blue: 0.71)
 let lime = Color(red: 0.73, green: 0.97, blue: 0.29)
 let chassis = Color(red: 0.13, green: 0.14, blue: 0.15)
 
@@ -265,12 +263,12 @@ private struct PanelSlice: View {
     private var metal: Bool { desk == .drums || desk == .bass }
 
     var body: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: 11) {
             PanelScrew(angle: 40)
             title
             Spacer(minLength: 0)
             controls
-            Text(bank).font(mono(17)).foregroundStyle(Metal.lamp).padding(.horizontal, 9).frame(minWidth: 34, minHeight: 32)
+            Text(bank).font(mono(17)).fixedSize().foregroundStyle(Metal.lamp).padding(.horizontal, 8).frame(minWidth: 34, minHeight: 32)
                 .background(RoundedRectangle(cornerRadius: 4).fill(tone(0x0C0A07)))
                 .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(.white.opacity(0.25)))
             Text(shortcut).font(mono(13)).foregroundStyle(metal ? Metal.engraving : Bake.print)
@@ -308,7 +306,7 @@ private struct PanelSlice: View {
         case .drums: plate(name, tone(0x6F8A17), tone(0x46590C))
         case .bass: plate(name, tone(0x1C716A), tone(0x0F4A46))
         case .modular:
-            Text(name).font(.system(size: 18, weight: .heavy).width(.expanded)).tracking(1).fixedSize()
+            Text(name).font(.system(size: 17, weight: .heavy).width(.expanded)).fixedSize()
                 .foregroundStyle(Bake.print).shadow(color: .black.opacity(0.5), radius: 1, y: 1)
         default:
             Text(name).font(condensed(27, .bold)).tracking(3).fixedSize()

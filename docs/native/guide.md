@@ -159,21 +159,42 @@ Press **⌘5**, unmute Orbit-1 and choose **Pattern** in Studio. The piano write
 
 ## Mix a beat and a bass line
 
-Press **⌘7** or click **Mix** in Studio. Start a pattern with Pulsar-16 and Squelch playing. Save a copy before experimenting.
+Press **⌘7** or click **Mixer** in Studio. Start a pattern with Pulsar-16 and Squelch playing. Save a copy before experimenting.
 
 ![Mixer with seven strips, master, loudness display and the Pulsar-16 insert controls](mixer-panel.png)
 
 1. Click **S** on Pulsar-16 to solo the beat. Drag **Pan** left and watch the right meter fall. Double-click Pan to centre it. Click **Clear Solo** to bring the bass back.
 2. Drag the Squelch fader. Check its Level in **⌘3**. The fader and the instrument control move together. **M** mutes a channel. **Mod 1** and **Mod 2** mute separately here. The Modular window’s Mute button acts on both.
-3. Click the **Squelch** heading. Leave **Key** on Kicks and raise **Duck** until you hear the bass dip beneath each kick. Adjust **Time** to hear it recover faster or slower. Return Duck to zero to stop the effect.
-4. Choose an empty insert and click **+ Squeeze**. Raise Sustain and watch **GR** for gain reduction. Click **Squeeze** to bypass it, or use the arrows to move the compressor in the chain. Each strip has four slots.
-5. Raise **Echo** on Squelch. Mute the strip and listen for repeats dying away. Unmute it. Click **Effects** beneath Master and change Echo’s time. A dark effect button means the effect is off. Song sections can also switch off Echo or Hall.
+3. Click the **SQUELCH-03** plate at the foot of its strip. Leave **Key** on Kicks and raise **Duck** until you hear the bass dip beneath each kick. Adjust **Time** to hear it recover faster or slower. Return Duck to zero to stop the effect. Click the Key display to choose another source.
+4. Each strip has four insert slots for **Squeeze**, a compressor. [Even out a part with Squeeze](#even-out-a-part-with-squeeze) shows how to use it.
+5. Raise **Echo** on Squelch. Mute the strip and listen for repeats dying away. Unmute it. Click **Effects** beside the master fader and change Echo’s time. A dark lamp means the effect is off. Click it to switch the effect on. Knob names on the strips show the value while you point at the knob. Song sections can also switch off Echo or Hall.
 
 ![Master effects with Echo, Hall, Glue and Wall](effects-panel.png)
 
 **Glue** compresses the whole mix. **Wall** limits true peaks. Set its ceiling in dBTP. The top display shows momentary, short-term and integrated loudness in LUFS, true peak in dBTP and loudness range in LU. Start playback to begin a new measurement.
 
 **Save a variation.** Use **⇧⌘S**, reopen the copy and check the pan, insert order and effects. Solo is saved too. If an instrument seems missing, check **Clear Solo**, the strip mute and the current song section.
+
+## Even out a part with Squeeze
+
+Squeeze is a compressor. It turns down the loudest moments of one channel, so the quieter ones come forward. Try it on a drum pattern with a few accents.
+
+1. Press **⌘7** and click the green **PULSAR-16** plate. Click **1 EMPTY**, then **+ SQUEEZE**. Start the pattern.
+2. Raise **Sustain** until the **GR** needle swings to about **3 to 6 dB** on the loudest hits. GR means gain reduction, how far Squeeze is turning the sound down. Follow the needle rather than the number, because the right setting depends on how loud the channel is.
+3. Set **Attack** to **10 ms**. The click of each drum gets through before Squeeze reacts. Try **0.3 ms** to hear the hits soften, then go back.
+4. Turn **Release** to about **15**. The needle should fall back before the next hit. A high setting holds the sound down between hits.
+5. Bring **Mix** down to about **70**. This blends the original hits back in and keeps their punch.
+6. Click the round lamp to switch Squeeze off and on. Adjust **Level** until both sound equally loud, then decide which you prefer. Raising Sustain also raises the volume, and louder can fool you into thinking it is better. **50** leaves the level alone and each 4 is about 1 dB.
+
+**Places to start**
+
+| Part | Sustain | Attack | Release | Mix |
+| --- | --- | --- | --- | --- |
+| Drums with punch | 50 | 10 ms | 15 | 70 |
+| Squelch acid line | 65 | 10 ms | 20 | 60 |
+| Smooth Nova chords | 40 | 30 ms | 50 | 100 |
+
+**Using more than one.** One is enough for most parts. If a part has sharp peaks and also drifts in level, put a fast Squeeze in slot 1 to catch the peaks and a slow one in slot 2 to steady the rest. The sound runs from slot 1 to slot 4. **◀** and **▶** move the chosen Squeeze and **Remove** clears it.
 
 ## Make seven steps move against sixteen
 

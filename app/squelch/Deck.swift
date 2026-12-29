@@ -214,14 +214,17 @@ struct DeckLamp: View {
 struct DeckKey: ButtonStyle {
     var lit = false
     var size: CGFloat = 12
+    /// Lights red instead of amber, for mutes.
+    var alarm = false
     @Environment(\.isEnabled) private var enabled
     func makeBody(configuration: Configuration) -> some View {
         let down = configuration.isPressed || lit
         let shape = RoundedRectangle(cornerRadius: 4)
-        let face = lit ? vertical(0xFFD58C, 0xFFB547, 0xE2962A) : vertical(0x4A4D52, 0x313338)
+        let face = !lit ? vertical(0x4A4D52, 0x313338)
+            : alarm ? vertical(0xFF9D86, 0xE0452A, 0xA92A14) : vertical(0xFFD58C, 0xFFB547, 0xE2962A)
         return configuration.label
             .font(mono(size)).lineLimit(1).minimumScaleFactor(0.8)
-            .foregroundStyle(lit ? Metal.darkInk : Metal.bone)
+            .foregroundStyle(lit ? (alarm ? Color.white : Metal.darkInk) : Metal.bone)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(shape.fill(face))
             .overlay(shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.28), .clear],
@@ -279,16 +282,23 @@ struct DeckTransport: View {
                 }
             }.buttonStyle(SilverKey(latched: muted)).frame(width: muteWidth)
                 .accessibilityAddTraits(muted ? .isSelected : [])
-            if let error = studio.error {
-                Button("RETRY AUDIO") { studio.retry() }.buttonStyle(SilverKey(amber: true)).help(error)
-            } else {
-                Button { studio.transport() } label: {
-                    HStack(spacing: 13) {
-                        Image(systemName: studio.running ? "stop.fill" : "play.fill").font(.system(size: 20))
-                        Text(studio.running ? "STOP" : "START").font(mono(16))
-                    }
-                }.buttonStyle(SilverKey(latched: studio.running, amber: studio.running))
-            }
+            TransportKey(studio: studio)
+        }
+    }
+}
+
+struct TransportKey: View {
+    let studio: Studio
+    var body: some View {
+        if let error = studio.error {
+            Button("RETRY AUDIO") { studio.retry() }.buttonStyle(SilverKey(amber: true)).help(error)
+        } else {
+            Button { studio.transport() } label: {
+                HStack(spacing: 13) {
+                    Image(systemName: studio.running ? "stop.fill" : "play.fill").font(.system(size: 20))
+                    Text(studio.running ? "STOP" : "START").font(mono(16))
+                }
+            }.buttonStyle(SilverKey(latched: studio.running, amber: studio.running))
         }
     }
 }
@@ -335,6 +345,7 @@ struct DeckLength: View {
 
 private struct KnobScale: View {
     let radius: CGFloat
+    let colour: Color
     var body: some View {
         Canvas { ctx, size in
             ctx.translateBy(x: size.width / 2, y: size.height / 2)
@@ -345,7 +356,7 @@ private struct KnobScale: View {
                 let length: CGFloat = radius > 60 ? (major ? 13 : 7) : major ? (radius > 30 ? 8 : 5) : 4
                 let width: CGFloat = major ? 2 : 1.2
                 ctx.fill(Path(CGRect(x: -width / 2, y: -radius - 5 - length, width: width, height: length)),
-                         with: .color(Metal.engraving))
+                         with: .color(colour))
                 ctx.rotate(by: .degrees(270 / Double(count)))
             }
         }
@@ -392,8 +403,6 @@ private struct KnobCap: View {
     }
 }
 
-/// A knob centred on its own frame. Drag up or down; double-click to reset.
-/// The caption shows the value while the pointer is over the knob.
 /// Turns any knob: drag up or down, double-click to reset. `watch` hears when its value should show.
 struct KnobTurn: ViewModifier {
     let title: String
@@ -435,6 +444,7 @@ struct KnobTurn: ViewModifier {
     }
 }
 
+/// A knob centred on its own frame. The caption shows the value while the pointer is over the knob.
 struct DeckDial: View {
     let title: String
     let fraction: Double
@@ -442,6 +452,7 @@ struct DeckDial: View {
     var radius: CGFloat = 42
     let tint: Color
     var caption = true
+    var ticks = Metal.engraving
     var increment = 0.01
     let reset: () -> Void
     var watch: (Bool) -> Void = { _ in }
@@ -450,7 +461,7 @@ struct DeckDial: View {
 
     var body: some View {
         ZStack {
-            KnobScale(radius: radius)
+            KnobScale(radius: radius, colour: ticks)
             KnobSkirt(radius: radius)
             KnobCap(radius: radius)
             Capsule().fill(tint).overlay(Capsule().stroke(.black.opacity(0.45)))
