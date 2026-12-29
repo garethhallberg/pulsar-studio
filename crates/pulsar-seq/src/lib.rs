@@ -172,10 +172,15 @@ impl Clock {
     }
 
     pub fn start(&mut self) {
+        self.start_at(0);
+    }
+
+    /// Start on a grid boundary, preserving song-relative pattern phase.
+    pub fn start_at(&mut self, step: u64) {
         self.playing = true;
         self.pos = 0.0;
         self.next_grid = 0.0;
-        self.next_step = 0;
+        self.next_step = step;
         self.fired = false;
     }
 

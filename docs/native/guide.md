@@ -44,8 +44,8 @@ Recordings travel inside the song. The whole song must fit within **128 MiB**, i
 ## Play the song order
 
 1. Open **Ghost Circuit.pulsar.json** and press **⌘0**. The highlighted button shows the mode saved in the file. Choose **Song** to follow the arrangement. Some examples, including Seven Steps, start in Pattern.
-2. Press **⌘8** or click **Order**. Start playback. A solid block follows the engine. The readout shows the part, section name, current bar and tempo. The order loops after the last block.
-3. Click a block to inspect its section. **Off** lets an instrument sit out. **Last Fill** substitutes a bank on the last bar. Check the **M** buttons for section mutes. A bank can be active while its instrument is muted.
+2. Press **⌘8** or click the cream **Song** button in Studio. Start playback. A solid block follows the engine. The amber **BAR** display counts within the current section. **2 / 4** means the second bar of a four-bar section. The order loops after the last block.
+3. Click a block to inspect its section. In Song mode, **double-click a block** to jump straight to its first beat. If playback is stopped, the outlined play symbol marks where **Start** will begin. Repeated sections have separate starting points. Finish recording a take before jumping. **Off** lets an instrument sit out. **Last Fill** substitutes a bank on the last bar. Check the **M** buttons for section mutes. A bank can be active while its instrument is muted.
 4. Click **Cue** beside a section to loop it. During playback it takes over at the next bar. Click **Song** to restart the order from the top on the next bar, or **Pattern** to hear the banks selected on the instrument panels.
 
 Song mode with an empty order plays the panel banks. Native saves the playback mode and Live cue with the song.

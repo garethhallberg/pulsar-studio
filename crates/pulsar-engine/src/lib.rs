@@ -682,6 +682,17 @@ impl Engine {
         self.sync_echo(true);
     }
 
+    /// Start on the first frame of an occurrence, even for repeated sections.
+    pub fn start_order(&mut self, entry: usize) {
+        self.start();
+        if entry >= self.song.order_len || entry >= self.song.order.len() { return; }
+        let bars: u64 = self.song.order[..entry].iter()
+            .map(|&i| self.song.sections[i as usize % song::SECTIONS].bars.max(1) as u64)
+            .sum();
+        self.clock.start_at(bars * STEPS_PER_BAR);
+        self.song.seek(entry);
+    }
+
     pub fn stop(&mut self) {
         self.timed.clear();
         self.clock.stop();

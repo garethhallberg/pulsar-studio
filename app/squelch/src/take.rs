@@ -163,11 +163,16 @@ pub unsafe extern "C" fn take_play(
     events: *const TakeRow,
     count: usize,
     exporting: bool,
+    entry: i32,
 ) -> bool {
+    if !(-1..64).contains(&entry) || (exporting && entry != -1) {
+        return false;
+    }
+    let entry = (entry >= 0).then_some(entry as usize);
     if n > MAX_INITIAL
-        || count == 0
+        || (count == 0 && entry.is_none())
         || count > MAX_MOVES
-        || events.is_null()
+        || (count > 0 && events.is_null())
         || (n > 0 && opening.is_null())
     {
         return false;
@@ -177,7 +182,11 @@ pub unsafe extern "C" fn take_play(
     } else {
         unsafe { std::slice::from_raw_parts(opening, n) }
     };
-    let events = unsafe { std::slice::from_raw_parts(events, count) };
+    let events = if count == 0 {
+        &[]
+    } else {
+        unsafe { std::slice::from_raw_parts(events, count) }
+    };
     let Some(initial) = opening
         .iter()
         .map(|r| r.parse(true))
@@ -202,8 +211,12 @@ pub unsafe extern "C" fn take_play(
         return false;
     };
     match host.as_mut() {
-        Some(Host::Live(native)) => native.performance(initial, events),
-        Some(Host::Offline(pair)) => pair.1.calls.push(Msg::Performance(initial, events)).is_ok(),
+        Some(Host::Live(native)) => native.performance(initial, events, entry),
+        Some(Host::Offline(pair)) => pair
+            .1
+            .calls
+            .push(Msg::Performance(initial, events, entry))
+            .is_ok(),
         None => false,
     }
 }

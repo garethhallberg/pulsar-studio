@@ -84,6 +84,7 @@ import SwiftUI
     }
 
     private func install(_ state: SongState) {
+        playback.cuedEntry = nil
         deck.take = state.take
         deck.notice = nil
         squelch.restore(state.patch, muted: state.muted)

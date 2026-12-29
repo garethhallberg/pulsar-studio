@@ -20,6 +20,8 @@ Whole song follows the order once. Patterns uses the panel banks. Current mode p
 
 A song holds one take with the version 1 named rows. The bridge accepts up to 2,048 starting calls and 100,000 moves. Unsupported take data stays in the original document. Pattern edits and sample changes belong to the song. Replay leaves the panels alone and Stop restores their settings. Export Audio has a dedicated Take source, rounded up to a whole bar. Studio has separate Mixer and Song window buttons beneath the instruments.
 
+**Song timeline navigation.** The large amber bar counter shows progress within the playing section. A double-click in Song mode addresses an occurrence in the order. While stopped it cues the next Start without editing the song. During playback the renderer restarts on the selected downbeat with the absolute song step so patterns keep their phase. It restores inherited tempo and earlier take settings, skips earlier note triggers and schedules the remaining moves. Recording stays linear.
+
 **Pulsar Native 0.3.1.** `app/squelch` builds the SwiftUI app for macOS 14 and later. A single application delegate owns the observable Studio model. Each window receives it through the environment. The Studio model owns the Rust host connection, transport, the instrument banks and the shared audio controls. A window can close without stopping the host. The drum voice selection is local to its panel. The bass, chord and lead editors each own their selection and clipboard.
 
 **Session ownership.** The app delegate `Session` creates one `Studio` for every window to share. `Studio.swift` coordinates the Rust connection, song snapshots and switching sessions. Keep new behaviour with its owner.

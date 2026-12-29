@@ -14,10 +14,38 @@ struct PlaybackModes: View {
 }
 
 struct SongReadout: View {
+    var prominentBar = false
     @Environment(Studio.self) private var studio
     private var song: Arrangement { studio.arrangement }
 
+    private var currentSection: Int? {
+        guard song.mode != .pattern else { return nil }
+        if studio.running { return studio.hasPart ? studio.sectionIndex : nil }
+        if song.mode == .live { return song.cue }
+        return song.order.indices.contains(studio.orderIndex) ? song.order[studio.orderIndex] : nil
+    }
+
     var body: some View {
+        HStack(spacing: 16) {
+            details
+            if prominentBar, let section = currentSection, song.sections.indices.contains(section) {
+                let total = song.sections[section].bars
+                HStack(spacing: 12) {
+                    Text("BAR").font(mono(14)).tracking(1)
+                    Text("\(studio.barIndex + 1) / \(total)").font(mono(27))
+                }
+                .foregroundStyle(ink).frame(minWidth: 196, minHeight: 40)
+                .background(amber, in: RoundedRectangle(cornerRadius: 5))
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Bar \(studio.barIndex + 1) of \(total)")
+            }
+        }
+        .frame(minHeight: prominentBar ? 40 : 34)
+        .padding(.horizontal, 10).padding(.vertical, prominentBar ? 7 : 4)
+        .background(ink, in: RoundedRectangle(cornerRadius: 5))
+    }
+
+    private var details: some View {
         VStack(alignment: .leading, spacing: 4) {
             if song.mode == .pattern {
                 Text("PATTERN  ·  Loop the selected banks")
@@ -28,14 +56,17 @@ struct SongReadout: View {
             } else {
                 let ordered = song.mode == .song
                 let index = ordered ? studio.orderIndex : 0
-                let section = studio.hasPart ? studio.sectionIndex : (ordered ? song.order.first ?? -1 : song.cue)
-                if song.sections.indices.contains(section) {
+                if let section = currentSection, song.sections.indices.contains(section) {
                     let part = song.sections[section]
                     HStack {
                         Text(ordered ? "\(index+1)/\(song.order.count)" : "LIVE").foregroundStyle(aqua)
                         Text(part.name).foregroundStyle(cream)
                         Spacer()
-                        Text("Bar \(studio.barIndex+1)/\(part.bars)  ·  \(studio.currentBPM) BPM")
+                        if prominentBar {
+                            Text("\(studio.currentBPM) BPM").font(mono(14))
+                        } else {
+                            Text("Bar \(studio.barIndex+1)/\(part.bars)  ·  \(studio.currentBPM) BPM")
+                        }
                     }
                     if !part.hasNativePart {
                         Text("All instruments sit out this section").foregroundStyle(amber)
@@ -48,9 +79,8 @@ struct SongReadout: View {
                     }
                 }
             }
-        }.font(mono(11)).foregroundStyle(silver).lineLimit(1)
+        }.font(mono(prominentBar ? 13 : 11)).foregroundStyle(silver).lineLimit(1)
             .frame(maxWidth: .infinity, minHeight: 34, alignment: .leading)
-            .padding(.horizontal, 10).padding(.vertical, 4).background(ink, in: RoundedRectangle(cornerRadius: 5))
     }
 }
 
@@ -81,7 +111,7 @@ struct SongPanel: View {
                 TransportButton(studio: studio)
             }
             PlaybackModes()
-            SongReadout()
+            SongReadout(prominentBar: true)
             orderTools
             timeline
             HStack(alignment: .top, spacing: 14) {
@@ -166,7 +196,7 @@ struct SongPanel: View {
                 ScrollViewReader { proxy in
                     ScrollView(.horizontal) { blocks }
                         .onChange(of: studio.running) { _, playing in
-                            if playing && song.mode == .song { proxy.scrollTo(0, anchor: .leading) }
+                            if playing && song.mode == .song { proxy.scrollTo(studio.orderIndex, anchor: .leading) }
                         }
                         .onChange(of: studio.orderIndex) { _, i in
                             if song.mode == .song && studio.running { proxy.scrollTo(i) }
@@ -191,11 +221,13 @@ struct SongPanel: View {
     private func block(_ i: Int, section: Int) -> some View {
         let part = song.sections[section], tint = colour(section)
         let playing = song.mode == .song && studio.hasPart && studio.orderIndex == i
+        let cued = studio.playback.cuedEntry == i
+        let canSeek = song.mode == .song && !studio.deck.recording
         let token = studio.files.sessionID.uuidString + "/"
         return Button { select(section, at: i) } label: {
             VStack(alignment: .leading, spacing: 5) {
                 HStack(spacing: 5) {
-                    if playing { Image(systemName: "play.fill") }
+                    if playing || cued { Image(systemName: playing ? "play.fill" : "play") }
                     Text(part.name).font(.headline)
                 }
                 Text("\(i+1)  ·  \(part.bars) bars").font(mono(11))
@@ -205,8 +237,14 @@ struct SongPanel: View {
                 .background(playing ? tint : tint.opacity(0.22))
                 .overlay(alignment: .top) { Rectangle().fill(tint).frame(height: 4) }
                 .clipShape(RoundedRectangle(cornerRadius: 5))
-                .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(target == i ? amber : index == i ? cream : .clear, lineWidth: 2))
-        }.buttonStyle(.plain).help("Select or drag \(part.name) to another position")
+                .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(target == i || cued ? amber : index == i ? cream : .clear, lineWidth: 2))
+        }.buttonStyle(.plain)
+            .simultaneousGesture(TapGesture(count: 2).onEnded {
+                select(section, at: i)
+                studio.seekSong(to: i)
+            })
+            .help(canSeek ? "Double-click to jump to the start of \(part.name). Drag to reorder." :
+                    "Select or drag \(part.name) to another position")
             .draggable(token + String(i))
             .dropDestination(for: String.self) { items, _ in
                 guard let value = items.first, value.hasPrefix(token),

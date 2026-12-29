@@ -44,7 +44,7 @@ pub enum Msg {
     At(f64, Call),
     Take(Vec<(f64, Call)>),
     /// Install the opening settings, start and queue every move in one block.
-    Performance(Vec<Call>, Vec<(f64, Call)>),
+    Performance(Vec<Call>, Vec<(f64, Call)>, Option<usize>),
     Sample(usize, Vec<i16>),
 }
 
@@ -231,11 +231,17 @@ impl Renderer {
                     }
                     c.apply(&mut self.engine);
                 }
-                Msg::Performance(initial, events) => {
+                Msg::Performance(initial, events, entry) => {
+                    if entry.is_some() { self.engine.stop(); }
                     for call in &initial { call.apply(&mut self.engine); }
-                    self.engine.start();
+                    if let Some(i) = entry {
+                        self.engine.start_order(i);
+                        self.last_step = -2;
+                    } else {
+                        self.engine.start();
+                    }
                     let old = std::mem::replace(&mut self.take, events);
-                    let _ = self.retired.push(Msg::Performance(initial, old));
+                    let _ = self.retired.push(Msg::Performance(initial, old, None));
                     self.next = 0;
                 }
                 Msg::Take(events) => {
@@ -402,8 +408,8 @@ impl Native {
         f64::from_bits(self.position.load(Ordering::Relaxed))
     }
 
-    pub fn performance(&self, initial: Vec<Call>, events: Vec<(f64, Call)>) -> bool {
-        self.calls.lock().is_ok_and(|mut q| q.push(Msg::Performance(initial, events)).is_ok())
+    pub fn performance(&self, initial: Vec<Call>, events: Vec<(f64, Call)>, entry: Option<usize>) -> bool {
+        self.calls.lock().is_ok_and(|mut q| q.push(Msg::Performance(initial, events, entry)).is_ok())
     }
 
     pub fn info(&self) -> OutputInfo {

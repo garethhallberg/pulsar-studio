@@ -47,6 +47,23 @@ import Foundation
     try requireCheck(wav[44..<(44 + 46000 * 6)].contains { $0 != 0 })
     try requireCheck(wav.suffix(16000 * 6).allSatisfy { $0 == 0 }, "WAV missed the recorded fade")
 
+    // The second occurrence starts after the recorded master fade.
+    studio.arrange {
+        $0.add(banks: [0,0,0,0,0,0])
+        $0.sections[0].bars = 1
+        $0.order = [0,0]
+    }
+    studio.mode(.song)
+    studio.seekSong(to: 1)
+    studio.transport()
+    _ = studio_test_rms(24000)
+    try requireCheck(studio.deck.playing && studio_test_rms(12000) < 0.0001)
+    studio.seekSong(to: 0)
+    try requireCheck(studio_test_rms(24000) > 0.001)
+    _ = studio_test_rms(48000)
+    try requireCheck(studio_test_rms(12000) < 0.0001)
+    studio.transport()
+    studio.mode(.pattern)
     studio.toggleTake()
     studio.transport()
     _ = studio_test_rms(24000)

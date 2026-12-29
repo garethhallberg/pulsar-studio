@@ -69,10 +69,10 @@ struct Performance: Sendable {
                 "events": events.map { [$0.at as Any] + row($0) }]
     }
 
-    func play(exporting: Bool) -> Bool {
+    func play(exporting: Bool, entry: Int32 = -1) -> Bool {
         initial.withUnsafeBufferPointer { start in
             events.withUnsafeBufferPointer { moves in
-                take_play(start.baseAddress, start.count, moves.baseAddress, moves.count, exporting)
+                take_play(start.baseAddress, start.count, moves.baseAddress, moves.count, exporting, entry)
             }
         }
     }
@@ -124,6 +124,7 @@ struct Performance: Sendable {
 extension Studio {
     func recordTake() {
         guard !running, error == nil else { return }
+        playback.cuedEntry = nil
         releaseOrbit()
         releaseNova()
         send(studio_control(0, value(.tempo)))
@@ -145,5 +146,57 @@ extension Studio {
         deck.notice = nil
         deck.take = nil
         changed()
+    }
+}
+
+private extension TakeRow {
+    var setsTempo: Bool { kind == 0 && args.0 == 255 && args.1 == 0 }
+}
+
+extension Arrangement {
+    // A section without a tempo inherits the most recent change, including
+    // tempo moves recorded after the preceding override.
+    func downbeat(at entry: Int, tempo: Double, take: Performance?) -> (step: Double, bpm: Double) {
+        var step = 0.0
+        var overrideStep = 0.0
+        var bpm = take?.initial.last(where: { $0.setsTempo })?.args.2 ?? tempo
+        for index in order.prefix(entry) {
+            let part = sections[index]
+            if part.tempo > 0 { bpm = part.tempo; overrideStep = step }
+            step += Double(part.bars * 16)
+        }
+        let target = sections[order[entry]]
+        if target.tempo > 0 { bpm = target.tempo }
+        else if let move = take?.events.last(where: { $0.at >= overrideStep && $0.at < step && $0.setsTempo }) {
+            bpm = move.args.2
+        }
+        return (step, bpm)
+    }
+
+    // Restore persistent controls up to the downbeat. Replaying earlier
+    // drum hits or note-ons here would make them all sound at once.
+    func startPlan(at entry: Int, tempo: Double, take: Performance?) -> Performance {
+        let start = downbeat(at: entry, tempo: tempo, take: take)
+        var opening = take?.initial ?? []
+        let events = take?.events ?? []
+        let split = events.firstIndex { $0.at >= start.step } ?? events.endIndex
+        struct ControlKey: Hashable {
+            let kind: UInt32
+            let unit: Double
+            let parameter: Double
+        }
+        var latest = [ControlKey: Int]()
+        for i in 0..<split {
+            let move = events[i]
+            switch move.kind {
+            case 0, 1, 4:
+                let key = ControlKey(kind: move.kind, unit: move.args.0, parameter: move.kind == 4 ? 0 : move.args.1)
+                latest[key] = i
+            default: break
+            }
+        }
+        opening += latest.values.sorted().map { events[$0] }
+        opening.append(TakeRow(at: 0, kind: 0, args: (255, 0, start.bpm, 0, 0)))
+        return Performance(initial: opening, events: Array(events[split...]), end: take?.end ?? 0)
     }
 }

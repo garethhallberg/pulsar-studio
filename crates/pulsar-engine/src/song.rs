@@ -75,8 +75,8 @@ pub struct Song {
     bar: u32,
     queued: Option<usize>,
     playing: bool,
-    /// Start Song mode from the top at the next bar line.
-    restart: bool,
+    /// Enter this occurrence on the next downbeat without advancing a bar.
+    restart: Option<usize>,
 }
 
 impl Song {
@@ -92,7 +92,7 @@ impl Song {
             bar: 0,
             queued: None,
             playing: false,
-            restart: false,
+            restart: None,
         }
     }
 
@@ -108,7 +108,7 @@ impl Song {
 
     pub fn start(&mut self) {
         self.playing = true;
-        self.restart = false;
+        self.restart = None;
         self.order_pos = 0;
         self.bar = 0;
         if self.mode == Mode::Song && self.order_len > 0 {
@@ -116,11 +116,17 @@ impl Song {
         }
     }
 
+    pub fn seek(&mut self, entry: usize) {
+        self.mode = Mode::Song;
+        self.queued = None;
+        self.restart = Some(entry);
+    }
+
     /// Change mode; a switch to Song mode starts the song from the top at
     /// the next bar line.
     pub fn set_mode(&mut self, mode: Mode) {
         if mode == Mode::Song && self.mode != Mode::Song {
-            self.restart = true;
+            self.restart = Some(0);
         }
         self.mode = mode;
     }
@@ -172,11 +178,10 @@ impl Song {
             Mode::Pattern => self.pattern_cue(),
             Mode::Song if self.order_len == 0 => self.pattern_cue(),
             Mode::Song => {
-                if self.restart {
-                    self.restart = false;
-                    self.order_pos = 0;
+                if let Some(entry) = self.restart.take() {
+                    self.order_pos = entry.min(self.order_len - 1);
                     self.bar = 0;
-                    self.section = self.order[0] as usize % SECTIONS;
+                    self.section = self.order[self.order_pos] as usize % SECTIONS;
                 } else if !first {
                     self.bar += 1;
                     if self.bar >= self.sections[self.section].bars.max(1) as u32 {

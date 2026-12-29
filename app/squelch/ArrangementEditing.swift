@@ -13,6 +13,7 @@ extension Studio {
             guard arrangement.sections.indices.contains(cue) else { return }
             arrangement.cue = cue
         } else if arrangement.mode == mode { return }
+        playback.cuedEntry = nil
         arrangement.mode = mode
         syncMode()
         if mode == .pattern { send(studio_control(0, value(.tempo))) }
@@ -35,6 +36,7 @@ extension Studio {
         let previous = arrangement
         arrangement = next
         if reindexed || reordered {
+            playback.cuedEntry = nil
             syncArrangement()
             if reindexed { syncMode() }
         } else {

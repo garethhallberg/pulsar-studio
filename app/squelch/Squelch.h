@@ -68,4 +68,4 @@ size_t take_count(void);
 bool take_read(TakeRow *rows, size_t count, bool begin_events);
 bool take_valid(TakeRow row, bool initial);
 double take_position(void);
-bool take_play(const TakeRow *opening, size_t n, const TakeRow *events, size_t count, bool exporting);
+bool take_play(const TakeRow *opening, size_t n, const TakeRow *events, size_t count, bool exporting, int32_t entry);
