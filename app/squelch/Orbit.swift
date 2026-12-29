@@ -131,11 +131,12 @@ extension Studio {
         }
     }
 
-    func releaseOrbit() {
+    func releaseOrbit(stopping: Bool = false) {
         orbitEditor.previewTask?.cancel()
         for key in Array(orbitEditor.held.keys) { orbitKey(key, note: nil) }
         // Empty the latched key set without changing the saved Hold switch.
-        if orbit.hold && sampleRate != 0 {
+        // The engine clears held keys on Stop. Avoid recording two artificial moves.
+        if !stopping && orbit.hold && sampleRate != 0 {
             send(orbit_control(38, 0))
             send(orbit_control(38, 1))
         }

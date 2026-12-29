@@ -6,7 +6,7 @@ Choose a time below a player to hear that moment. The recording keeps playing so
 
 **Try it in the app.** Download a song, then use **⌘O** in Pulsar Native to open the saved file. Choose **Song** in Studio (**⌘0**). Press **⌘8** to follow the order and **Space** to start or stop. Save a working copy with **⇧⌘S** before changing anything.
 
-Each exercise uses the native controls. The original lessons below them include the patterns, patches and mixer settings. They describe the previous interface. In Native, use **⌘6** for Modular, **⌘7** for Mixer and **⌘8** for Song. Try the performance moves live. Take recording, take replay and audio export are unavailable in this version.
+Each exercise uses the native controls. The original lessons below them include the patterns, patches and mixer settings. They describe the previous interface. In Native, use **⌘6** for Modular, **⌘7** for Mixer and **⌘8** for Song. Try the performance moves live. To hear your edit as a file, press **⇧⌘E**, choose **Whole song** and click **Export WAV…**. To keep your live moves, start with **Record** in Studio, press **Stop** when you finish and choose **Take** in Export Audio. See [Record a performance](guide.md#record-a-performance).
 
 ## One More Turn, how a groove evolves
 

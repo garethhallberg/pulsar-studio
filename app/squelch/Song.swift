@@ -68,6 +68,7 @@ private extension Kit {
 }
 
 struct SongState: Sendable {
+    var take: Performance?
     var mixer = Mix()
     var arrangement = Arrangement()
     var patch = Patch()
@@ -87,6 +88,7 @@ struct SongState: Sendable {
     init() {}
 
     fileprivate init(_ root: Object) throws {
+        take = Performance(root["take"])
         mixer = Mix(root.object("mixer"))
         arrangement = Arrangement(root.object("song"))
         let units = root.object("units")
@@ -277,8 +279,10 @@ struct SongFile: Sendable {
 
     func encode(_ state: SongState, title: String? = nil) throws -> Data {
         var root = state.fields()
+        if let take = state.take { root["take"] = take.fields }
         if let original {
-            let before = initial.fields()
+            var before = initial.fields()
+            if let take = initial.take { before["take"] = take.fields }
             if title == nil && state.arrangement.sections == initial.arrangement.sections && NSDictionary(dictionary: before).isEqual(to: root) { return original }
             let raw = try JSONSerialization.jsonObject(with: original)
             guard var merged = Self.overlay(root, before: before, source: raw) as? Object else {
@@ -298,6 +302,7 @@ struct SongFile: Sendable {
                 }
             }
             if a.order != old.order || a.sections != old.sections { merged["song"] = song }
+            if initial.take != nil && state.take == nil { merged.removeValue(forKey: "take") }
             root = merged
         } else {
             root["format"] = "pulsar-song"

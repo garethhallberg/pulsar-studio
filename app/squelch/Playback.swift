@@ -2,6 +2,7 @@ import SwiftUI
 
 // The Rust clock drives the display even when no instrument window is open.
 @Observable @MainActor final class Playback {
+    var cuedEntry: Int?
     private(set) var running = false
     private(set) var position: Int64 = -1
     private var stepBase = 0
@@ -54,10 +55,16 @@ extension Studio {
     var running: Bool { playback.running }
     var globalStep: Int { playback.globalStep }
     var hasPart: Bool { playback.hasPart }
-    var orderIndex: Int { playback.orderIndex }
+    var orderIndex: Int { playback.cuedEntry ?? playback.orderIndex }
     var sectionIndex: Int { playback.sectionIndex }
     var barIndex: Int { playback.barIndex }
-    var currentBPM: Int { playback.tempo ?? Int(value(.tempo)) }
+    private var activeTake: Performance? { deck.take.flatMap { $0.enabled ? $0 : nil } }
+    var currentBPM: Int {
+        if let entry = playback.cuedEntry, arrangement.order.indices.contains(entry) {
+            return Int(arrangement.downbeat(at: entry, tempo: value(.tempo), take: activeTake).bpm.rounded())
+        }
+        return playback.tempo ?? Int(value(.tempo))
+    }
     var playingDrums: Int { playback.playingBank(1) }
     var playingVector: Int { playback.playingBank(9) }
     var sounding: Int { playback.playingBank(81) }
@@ -68,15 +75,56 @@ extension Studio {
 
     func poll() { playback.poll() }
 
+    func seekSong(to entry: Int) {
+        guard arrangement.mode == .song, arrangement.order.indices.contains(entry),
+              !deck.recording else { return }
+        if !running {
+            playback.cuedEntry = entry
+            return
+        }
+        releaseOrbit(stopping: true)
+        releaseNova()
+        startSong(at: entry)
+    }
+
+    private func startSong(at entry: Int) {
+        let take = activeTake
+        let plan = arrangement.startPlan(at: entry, tempo: value(.tempo), take: take)
+        guard plan.play(exporting: false, entry: Int32(entry)) else { send(false); return }
+        deck.playing = take != nil
+        playback.cuedEntry = nil
+        playback.reset(running: true, offline: offline)
+    }
+
     func transport() {
-        if running { releaseOrbit() }
+        if running { releaseOrbit(stopping: true) }
         else { orbitKey("preview", note: nil) }
         releaseNova()
         if !running {
+            deck.notice = nil
+            if let entry = playback.cuedEntry, arrangement.mode == .song,
+               arrangement.order.indices.contains(entry) {
+                startSong(at: entry)
+                return
+            }
+            if let take = deck.take, take.enabled {
+                guard take.play(exporting: false) else { send(false); return }
+                deck.playing = true
+                playback.reset(running: true, offline: offline)
+                return
+            }
             send(studio_control(0, value(.tempo)))
             syncMode()
         }
+        let end = deck.recording ? take_position() : 0
         guard studio_play(!running) else { send(false); return }
         playback.reset(running: !running, offline: offline)
+        if !running {
+            if deck.finish(end: end) { changed() }
+            if deck.playing {
+                deck.playing = false
+                syncSession(samples: false)
+            }
+        }
     }
 }

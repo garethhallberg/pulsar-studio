@@ -362,6 +362,7 @@ extension Studio {
     s.rack.order += [.sampleA, .sampleB, .sequence, .clock, .scope, .quant, .ampB, .euclid, .vcoC, .toggle]
     try draw(ModularPanel(preview: true), to: url.deletingLastPathComponent().appendingPathComponent("expanded-panel.png"))
     s.rack = starter
+    try draw(ExportPanel(), to: url.deletingLastPathComponent().appendingPathComponent("export-panel.png"))
     try draw(Launcher(), to: url.deletingLastPathComponent().appendingPathComponent("studio-launcher.png"))
     s.arrangement = roadside()
     // ImageRenderer cannot capture AppKit text fields and steppers.

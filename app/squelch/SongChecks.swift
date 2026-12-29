@@ -192,6 +192,34 @@ import Foundation
     try requireCheck(s.hasPart && s.sectionIndex == 0 && s.playingDrums == 0)
     s.transport()
     s.mode(.live, cue: 1)
+    s.seekSong(to: 2)
+    try requireCheck(s.playback.cuedEntry == nil)
+    s.mode(.song)
+    s.seekSong(to: 2)
+    try requireCheck(!s.running && s.orderIndex == 2 && s.currentBPM == 150)
+    try requireCheck(roadside().downbeat(at: 2, tempo: 124, take: nil).bpm == 132)
+    s.transport()
+    advance(1)
+    try requireCheck(s.orderIndex == 2 && s.globalStep == 48 && s.barIndex == 0 && s.currentBPM == 150)
+    advance(76800)
+    try requireCheck(s.orderIndex == 0 && s.playingDrums == 0)
+    s.seekSong(to: 1)
+    advance(1)
+    try requireCheck(s.orderIndex == 1 && s.globalStep == 32 && s.playingRack == 4)
+    advance(76800)
+    try requireCheck(s.orderIndex == 2 && s.barIndex == 0)
+    s.seekSong(to: 0)
+    advance(1)
+    try requireCheck(s.globalStep == 0 && s.currentBPM == 120 && s.playingDrums == 0)
+    advance(96000)
+    try requireCheck(s.barIndex == 1 && s.playingDrums == 2)
+    s.seekSong(to: 0)
+    advance(1)
+    try requireCheck(s.barIndex == 0 && s.playingDrums == 0)
+    s.transport()
+    s.seekSong(to: 2)
+    s.mode(.live, cue: 1)
+    try requireCheck(s.playback.cuedEntry == nil)
     let reloaded = try SongFile(data: song.encode(s.snapshot))
     try requireCheck(reloaded.initial.arrangement.mode == .live && reloaded.initial.arrangement.cue == 1)
     try requireCheck(s.error == nil)
@@ -334,6 +362,15 @@ let vectorBeat = Rhythm(rows: [0x1111, 0x1010, 0, 0, 0, 0, 0, 0x1111, 0x4444, 1,
     }
     let unchanged = try file.encode(studio.snapshot)
     try requireCheck(unchanged == data)
+    if let raw = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+       let performance = raw["take"] as? [String: Any],
+       let moves = performance["events"] as? [Any], !moves.isEmpty {
+        try requireCheck(file.initial.take?.events.count == moves.count, "Missing legacy performance")
+    }
+    if let take = file.initial.take {
+        print("Loaded \(take.events.count) moves. First event at step \(take.events[0].at).")
+        if !take.enabled { studio.toggleTake() }
+    }
     // The benchmark follows the order even if the last performance used Live.
     if song.mode != .song { studio.mode(.song) }
     studio.transport()
@@ -366,6 +403,7 @@ let vectorBeat = Rhythm(rows: [0x1111, 0x1010, 0, 0, 0, 0, 0, 0x1111, 0x4444, 1,
     if novaBars > 0 {
         studio.transport()
         var isolated = file.initial
+        isolated.take = nil
         isolated.arrangement = Arrangement()
         isolated.orbit.muted = true
         isolated.muted = true

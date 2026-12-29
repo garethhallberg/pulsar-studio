@@ -3,6 +3,8 @@ import SwiftUI
 // Every window shares this coordinator. Keep independently edited instrument
 // values observable separately so moving one knob doesn't redraw the whole rack.
 @Observable @MainActor final class Studio {
+    let audioExport = AudioExport()
+    let deck = TakeDeck()
     let playback = Playback()
     let files = StudioFiles()
     let squelch = SquelchEditor()
@@ -50,6 +52,7 @@ import SwiftUI
 
     var snapshot: SongState {
         var state = SongState()
+        state.take = deck.take
         state.arrangement = arrangement
         state.patch = patch
         state.orbit = orbit
@@ -81,6 +84,9 @@ import SwiftUI
     }
 
     private func install(_ state: SongState) {
+        playback.cuedEntry = nil
+        deck.take = state.take
+        deck.notice = nil
         squelch.restore(state.patch, muted: state.muted)
         arrangement = state.arrangement
         orbit = state.orbit
@@ -97,7 +103,18 @@ import SwiftUI
         recordings = state.recordings
     }
 
-    private func syncSession() {
+    // Reuse the entire live sync, including sample uploads. No suspension or
+    // main-loop callbacks may occur while the bridge is capturing these calls.
+    static func stageExport(_ state: SongState, rate: UInt32) -> Bool {
+        let copy = Studio(testRate: rate)
+        copy.install(state)
+        guard wav_begin() else { return false }
+        copy.syncSession()
+        let ready = state.take?.play(exporting: true) ?? true
+        return wav_finish(copy.error == nil && ready)
+    }
+
+    func syncSession(samples: Bool = true) {
         send(studio_mode(0))
         syncSquelch()
         send(studio_control(13, master))
@@ -109,6 +126,7 @@ import SwiftUI
         syncMix()
         syncArrangement()
         syncMode()
+        guard samples else { return }
         for slot in recordings.indices {
             send(recordings[slot]?.upload(slot) ?? rack_sample(UInt32(slot), nil, 0))
         }
@@ -122,6 +140,7 @@ import SwiftUI
     }
 
     func shutdown() {
+        if running { transport() }
         releaseOrbit()
         releaseNova()
         playback.reset(running: false, offline: offline)

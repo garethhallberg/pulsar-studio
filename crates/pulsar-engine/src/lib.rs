@@ -547,7 +547,7 @@ impl Engine {
         self.mix.section_echo = c.fx & 1 != 0;
         self.mix.section_hall = c.fx & 2 != 0;
         if let Some(t) = c.tempo {
-            self.clock.set_tempo(t);
+            self.clock.set_bar_tempo(t);
         }
     }
 
@@ -682,6 +682,17 @@ impl Engine {
         self.sync_echo(true);
     }
 
+    /// Start on the first frame of an occurrence, even for repeated sections.
+    pub fn start_order(&mut self, entry: usize) {
+        self.start();
+        if entry >= self.song.order_len || entry >= self.song.order.len() { return; }
+        let bars: u64 = self.song.order[..entry].iter()
+            .map(|&i| self.song.sections[i as usize % song::SECTIONS].bars.max(1) as u64)
+            .sum();
+        self.clock.start_at(bars * STEPS_PER_BAR);
+        self.song.seek(entry);
+    }
+
     pub fn stop(&mut self) {
         self.timed.clear();
         self.clock.stop();
@@ -747,7 +758,7 @@ impl Engine {
     }
 
     pub fn process_with_samples(&mut self, left: &mut [f32], right: &mut [f32], pcm: [&[i16]; 2]) {
-        let step_samples = self.clock.step_samples();
+        let mut step_samples = self.clock.step_samples();
         self.ob.set_clock(step_samples, self.clock.is_playing());
         self.sync_echo(false);
         for (l, r) in left.iter_mut().zip(right.iter_mut()) {
@@ -776,6 +787,8 @@ impl Engine {
                 if bar {
                     let cue = self.song.bar_line(n);
                     self.apply(cue);
+                    step_samples = self.clock.step_samples();
+                    self.ob.set_clock(step_samples, true);
                 }
                 self.p16.on_step(n);
                 self.v9.on_step(n);

@@ -143,10 +143,17 @@ impl Clock {
         // Preserve the fraction of the current step already played. Otherwise
         // changing tempo mid-step can fire a fast clock output a second time.
         let fraction = (self.pos - self.next_grid) / self.step_samples();
-        self.tempo = (bpm as f64).clamp(20.0, 300.0);
+        self.set_bar_tempo(bpm);
         if self.playing {
             self.next_grid = self.pos - fraction * self.step_samples();
         }
+    }
+
+    /// A section tempo applies at the grid line that tick() just reported.
+    /// Keep that line fixed. Rescaling the elapsed fraction here would
+    /// count the first sample at the old tempo and shift the next bar.
+    pub fn set_bar_tempo(&mut self, bpm: f32) {
+        self.tempo = (bpm as f64).clamp(20.0, 300.0);
     }
 
     /// 0 = straight, 1 = full triplet-ish shuffle (odd steps delayed by up to
@@ -165,10 +172,15 @@ impl Clock {
     }
 
     pub fn start(&mut self) {
+        self.start_at(0);
+    }
+
+    /// Start on a grid boundary, preserving song-relative pattern phase.
+    pub fn start_at(&mut self, step: u64) {
         self.playing = true;
         self.pos = 0.0;
         self.next_grid = 0.0;
-        self.next_step = 0;
+        self.next_step = step;
         self.fired = false;
     }
 
@@ -308,6 +320,18 @@ fn rotating_three_over_eight() {
     for i in 0..16 {
         assert_eq!(euclidean(i, 8, 3, 1), matches!(i % 8, 1 | 4 | 7));
     }
+}
+
+#[test]
+fn section_tempo_starts_on_the_downbeat() {
+    let mut clock = Clock::new();
+    clock.prepare(44100.);
+    clock.set_tempo(60.);
+    clock.start();
+    assert_eq!(clock.tick(), Some(0));
+    clock.set_bar_tempo(120.);
+    for _ in 1..88200 { clock.tick(); }
+    assert_eq!(clock.tick(), Some(16));
 }
 
 #[test]

@@ -1,5 +1,7 @@
 //! A shared SwiftUI front end to the same host used by Pulsar Studio.
 //! Only UI calls take the lock. Core Audio never enters this bridge.
+mod export;
+mod take;
 use pulsar_engine::{mixer, modular, param, unit};
 use pulsar_native::{Ends, Msg, Native, Renderer, Status};
 use std::sync::atomic::AtomicU32;
@@ -122,16 +124,20 @@ pub extern "C" fn studio_close() {
 }
 
 fn send(name: &str, args: &[f64]) -> bool {
-    let Ok(mut host) = HOST.lock() else {
-        return false;
-    };
-    match host.as_mut() {
-        Some(Host::Live(native)) => native.call(name, args).is_ok(),
-        Some(Host::Offline(pair)) => {
-            Msg::parse(name, args).is_some_and(|m| pair.1.calls.push(m).is_ok())
-        }
-        None => false,
+    if let Some(ok) = export::capture_call(name, args) {
+        return ok;
     }
+    if take::opening(name, args) {
+        return true;
+    }
+    let Ok(mut host) = HOST.lock() else { return false };
+    let Some(host) = host.as_mut() else { return false };
+    let ok = match host {
+        Host::Live(native) => native.call(name, args).is_ok(),
+        Host::Offline(pair) => Msg::parse(name, args).is_some_and(|m| pair.1.calls.push(m).is_ok()),
+    };
+    if ok { take::record(host, name, args); }
+    ok
 }
 
 #[no_mangle]
@@ -236,6 +242,7 @@ pub extern "C" fn studio_test_rms(frames: u32) -> f64 {
     };
     let mut samples = vec![0.; (frames.clamp(1, 192000) * 2) as usize];
     pair.0.render_interleaved(&mut samples, 2);
+    pair.1.reclaim();
     while let Ok(status) = pair.1.status.pop() {
         report(status);
     }
@@ -348,11 +355,14 @@ pub unsafe extern "C" fn rack_sample(slot: u32, pcm: *const i16, frames: usize) 
     if slot >= 2 || frames > pulsar_native::MAX_FRAMES || (frames != 0 && pcm.is_null()) {
         return false;
     }
-    let data = if frames == 0 {
+    let mut data = if frames == 0 {
         Vec::new()
     } else {
         unsafe { std::slice::from_raw_parts(pcm, frames) }.to_vec()
     };
+    if export::capture_sample(slot as usize, &mut data) {
+        return true;
+    }
     let Ok(mut host) = HOST.lock() else {
         return false;
     };

@@ -31,6 +31,8 @@ native="target/Pulsar Native.app/Contents/MacOS/PulsarNative"
 "$native" --check all
 "$native" --check session
 "$native" --check save
+"$native" --check takes
+"$native" --check export --songs songs
 "$native" --check modular
 "$native" --check songs --songs songs
 "$native" --check snapshots --snapshot target/squelch-panel.png
@@ -41,6 +43,10 @@ Other selections include `windows`, `rack-layout`, `clock`, `arrangement`, `vect
 ## Getting started
 
 Use **⌘0** for Studio, **⌘1–5** for the drum machines and synths, **⌘6** for Modular, **⌘7** for Mixer and **⌘8** for Song. Space starts and stops playback. Closing an instrument window leaves it playing.
+
+Click **Record** in Studio to [capture a performance](docs/native/guide.md#record-a-performance). Press **Stop**, then **Start** to replay the take. **Play Take** switches recorded moves on or off.
+
+Choose **File → Export Audio…** (**⇧⌘E**) to [make a stereo WAV](docs/native/guide.md#export-a-stereo-wav) from the recorded take, song order, panel patterns or a set number of bars in the current mode. Export runs in the background.
 
 ## What's in the rack
 
@@ -59,7 +65,7 @@ Try [Seven Steps](songs/Seven%20Steps.pulsar.json) or [Roadside](songs/Roadside.
 
 Open a version 1 `.pulsar.json` file with **⌘O**. Use **⇧⌘S** to save a variation or **⌘S** to update the original. Choose **File → Return to Local Session** to resume your previous local patterns. The 128 MiB song limit includes embedded recordings.
 
-**Moving from the previous app?** Save any work held only in its local session as a song in that app first. Native keeps its own local session. It preserves recorded takes in song files. Take recording and replay, stereo WAV export and stem export still need native controls. The previous interface is available in Git history at `65afebe`. The [older tutorials](docs/tutorials.md) describe that version.
+**Moving from the previous app?** Save any work held only in its local session as a song in that app first. Native keeps its own local session. It reads and replays version 1 takes. Separate stem export is still pending. The previous interface is available in Git history at `65afebe`. The [older tutorials](docs/tutorials.md) describe that version.
 
 ## How it fits together
 
