@@ -148,6 +148,17 @@ Use a working copy of `~/Music/Pulsar/acid_1.json` outside the repository. Keep 
 - [x] Check the timed master fade on replay and in a WAV. Load all 7,414 moves from a copy of acid_1.json and play through 140 bars offline.
 - [ ] Check a hands-on mixer performance and replay on a physical audio device.
 
+### 0.4.0 — hardware panels
+
+See [the design notes](design.md#where-it-stands) for the look of each window.
+
+- [x] Build the Studio Deck parts and redraw Squelch-03 and Pulsar-16.
+- [ ] Redraw Vector-9, Nova-6 and Orbit-1 in Bakelite.
+- [ ] Redraw Modular, Studio, Mixer and Song.
+- [ ] Show the track length in Song.
+- [ ] Record a take in passes, one instrument at a time, with the earlier moves playing back.
+- [ ] Remove controls the redrawn panels no longer use.
+
 ### Remaining native work
 
 - [x] Retire the JavaScript interface and its app shell. Check saved songs without Node.

@@ -135,38 +135,3 @@ struct Rotary: View {
         }.frame(maxWidth: .infinity)
     }
 }
-
-struct Piano: View {
-    let synth: Studio
-    private let white = [0,2,4,5,7,9,11,12]
-    private let black = [1,3,6,8,10]
-    private func pianoKey(_ n: Int, dark: Bool) -> some View {
-        let lit = synth.note.gate && synth.note.note == n
-        let height: CGFloat = dark ? 61 : 100
-        return Button { synth.enter(n) } label: {
-            Text(pitches[n]).font(mono(dark ? 11 : 13))
-                .foregroundStyle(dark && !lit ? silver : ink)
-                .frame(height: height - 18, alignment: .bottom)
-        }
-        .buttonStyle(Cap(fill: lit ? amber : (dark ? ink : cream), height: height))
-        .accessibilityLabel(n == 12 ? "High C" : pitches[n])
-    }
-
-    var body: some View {
-        GeometryReader { geo in
-            let width = geo.size.width / 8
-            ZStack(alignment: .topLeading) {
-                HStack(spacing: 0) {
-                    ForEach(white, id: \.self) { n in
-                        pianoKey(n, dark: false).padding(.horizontal, 1.5).frame(width: width)
-                    }
-                }
-                ForEach(black, id: \.self) { n in
-                    let boundary = white.prefix(while: { $0 < n }).count
-                    pianoKey(n, dark: true).frame(width: width * 0.62)
-                        .offset(x: width * (CGFloat(boundary) - 0.31))
-                }
-            }
-        }.frame(height: 104).padding(4).background(ink, in: RoundedRectangle(cornerRadius: 7))
-    }
-}

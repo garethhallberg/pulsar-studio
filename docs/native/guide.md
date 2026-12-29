@@ -79,11 +79,11 @@ Close the bass window while the groove plays. You should still hear the bass. Pr
 
 ## Build a beat on Pulsar-16
 
-![Pulsar-16 showing the sixteen columns, voice rows and large Step Input keys](pulsar16-panel.png)
+![Pulsar-16 with a column of knobs for each voice, the pattern on dark glass and sixteen silver step keys](pulsar16-panel.png)
 
 1. Stop playback and press **⌘1**. Pick an unused bank, for example **B**. Set **Length** to **16**. Start with an empty grid. **Clear** erases the selected pattern after confirmation.
-2. Click **BD Bass drum** to hear it. Click the large **Step Input** keys **01**, **05**, **09** and **13**. Those four cells light up in the BD row.
-3. Add the remaining hits below by clicking cells in the grid. Each click switches a cell on or off.
+2. Click the **BD** key under its knobs to hear the bass drum. The key lights and the step keys below now belong to BD. Click step keys **01**, **05**, **09** and **13**. Those four cells light up in the BD row on the glass.
+3. Add the remaining hits below by clicking cells on the glass. Each click switches a cell on or off, whichever voice is selected.
 
 | Row | Steps to light | Listen for |
 | --- | --- | --- |
@@ -93,6 +93,10 @@ Close the bass window while the groove plays. You should still hear the bass. Pr
 | AC Accent | 01, 09 | Extra weight on the first and third beats |
 
 Press **Space**. Take out hats **04** and **12**, then put them back. The extra hats make the swing easier to hear. The accent row affects every voice playing on that step. It makes no sound by itself.
+
+**Shape the kit.** Every voice has its own **Level**, **Tune** and **Decay** knobs, so you can balance the drums while they play without selecting anything first. Point at a knob to read its value in the display at the top. On the snare, the Decay knob sets **Snappy**. **AC** has one knob, for how much the accents lift. **Kit Level** at the bottom sets the whole machine.
+
+**Read the bank keys.** The amber key is the bank you are editing. An amber lamp marks a bank with a pattern in it and a red lamp marks the bank you can hear.
 
 **Try a variation.** Stop, click **Copy**, choose another unused bank and click **Paste**. Add **CP Clap** on **13**. Start playback and switch between the two patterns. The new pattern comes in at the next bar. The letter beside the instrument in Studio shows which bank is playing and an arrow marks a queued change.
 
@@ -112,13 +116,15 @@ The blue bank is the one you edit. **▶** marks the sounding bank. Switching be
 
 ## Write a Squelch bass line
 
-![Squelch-03 with the piano, articulation buttons, length, banks and numbered steps](squelch-panel.png)
+![Squelch-03 with a large Cutoff knob, a VU meter, the bass line drawn on dark glass, step keys and a small piano](squelch-panel.png)
 
 1. Stop and press **⌘3**. Choose an empty bass bank. Drum and bass banks are independent. **⌥1–8** picks A–H for the drum, bass, chord or lead window in front.
-2. Set **Length** to **08** with the minus button. Select step **01**. Use the piano to enter **C**, **C**, **G**, **C**, **D♯**, **F**, **G**, **C**. Use the leftmost C for the low note. Each piano click plays a preview while stopped and advances one step.
-3. Click numbered step **04**, then **Rest**. Do the same on **07**. A dash marks each gap. Use the left and right arrows to move without writing notes.
-4. Select step **01** and click **Accent**. On **05** click **Slide** to glide into F. On **08** click **Oct +** to lift the last C.
-5. Start the groove. Choose **Saw**, then **Square**. Sweep **Cutoff** slowly and raise **Resonance** a little. Listen for the bright edge moving through the sound. Turn **Accent** up to bring out the first note.
+2. Set **Length** to **08** with the minus button. Select step **01**. Use the piano to enter **C**, **C**, **G**, **C**, **D♯**, **F**, **G**, **C**. Use the leftmost C for the low note. Each piano click plays a preview while stopped and advances one step. The line appears on the glass, with higher notes drawn higher.
+3. Click step key **04**, then **Rest**. Do the same on **07**. A rest turns its key grey and leaves a gap on the glass. Use the left and right arrows to move without writing notes. You can also click a note on the glass to choose its step.
+4. Select step **01** and click **Accent**. On **05** click **Slide** to glide into F. A line joins the two notes. On **08** click **Oct +** to lift the last C. Accented notes are paler on the glass, and small marks on the step keys show the accent, slide and octave.
+5. Start the groove. Flip the switch from **Saw** to **Square** and back. Sweep the big **Cutoff** knob slowly and raise **Resonance** a little. Listen for the bright edge moving through the sound. Turn **Accent** up to bring out the first note. Point at any knob and its name changes to its value.
+
+**Watch the meter.** The VU needle follows Squelch after its mixer fader, so it falls if you mute the channel there. It shows how the level moves. Use the Mixer for exact figures.
 
 **Want the original demo?** Select a spare bass bank and choose **Pattern → Load Tutorial 3 into Squelch**. This replaces that bank with the 16-step line from the original studio guide.
 

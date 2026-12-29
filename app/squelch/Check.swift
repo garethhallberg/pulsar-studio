@@ -335,7 +335,7 @@ extension Studio {
         try png.write(to: file)
     }
     try draw(Panel(synth: s), to: url)
-    try draw(DrumPanel(), to: url.deletingLastPathComponent().appendingPathComponent("pulsar16-panel.png"))
+    try draw(PulsarPanel(), to: url.deletingLastPathComponent().appendingPathComponent("pulsar16-panel.png"))
     s.vectorKit.banks[0] = vectorBeat
     try draw(DrumPanel(machine: .vector), to: url.deletingLastPathComponent().appendingPathComponent("vector9-panel.png"))
     s.vectorKit = .vector
