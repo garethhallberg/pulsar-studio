@@ -22,7 +22,7 @@ A song holds one take with the version 1 named rows. The bridge accepts up to 2,
 
 **Song timeline navigation.** The large amber bar counter shows progress within the playing section. A double-click in Song mode addresses an occurrence in the order. While stopped it cues the next Start without editing the song. During playback the renderer restarts on the selected downbeat with the absolute song step so patterns keep their phase. It restores inherited tempo and earlier take settings, skips earlier note triggers and schedules the remaining moves. Recording stays linear and can start at a cued part.
 
-**0.4.0 hardware panels (in progress, 30 December 2026).** Every main window has been redrawn as a piece of equipment. The old panels shared one set of black buttons in different colours, stock sliders and pop-ups, and spelled melodies out in letters. All nine are built. Export Audio keeps its plain controls. The engine, bridge and song format are unchanged.
+**0.4.0 hardware panels (30 December 2026).** Every window has been redrawn as a piece of equipment. The old panels shared one set of black buttons in different colours, stock sliders and pop-ups, and spelled melodies out in letters. The engine, bridge and song format are unchanged.
 
 | Window | Look | Status |
 | --- | --- | --- |
@@ -34,6 +34,7 @@ A song holds one take with the version 1 named rows. The bridge accepts up to 2,
 | Studio | Studio Deck with the master meter and song display. Each instrument is a slice of its own panel | Built |
 | Mixer | Studio Deck. Each master effect and Squeeze is a different unit | Built |
 | Song | Studio Deck with track length, a lane of recorded moves for each instrument and rows of bank keys in place of pop-ups | Built |
+| Export Audio | Studio Deck with a bar counter. Progress and the finished file’s levels show on smoked glass | Built |
 
 `Deck.swift` holds the Studio Deck parts: surfaces, keys, knobs, counters and the VU meter. `Panel.swift` and `PulsarPanel.swift` place them on a 1280 × 820 canvas. `Bakelite.swift` holds the enamel case, label tape, paper and neon windows, pointer knobs, faders and keys. `VectorPanel.swift` uses a 1280 × 820 canvas, `NovaPanel.swift` 1280 × 930 and `OrbitPanel.swift` 1280 × 990. Nova-6 and Orbit-1 share their fader wall, paper drawings and piano. `Launcher.swift` draws Studio at 620 × 1100, `MixerPanel.swift` the Mixer at 1280 × 890 and `SongPanel.swift` Song at 1280 × 1032. The paper drawings follow the controls and are not measured from the audio. `KnobTurn` gives both families the same drag, reset and accessibility behaviour. `Desk.canvas` gives each instrument and the Mixer its drawing size and `ScaledPanel` fits it to the window. Instruments, the Mixer and Song open 1,050 points wide and Studio 500. A redrawn panel taller than the screen shrinks to fit when it opens. A window frame saved with the old proportions keeps its width and title bar position and gains the new height.
 
@@ -45,7 +46,7 @@ Pulsar-16 has every voice's controls on the panel, so nothing needs selecting be
 
 `TempoMap` turns steps into seconds from section tempos and recorded tempo moves. The track length, elapsed time and part start times all use it.
 
-**Pulsar Native 0.3.1.** `app/squelch` builds the SwiftUI app for macOS 14 and later. A single application delegate owns the observable Studio model. Each window receives it through the environment. The Studio model owns the Rust host connection, transport, the instrument banks and the shared audio controls. A window can close without stopping the host. The drum voice selection is local to its panel. The bass, chord and lead editors each own their selection and clipboard.
+**Pulsar Native 0.4.0.** `app/squelch` builds the SwiftUI app for macOS 14 and later. A single application delegate owns the observable Studio model. Each window receives it through the environment. The Studio model owns the Rust host connection, transport, the instrument banks and the shared audio controls. A window can close without stopping the host. The drum voice selection is local to its panel. The bass, chord and lead editors each own their selection and clipboard.
 
 **Session ownership.** The app delegate `Session` creates one `Studio` for every window to share. `Studio.swift` coordinates the Rust connection, song snapshots and switching sessions. Keep new behaviour with its owner.
 

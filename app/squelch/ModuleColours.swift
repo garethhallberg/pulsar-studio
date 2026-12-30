@@ -12,13 +12,13 @@ enum ModuleFamily: String, CaseIterable {
 
     var colour: Color {
         switch self {
-        case .source: coral
+        case .source: tone(0xFF6440)
         case .filter: tone(0xBAF74A)
         case .amplifier: Color(red: 1, green: 0.54, blue: 0.78)
         case .envelope: Color(red: 1, green: 0.91, blue: 0.28)
         case .modulation: Color(red: 0.40, green: 0.66, blue: 1)
-        case .rhythm: amber
-        case .utility: silver
+        case .rhythm: tone(0xFFBA3D)
+        case .utility: tone(0xB0CFC7)
         case .io: tone(0x45E0E6)
         }
     }

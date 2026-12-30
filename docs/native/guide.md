@@ -1,6 +1,6 @@
 # Pulsar Native tutorials
 
-For **Pulsar Native 0.3.1** on Mac. Start with a beat and a bass line, then use them to play a second synth and trigger a recording. Each lesson tells you what to listen for. Go straight to [your first Modular patch](#modular-1-hear-one-cable) or [playing a sample](#play-a-recording).
+For **Pulsar Native 0.4.0** on Mac. Start with a beat and a bass line, then use them to play a second synth and trigger a recording. Each lesson tells you what to listen for. Go straight to [your first Modular patch](#modular-1-hear-one-cable) or [playing a sample](#play-a-recording).
 
 Open this guide from **Help → Pulsar Native Tutorials**. Keep it beside the instrument you’re playing. Click back into a Pulsar window before using keyboard shortcuts.
 
@@ -374,21 +374,21 @@ You only have two hands. Record the Squelch filter on one pass and Nova-6 on the
 
 ## Export a stereo WAV
 
-![Export Audio with a one-bar pattern at 48 kHz, 24-bit, As mixed and the effects tail on](export-panel.png)
+![Export Audio with a one-bar pattern at 48 kHz, 24-bit, As Mixed and an effects tail of up to ten seconds](export-panel.png)
 
 1. Open **Mixer** (**⌘7**) and listen to the balance. Check the mutes, solos and master level. You can leave playback running.
 2. Press **⇧⌘E** or choose **File → Export Audio…**. The **WAV** key in Studio opens the same window.
-3. Choose **Whole song** to follow the order once, including repeats, fills and tempo changes. For a loop, choose **Patterns**, set the bar count and turn off **Include the effects tail**. This uses the banks selected on the instrument panels.
-4. Leave **48 kHz**, **24-bit** and **As mixed** selected for a first pass. Click **Export WAV…**, choose a name and folder, then click **Export**.
-5. Click **Show in Finder** and play the file. Listen to the first beat and the end. With the tail on, the last echo and reverb can fade for up to ten seconds. With it off, a one-bar loop at 120 BPM lasts exactly two seconds.
+3. Choose **Whole song** to follow the order once, including repeats, fills and tempo changes. The counter shows how many bars you’ll get. For a loop, choose **Patterns**, set the bars and switch **Effects Tail** to **Off**. The **−** and **+** keys change one bar at a time, and **÷2** and **×2** halve or double them. This uses the banks selected on the instrument panels.
+4. Leave **48 kHz**, **24-bit** and **As Mixed** lit for a first pass. Click **Export WAV…**, choose a name and folder, then click **Export**.
+5. Watch the row of lamps fill. When the file is ready its name and levels appear on the glass. Click **Show in Finder** and play the file. Listen to the first beat and the end. With the tail on, the last echo and reverb can fade for up to ten seconds. With it off, a one-bar loop at 120 BPM lasts exactly two seconds.
 
 **Want just the Live cue?** Select it in Song, switch to Live and choose **Current mode** in Export Audio. Set how many bars to play. In Song mode this option starts at the top and repeats the order if needed. In Pattern mode it plays the panel banks.
 
-**Choosing a format.** Match the sample rate to the project you’re sending the file to. Choose **16-bit** if you need a smaller file. Pulsar adds a little noise called dither when reducing to 16 bits.
+**Choosing a format.** Match the sample rate to the project you’re sending the file to. Choose **16-bit + Dither** if you need a smaller file. Pulsar adds a little noise called dither when reducing to 16 bits.
 
-**Matching loudness.** For a second pass choose **−14 LUFS** and give the file a different name. Pulsar adjusts the gain into Wall with a ceiling of −1 dBTP. The result shows the mix’s sample peak (dBFS), true peak (dBTP) and average loudness (LUFS). A dense mix may fall short of the target. Compare the two files at the same listening volume.
+**Matching loudness.** For a second pass click **−14 LUFS** and give the file a different name. The **−** and **+** beside it change the target. Pulsar adjusts the gain into Wall with a ceiling of −1 dBTP. The result shows the mix’s sample peak (dBFS), true peak (dBTP) and average loudness (LUFS). A dense mix may fall short of the target. Compare the two files at the same listening volume.
 
-Export starts on the first downbeat and uses the current mix, including unsaved edits and Modular samples. Choose **Take** for recorded moves. The other sources use the panel settings. Edits made after export starts stay out of the file. You can keep working, close the window and reopen it with **⇧⌘E**. **Cancel Export** leaves any existing WAV in place. Keep exports under one hour.
+Export starts on the first downbeat and uses the current mix, including unsaved edits and Modular samples. Choose **Take** for recorded moves. The key wakes up once you have recorded some. The other sources use the panel settings. Edits made after export starts stay out of the file. You can keep working, close the window and reopen it with **⇧⌘E**. **Cancel Export** leaves any existing WAV in place. Keep exports under one hour.
 
 ## Find a missing sound
 

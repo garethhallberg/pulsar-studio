@@ -1,8 +1,5 @@
 import SwiftUI
 
-// Export is the one window still in the old style.
-let chassis = Color(red: 0.13, green: 0.14, blue: 0.15)
-
 /// The studio deck: transport and take on top, then each instrument as a slice of its own panel.
 struct Launcher: View {
     @Environment(Studio.self) private var studio

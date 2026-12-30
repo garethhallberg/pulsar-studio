@@ -1,6 +1,6 @@
 # Pulsar Studio — SwiftUI roadmap
 
-**Pulsar Native 0.3.1.** Pulsar-16, Vector-9, Squelch-03, Nova-6, Orbit-1 and a configurable Modular case share one Rust clock. Open Modular with ⌘6, unmute it and press Space to hear the case follow the bass line.
+**Pulsar Native 0.4.0.** Pulsar-16, Vector-9, Squelch-03, Nova-6, Orbit-1 and a configurable Modular case share one Rust clock. Open Modular with ⌘6, unmute it and press Space to hear the case follow the bass line.
 
 **25 December 2026.** SwiftUI is the only app interface. The build checks imported songs, edits and saved JSON directly in Swift. Earlier comparisons in this roadmap refer to the previous app at Git revision `65afebe`. Hands-on recovery and playback checks remain open.
 
@@ -159,6 +159,7 @@ See [the design notes](design.md#where-it-stands) for the look of each window.
 - [x] Redraw Song as a Studio Deck, with the track length.
 - [x] Redraw Modular, with a faceplate for each of its 40 modules.
 - [x] Record a take in passes, one instrument at a time, with the earlier moves playing back.
+- [x] Redraw Export Audio as a Studio Deck.
 - [x] Remove controls the redrawn panels no longer use.
 
 ### Remaining native work
