@@ -365,9 +365,19 @@ extension Studio {
     try draw(ExportPanel(), to: url.deletingLastPathComponent().appendingPathComponent("export-panel.png"))
     try draw(Launcher(), to: url.deletingLastPathComponent().appendingPathComponent("studio-launcher.png"))
     s.arrangement = roadside()
+    // Two passes of moves for the picture: a filter sweep, drum mutes and a fade.
+    func sweep(_ unit: Double, _ id: Double, _ steps: ClosedRange<Int>, _ value: (Double) -> Double) -> [TakeRow] {
+        steps.map { TakeRow(at: Double($0), kind: 0, args: (unit, id, value(Double($0)), 0, 0)) }
+    }
+    var moves = sweep(2, 10, 32...250) { 0.45 + 0.3 * sin($0 / 22) } + sweep(3, 19, 128...300) { ($0 - 128) / 200 }
+    moves += sweep(255, 2, 270...318) { 0.75 - ($0 - 270) / 70 }
+    moves += [0, 64, 128, 136, 144, 192, 256].map { TakeRow(at: $0, kind: 10, args: (1, 9, 0, 0, 0)) }
+    s.deck.take = Performance(initial: [], events: moves.sorted { $0.at < $1.at }, end: 320)
+    s.deck.armed = [.orbit]
+    defer { s.deck.load(nil) }
     // ImageRenderer cannot capture AppKit text fields and steppers.
     let view = NSHostingView(rootView: SongPanel().environment(s).preferredColorScheme(.dark))
-    view.frame = NSRect(x: 0, y: 0, width: 920, height: 700)
+    view.frame = NSRect(x: 0, y: 0, width: Desk.song.canvas.width, height: Desk.song.canvas.height)
     view.appearance = NSAppearance(named: .darkAqua)
     view.layoutSubtreeIfNeeded()
     guard let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) else {

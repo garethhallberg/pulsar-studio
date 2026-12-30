@@ -1,85 +1,66 @@
 import SwiftUI
 
-struct PlaybackModes: View {
-    @Environment(Studio.self) private var studio
-    var body: some View {
-        HStack(spacing: 5) {
-            ForEach(PlayMode.allCases, id: \.self) { mode in
-                key(mode.rawValue.uppercased(), active: studio.arrangement.mode == mode, tint: aqua) {
-                    studio.mode(mode)
-                }.disabled(mode == .live && studio.arrangement.sections.isEmpty)
-            }
+private let sectionColours = [tone(0x5B93BD), tone(0x8FB02A), tone(0xE8A02C), tone(0xA184EE), tone(0xE8603F),
+                              tone(0x3FB0B8), tone(0xD0699A), tone(0xB58A5C)]
+private func colour(_ section: Int) -> Color { sectionColours[section % sectionColours.count] }
+
+private extension Lane {
+    var paint: (top: Color, bottom: Color) {
+        switch self {
+        case .pulsar: (tone(0x6F8A17), tone(0x46590C))
+        case .vector: (tone(0x2A74A8), tone(0x143F60))
+        case .squelch: (tone(0x1C716A), tone(0x0F4A46))
+        case .nova: (tone(0xA03A6B), tone(0x611C3D))
+        case .orbit: (tone(0xC25130), tone(0x76270F))
+        case .modular: (tone(0x7D4E2E), tone(0x4B2B17))
+        case .mixer: (tone(0x4A4D52), tone(0x1D1E21))
         }
     }
 }
 
-struct SongReadout: View {
-    var prominentBar = false
-    @Environment(Studio.self) private var studio
-    private var song: Arrangement { studio.arrangement }
-
+private struct LanePlate: View {
+    let lane: Lane
     var body: some View {
-        HStack(spacing: 16) {
-            details
-            if prominentBar, let section = studio.currentSection, song.sections.indices.contains(section) {
-                let total = song.sections[section].bars
-                HStack(spacing: 12) {
-                    Text("BAR").font(mono(14)).tracking(1)
-                    Text("\(studio.barIndex + 1) / \(total)").font(mono(27))
-                }
-                .foregroundStyle(ink).frame(minWidth: 196, minHeight: 40)
-                .background(amber, in: RoundedRectangle(cornerRadius: 5))
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Bar \(studio.barIndex + 1) of \(total)")
-            }
-        }
-        .frame(minHeight: prominentBar ? 40 : 34)
-        .padding(.horizontal, 10).padding(.vertical, prominentBar ? 7 : 4)
-        .background(ink, in: RoundedRectangle(cornerRadius: 5))
-    }
-
-    private var details: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            if song.mode == .pattern {
-                Text("PATTERN  ·  Loop the selected banks")
-            } else if song.mode == .song && song.order.isEmpty {
-                Text("No song order · Looping panel banks")
-            } else if studio.running && !studio.hasPart {
-                Text("Waiting for the next bar…")
-            } else {
-                let ordered = song.mode == .song
-                let index = ordered ? studio.orderIndex : 0
-                if let section = studio.currentSection, song.sections.indices.contains(section) {
-                    let part = song.sections[section]
-                    HStack {
-                        Text(ordered ? "\(index+1)/\(song.order.count)" : "LIVE").foregroundStyle(aqua)
-                        Text(part.name).foregroundStyle(cream)
-                        Spacer()
-                        if prominentBar {
-                            Text("\(studio.currentBPM) BPM").font(mono(14))
-                        } else {
-                            Text("Bar \(studio.barIndex+1)/\(part.bars)  ·  \(studio.currentBPM) BPM")
-                        }
-                    }
-                    if !part.hasNativePart {
-                        Text("All instruments sit out this section").foregroundStyle(amber)
-                    } else if ordered && !song.order.isEmpty {
-                        Text("Next · " + song.sections[song.order[(index+1)%song.order.count]].name)
-                    } else if song.cue != section {
-                        Text("Queued · " + song.sections[song.cue].name)
-                    } else {
-                        Text("Loop section · Choose a cue in Song")
-                    }
-                }
-            }
-        }.font(mono(prominentBar ? 13 : 11)).foregroundStyle(silver).lineLimit(1)
-            .frame(maxWidth: .infinity, minHeight: 34, alignment: .leading)
+        let shape = RoundedRectangle(cornerRadius: 3)
+        Text(lane.title.uppercased()).font(.system(size: 12, weight: .heavy)).tracking(0.3).lineLimit(1)
+            .foregroundStyle(.white).shadow(color: .black.opacity(0.5), radius: 0, y: 1)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(shape.fill(LinearGradient(colors: [lane.paint.top, lane.paint.bottom], startPoint: .top, endPoint: .bottom)))
+            .overlay(shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.4), .clear], startPoint: .top, endPoint: .center)))
+            .shadow(color: .black.opacity(0.45), radius: 2, y: 2)
     }
 }
 
-private func colour(_ i: Int) -> Color {
-    let colours = [lime, aqua, amber, coral, Color.pink, Color.purple, Color.blue]
-    return colours[i % colours.count]
+/// Where each part of the order sits on the timeline, in bars, seconds and points.
+private struct SongLayout {
+    static let view: CGFloat = 920
+    let starts: [Int]
+    let bars: Int
+    /// The timeline also covers a take that runs past the end of the order.
+    let span: Int
+    let scale: CGFloat
+    let map: TempoMap
+    var width: CGFloat { CGFloat(span) * scale }
+
+    init(song: Arrangement, map: TempoMap, reach: Int) {
+        var at = 0
+        var starts = [Int]()
+        for i in song.order {
+            starts.append(at)
+            at += song.sections[i].bars
+        }
+        self.starts = starts
+        self.map = map
+        bars = at
+        span = max(at, reach, 1)
+        // The whole song fits in view unless its shortest part would be too narrow to click.
+        let fit = Self.view / CGFloat(span)
+        let shortest = song.order.map { song.sections[$0].bars }.min() ?? span
+        scale = max(fit, min(44 / CGFloat(max(1, shortest)), fit * 3))
+    }
+
+    func x(step: Double) -> CGFloat { CGFloat(step / 16) * scale }
+    func time(bar: Int) -> String { TempoMap.clock(map.seconds(to: Double(bar * 16))) }
 }
 
 struct SongPanel: View {
@@ -88,61 +69,82 @@ struct SongPanel: View {
     @State private var occurrence: Int?
     @State private var target: Int?
     @State private var deleting = false
+    private let bay: CGFloat = 160
+    private let lower: CGFloat = 646
     private var song: Arrangement { studio.arrangement }
+    private var deck: TakeDeck { studio.deck }
     private var index: Int { occurrence ?? -1 }
     private var valid: Bool { song.order.indices.contains(index) }
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text("SONG").font(.system(size: 29, weight: .black).italic())
-                Text((studio.files.document?.name ?? "Local session") + (studio.files.dirty ? " •" : ""))
-                    .font(mono(14)).lineLimit(1)
-                Spacer()
-                Button(studio.files.saving ? "Saving…" : "Save") { Task { await studio.saveSong() } }
-                    .disabled(studio.files.saving)
-                TransportButton(studio: studio)
-            }
-            PlaybackModes()
-            SongReadout(prominentBar: true)
-            orderTools
-            timeline
-            HStack(alignment: .top, spacing: 14) {
-                VStack(spacing: 8) {
-                    HStack {
-                        Text("SECTIONS").foregroundStyle(silver)
-                        Spacer()
-                        Text("LIVE").foregroundStyle(amber).frame(width: 54)
-                    }.font(mono(12))
-                    ScrollViewReader { proxy in
-                        ScrollView { sectionList }
-                            .onChange(of: selected) { _, i in proxy.scrollTo(i) }
-                    }
-                    key("+ NEW SECTION", active: true, tint: lime) {
-                        let banks = [studio.kit.bank, studio.vectorKit.bank, studio.bank, studio.nova.bank, studio.orbit.bank, Int(studio.rack.bank ?? 0)]
-                        studio.arrange { $0.add(banks: banks) }
-                        select(song.sections.count - 1)
-                    }.disabled(song.sections.count >= 16)
-                }.frame(width: 220)
-                if song.sections.indices.contains(selected) {
-                    inspector(song.sections[selected], at: selected).id(selected)
-                } else {
-                    VStack(spacing: 14) {
-                        Text("Build your first section").font(.title2.bold())
-                        Text("Choose + New Section to start with the banks on your panels.\nSet its length, then click + Song to add it to the order.")
-                            .foregroundStyle(silver).multilineTextAlignment(.center)
-                    }.frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(ink, in: RoundedRectangle(cornerRadius: 8))
-                }
-            }
-        }.padding(18).frame(minWidth: 800, idealWidth: 920, minHeight: 650, idealHeight: 700)
-            .background(chassis.gradient).foregroundStyle(cream)
-            .onChange(of: studio.files.sessionID, initial: true) { _, _ in
-                selected = song.order.first ?? 0
-                occurrence = song.order.isEmpty ? nil : 0
-                deleting = false
-            }
+    private var layout: SongLayout {
+        // A pass in Pattern mode can outrun the order, so give it room as it goes.
+        let live = deck.recording ? studio.globalStep / 16 + 1 : 0
+        return SongLayout(song: song, map: studio.tempoMap, reach: max(deck.take?.bars ?? 0, live))
     }
+
+    var body: some View {
+        let layout = self.layout
+        ZStack(alignment: .topLeading) {
+            DeckChassis(bay: bay)
+            header(layout)
+            orderTools(layout)
+            lanes
+            timeline(layout).place(300, bay + 62, 936, 346)
+            passes
+            Rectangle().fill(.black).overlay(alignment: .bottom) { Rectangle().fill(.white.opacity(0.14)).frame(height: 1) }
+                .place(0, lower, 1280, 2)
+            sections
+            if song.sections.indices.contains(selected) {
+                inspector(song.sections[selected], at: selected).id(selected).place(324, lower + 16, 912, 350)
+            } else {
+                empty.place(324, lower + 16, 912, 350)
+            }
+        }
+        .frame(width: Desk.song.canvas.width, height: Desk.song.canvas.height)
+        .preferredColorScheme(.dark)
+        .onChange(of: studio.files.sessionID, initial: true) { _, _ in
+            selected = song.order.first ?? 0
+            occurrence = song.order.isEmpty ? nil : 0
+            deleting = false
+        }
+    }
+
+    // MARK: Aluminium
+
+    @ViewBuilder private func header(_ layout: SongLayout) -> some View {
+        NamePlate(name: "SONG", top: tone(0x4A4D52), bottom: tone(0x1D1E21))
+            .frame(width: 150, alignment: .leading).place(44, 26, 150, 44)
+        Text((studio.files.document?.name ?? "Local session") + (studio.files.dirty ? " •" : ""))
+            .font(mono(13)).foregroundStyle(Metal.engraving).lineLimit(2)
+            .frame(width: 160, alignment: .leading).place(196, 26, 160, 44)
+        HStack(spacing: 8) {
+            ForEach(PlayMode.allCases, id: \.self) { mode in
+                deckKey(mode.rawValue.uppercased(), lit: song.mode == mode, size: 13) { studio.mode(mode) }
+                    .disabled(mode == .live && song.sections.isEmpty)
+            }
+        }.place(44, 98, 298, 38)
+        SongClock(length: layout.bars == 0 ? "00:00" : padded(layout.time(bar: layout.bars)), layout: layout.map, bars: layout.bars)
+            .place(362, 24, 586, 100)
+        Button { deck.recording ? studio.transport() : studio.recordTake() } label: {
+            HStack(spacing: 11) {
+                Circle().fill(RadialGradient(colors: deck.recording ? [.white, tone(0xFFD0C4), tone(0xFF9D86)]
+                                                : [tone(0xFF9D86), tone(0xC9321A), tone(0x7A1608)],
+                                             center: UnitPoint(x: 0.38, y: 0.3), startRadius: 0, endRadius: 14))
+                    .frame(width: 18, height: 18)
+                Text("REC").font(mono(16))
+            }
+        }.buttonStyle(SilverKey(latched: deck.recording, alarm: deck.recording))
+            .disabled((studio.running && !deck.recording) || studio.error != nil)
+            .help(deck.recording ? "Stop and keep this pass" : "Record a pass. Earlier moves play back.")
+            .accessibilityLabel(deck.recording ? "Stop recording" : "Record a pass").place(956, 24, 128, 60)
+        TransportKey(studio: studio).place(1092, 24, 144, 60)
+        deckKey(studio.files.saving ? "SAVING" : "SAVE") { Task { await studio.saveSong() } }
+            .disabled(studio.files.saving).place(1170, 108, 66, 32)
+    }
+
+    private func padded(_ clock: String) -> String { clock.count < 5 ? "0" + clock : clock }
+
+    // MARK: Order
 
     private func select(_ section: Int, at position: Int? = nil) {
         selected = section
@@ -161,83 +163,114 @@ struct SongPanel: View {
         select(section, at: position)
     }
 
-    private var orderTools: some View {
-        HStack {
-            Text("ORDER  ·  \(song.order.count) PARTS  /  \(song.bars) BARS").font(mono(12)).foregroundStyle(aqua)
-            Spacer()
-            Button("← Earlier") { move(index, index-1) }.keyboardShortcut(.leftArrow, modifiers: .command)
-                .disabled(!valid || index == 0)
-            Button("Later →") { move(index, index+1) }.keyboardShortcut(.rightArrow, modifiers: .command)
-                .disabled(!valid || index+1 >= song.order.count)
-            Button("Repeat") { insert(selected, at: index+1) }.keyboardShortcut("d")
-                .disabled(!valid || song.order.count >= 64)
-            Button("Remove") {
+    @ViewBuilder private func orderTools(_ layout: SongLayout) -> some View {
+        HStack(spacing: 22) {
+            Text("ORDER").foregroundStyle(Metal.dimText)
+            Text("\(song.order.count) PARTS")
+            Text("\(layout.bars) BARS")
+            Text(layout.time(bar: layout.bars))
+        }.font(mono(14)).tracking(1).foregroundStyle(tone(0xFFCF7A)).lineLimit(1)
+            .frame(width: 560, alignment: .leading).place(44, bay + 14, 560, 28)
+        HStack(spacing: 8) {
+            deckKey("◀ EARLIER") { move(index, index - 1) }.keyboardShortcut(.leftArrow, modifiers: .command)
+                .disabled(!valid || index == 0).frame(width: 100)
+            deckKey("LATER ▶") { move(index, index + 1) }.keyboardShortcut(.rightArrow, modifiers: .command)
+                .disabled(!valid || index + 1 >= song.order.count).frame(width: 92)
+            deckKey("REPEAT") { insert(selected, at: index + 1) }.keyboardShortcut("d")
+                .disabled(!valid || song.order.count >= 64).frame(width: 80)
+            deckKey("REMOVE") {
                 guard valid else { return }
                 let i = index
                 studio.arrange { $0.order.remove(at: i) }
                 occurrence = nil
-            }.keyboardShortcut(.delete, modifiers: .command).disabled(!valid)
-        }
+            }.keyboardShortcut(.delete, modifiers: .command).disabled(!valid).frame(width: 80)
+        }.place(860, bay + 12, 376, 32)
     }
 
-    @ViewBuilder private var timeline: some View {
-        Group {
-            if song.order.isEmpty {
-                Text("Empty order   ·   Add a section with + Song").font(mono(13)).foregroundStyle(silver)
-                    .frame(maxWidth: .infinity)
-            } else {
-                ScrollViewReader { proxy in
-                    ScrollView(.horizontal) { blocks }
-                        .onChange(of: studio.running) { _, playing in
-                            if playing && song.mode == .song { proxy.scrollTo(studio.orderIndex, anchor: .leading) }
-                        }
-                        .onChange(of: studio.orderIndex) { _, i in
-                            if song.mode == .song && studio.running { proxy.scrollTo(i) }
-                        }
-                        .onChange(of: occurrence) { _, i in
-                            if let i { proxy.scrollTo(i) }
-                        }
-                }
+    private func timeline(_ layout: SongLayout) -> some View {
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal) {
+                ZStack(alignment: .topLeading) {
+                    LaneDrawing(take: deck.take, sketches: deck.sketches, layout: layout, order: song.order)
+                    times(layout)
+                    if song.order.isEmpty {
+                        Text("Build a section below, then + ADD TO SONG").font(mono(13)).foregroundStyle(tone(0xA08A68))
+                            .place(12, 18, 500, 50)
+                    } else {
+                        HStack(spacing: 0) {
+                            ForEach(song.order.indices, id: \.self) { i in
+                                block(i, section: song.order[i], layout: layout).id(i)
+                            }
+                        }.frame(width: CGFloat(layout.bars) * layout.scale, height: 50, alignment: .leading).offset(y: 18)
+                    }
+                    SongPlayhead(layout: layout)
+                }.frame(width: layout.width, height: 330, alignment: .topLeading)
             }
-        }.frame(height: 74).padding(.horizontal, 6)
-            .background(ink, in: RoundedRectangle(cornerRadius: 6))
-    }
-
-    private var blocks: some View {
-        HStack(spacing: 4) {
-            ForEach(song.order.indices, id: \.self) { i in
-                block(i, section: song.order[i]).id(i)
+            .scrollIndicators(.hidden)
+            .onChange(of: studio.running) { _, playing in
+                if playing && song.mode == .song { proxy.scrollTo(studio.orderIndex, anchor: .leading) }
             }
+            .onChange(of: studio.orderIndex) { _, i in
+                if song.mode == .song && studio.running { proxy.scrollTo(i) }
+            }
+            .onChange(of: occurrence) { _, i in if let i { proxy.scrollTo(i) } }
         }
+        .padding(8).modifier(SmokedGlass())
     }
 
-    private func block(_ i: Int, section: Int) -> some View {
+    private func times(_ layout: SongLayout) -> some View {
+        Canvas { ctx, size in
+            var clear: CGFloat = 0
+            let total = layout.time(bar: layout.bars)
+            let end = CGFloat(layout.bars) * layout.scale
+            for bar in layout.starts {
+                let x = CGFloat(bar) * layout.scale
+                // Skip a time that would run into the one before it or the total.
+                guard x >= clear, x + 80 < end || bar == 0 else { continue }
+                ctx.draw(Text(layout.time(bar: bar)).font(mono(12)).foregroundStyle(tone(0xC9A878)),
+                         at: CGPoint(x: x + 2, y: 8), anchor: .leading)
+                clear = x + 44
+            }
+            if layout.bars > 0 {
+                ctx.draw(Text(total).font(mono(12)).foregroundStyle(tone(0xFFCF7A)), at: CGPoint(x: end - 4, y: 8), anchor: .trailing)
+            }
+        }.frame(width: layout.width, height: 18).allowsHitTesting(false).accessibilityHidden(true)
+    }
+
+    private func block(_ i: Int, section: Int, layout: SongLayout) -> some View {
         let part = song.sections[section], tint = colour(section)
+        let width = CGFloat(part.bars) * layout.scale
         let playing = song.mode == .song && studio.hasPart && studio.orderIndex == i
         let cued = studio.playback.cuedEntry == i
-        let canSeek = song.mode == .song && !studio.deck.recording
+        let canSeek = song.mode == .song && !deck.recording
         let token = studio.files.sessionID.uuidString + "/"
+        let start = layout.starts[i]
+        let lasts = TempoMap.clock(layout.map.seconds(to: Double((start + part.bars) * 16)) - layout.map.seconds(to: Double(start * 16)))
+        let ink = playing ? tone(0x140D22) : tone(0xFFF3D6)
         return Button { select(section, at: i) } label: {
-            VStack(alignment: .leading, spacing: 5) {
+            VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 5) {
-                    if playing || cued { Image(systemName: playing ? "play.fill" : "play") }
-                    Text(part.name).font(.headline)
+                    if cued { Image(systemName: "play").font(.system(size: 10)) }
+                    Text(part.name.uppercased()).font(mono(13))
                 }
-                Text("\(i+1)  ·  \(part.bars) bars").font(mono(11))
-            }.lineLimit(1).padding(.horizontal, 9)
-                .frame(width: max(100, CGFloat(part.bars)*25), height: 58, alignment: .leading)
-                .foregroundStyle(playing ? ink : cream)
-                .background(playing ? tint : tint.opacity(0.22))
-                .overlay(alignment: .top) { Rectangle().fill(tint).frame(height: 4) }
-                .clipShape(RoundedRectangle(cornerRadius: 5))
-                .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(target == i || cued ? amber : index == i ? cream : .clear, lineWidth: 2))
-        }.buttonStyle(.plain)
+                Text(width > 118 ? "\(part.bars) bars · \(lasts)" : width > 72 ? "\(part.bars) · \(lasts)" : "\(part.bars)")
+                    .font(mono(12)).opacity(0.85)
+            }.lineLimit(1).foregroundStyle(ink).padding(.horizontal, width > 60 ? 9 : 4).padding(.top, 5)
+                .frame(width: max(1, width - 3), height: 50, alignment: .leading)
+                .background(tint.opacity(playing ? 1 : 0.32))
+                .overlay(alignment: .top) { Rectangle().fill(tint).frame(height: 5) }
+                .clipShape(RoundedRectangle(cornerRadius: 4))
+                .overlay(RoundedRectangle(cornerRadius: 4)
+                    .strokeBorder(target == i || cued ? Metal.lamp : index == i ? tone(0xFFF3D6) : .clear, lineWidth: 2))
+                .contentShape(Rectangle())
+        }.buttonStyle(.plain).frame(width: width, alignment: .leading)
             .simultaneousGesture(TapGesture(count: 2).onEnded {
                 select(section, at: i)
                 studio.seekSong(to: i)
             })
-            .help(canSeek ? "Double-click to jump to the start of \(part.name). Drag to reorder." :
-                    "Select or drag \(part.name) to another position")
+            .help(canSeek ? "\(part.name), \(lasts). Double-click to start here. Drag to reorder."
+                    : "\(part.name), \(lasts). Drag to reorder.")
+            .accessibilityLabel("Part \(i + 1), \(part.name), \(part.bars) bars")
             .draggable(token + String(i))
             .dropDestination(for: String.self) { items, _ in
                 guard let value = items.first, value.hasPrefix(token),
@@ -247,21 +280,126 @@ struct SongPanel: View {
             } isTargeted: { over in target = over ? i : nil }
     }
 
-    private var sectionList: some View {
-        VStack(spacing: 6) {
-            ForEach(song.sections.indices, id: \.self) { i in
+    // MARK: Recorded moves
+
+    @ViewBuilder private var lanes: some View {
+        Text("RECORDED\nMOVES").font(mono(13)).tracking(2).lineSpacing(3).foregroundStyle(Metal.bone).place(44, bay + 92, 124, 44)
+        Text("ARM").font(mono(12)).tracking(1).foregroundStyle(tone(0xFF9A80)).place(176, bay + 118, 48, 18)
+        Text("PLAY").font(mono(12)).tracking(1).foregroundStyle(tone(0xFFCF7A)).place(228, bay + 118, 56, 18)
+        ForEach(Lane.allCases, id: \.self) { lane in
+            let y = bay + 146 + CGFloat(lane.rawValue) * 36
+            let armed = deck.armed.contains(lane)
+            let filled = !(deck.take?.events.isEmpty ?? true) && laneFilled(lane)
+            let on = filled && deck.take?.off.contains(lane) == false
+            LanePlate(lane: lane).help(lane == .mixer ? "Mixer settings, levels, mutes, tempo and section changes" : lane.title)
+                .place(44, y + 5, 124, 26)
+            Button { studio.arm(lane) } label: {
+                Circle().fill(armed ? tone(0xFF4A2A) : tone(0x4A1C14))
+                    .overlay(Circle().fill(RadialGradient(colors: [.white.opacity(armed ? 0.8 : 0.3), .clear],
+                                                          center: UnitPoint(x: 0.38, y: 0.3), startRadius: 0, endRadius: 8)))
+                    .frame(width: 16, height: 16).shadow(color: armed ? Metal.hot : .clear, radius: 7)
+            }.buttonStyle(DeckKey()).disabled(deck.recording).help("Record \(lane.title) on the next pass")
+                .accessibilityLabel("Arm " + lane.title).accessibilityAddTraits(armed ? .isSelected : []).place(184, y + 3, 32, 28)
+            Button { studio.toggleLane(lane) } label: { Image(systemName: "play.fill").font(.system(size: 11)) }
+                .buttonStyle(DeckKey(lit: on)).disabled(!filled || studio.running)
+                .help(on ? "Leave these moves out" : "Play these moves back")
+                .accessibilityLabel("Play \(lane.title) moves").accessibilityAddTraits(on ? .isSelected : []).place(236, y + 3, 40, 28)
+        }
+    }
+
+    private func laneFilled(_ lane: Lane) -> Bool {
+        let sketches = deck.sketches
+        guard sketches.indices.contains(lane.rawValue) else { return false }
+        return !sketches[lane.rawValue].isEmpty
+    }
+
+    @ViewBuilder private var passes: some View {
+        HStack(spacing: 12) {
+            DeckLamp(colour: deck.recording ? Metal.hot : nil, size: 12)
+            Text(status).font(mono(14)).foregroundStyle(Metal.glassText).lineLimit(1).minimumScaleFactor(0.75)
+            Spacer(minLength: 0)
+        }.padding(.horizontal, 14).frame(maxWidth: .infinity, maxHeight: .infinity).modifier(SmokedGlass())
+            .place(44, bay + 424, 560, 40)
+        Text("NEW MOVES").font(mono(12)).tracking(1).foregroundStyle(Metal.dimText).lineLimit(1).place(616, bay + 432, 90, 24)
+        deckKey("ADD", lit: !deck.replacing) { deck.replacing = false }.disabled(deck.recording)
+            .help("Keep the old moves. A knob you turn takes its new moves while you turn it.").place(712, bay + 427, 74, 34)
+        deckKey("REPLACE", lit: deck.replacing) { deck.replacing = true }.disabled(deck.recording)
+            .help("Record over the armed rows from where you start to where you stop.").place(794, bay + 427, 84, 34)
+        deckKey("UNDO PASS") { studio.undoPass() }.disabled(studio.running || !deck.canUndo)
+            .help("Go back to the take before the last pass or clear").place(900, bay + 427, 106, 34)
+        deckKey("PLAY TAKE", lit: deck.take?.enabled == true) { studio.toggleTake() }
+            .disabled(studio.running || deck.take == nil).help("Replay the recorded moves when you press Start")
+            .place(1014, bay + 427, 106, 34)
+        deckKey("CLEAR TAKE") { studio.clearTake() }.disabled(studio.running || deck.take == nil)
+            .help("Remove every recorded move. Undo Pass brings them back.").place(1128, bay + 427, 108, 34)
+    }
+
+    private var status: String {
+        let names = Lane.allCases.filter { deck.armed.contains($0) }.map(\.title).joined(separator: ", ")
+        if deck.recording {
+            let others = deck.playing && deck.take != nil ? ", the rest playing back" : ""
+            return "PASS \((deck.take?.passes ?? 0) + 1)  " + (names.isEmpty ? "Recording everything" : names + " recording" + others)
+        }
+        if let notice = deck.notice { return notice }
+        if !names.isEmpty { return "Ready to record " + names }
+        if let take = deck.take {
+            return "\(take.passes) " + (take.passes == 1 ? "pass" : "passes") + ", \(take.events.count) moves. ARM a row to add more"
+        }
+        return "ARM a row, then REC. With none armed, REC takes everything"
+    }
+
+    // MARK: Sections
+
+    @ViewBuilder private var sections: some View {
+        Text("SECTIONS").font(mono(13)).tracking(2).foregroundStyle(Metal.bone).frame(width: 130, alignment: .leading)
+            .place(44, lower + 16, 130, 20)
+        Text("LIVE").font(mono(12)).tracking(1).foregroundStyle(tone(0xFFCF7A)).place(236, lower + 16, 58, 20)
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(spacing: 6) {
+                    ForEach(song.sections.indices, id: \.self) { i in row(i).id(i) }
+                }.padding(.bottom, 5)
+            }.scrollIndicators(.never).onChange(of: selected) { _, i in proxy.scrollTo(i) }
+        }.place(44, lower + 42, 250, 252)
+        deckKey("+ NEW SECTION", size: 13) {
+            let banks = [studio.kit.bank, studio.vectorKit.bank, studio.bank, studio.nova.bank, studio.orbit.bank, Int(studio.rack.bank ?? 0)]
+            studio.arrange { $0.add(banks: banks) }
+            select(song.sections.count - 1)
+        }.disabled(song.sections.count >= 16).help("Start with the banks on your panels").place(44, lower + 302, 250, 36)
+    }
+
+    private func row(_ i: Int) -> some View {
+        let part = song.sections[i], on = selected == i
+        let sounding = studio.running && studio.currentSection == i
+        return HStack(spacing: 8) {
+            Button { select(i) } label: {
                 HStack(spacing: 6) {
-                    key(song.sections[i].name, active: selected == i, tint: colour(i), height: 36) {
-                        select(i)
-                    }.overlay(alignment: .leading) {
-                        RoundedRectangle(cornerRadius: 2).fill(colour(i)).frame(width: 4)
-                    }
-                    key("CUE", active: song.mode == .live && song.cue == i, height: 36) {
-                        studio.mode(.live, cue: i)
-                    }.frame(width: 54).accessibilityLabel("Cue " + song.sections[i].name)
-                }.id(i)
-            }
-        }.padding(.bottom, 4)
+                    if sounding { Image(systemName: "play.fill").font(.system(size: 9)) }
+                    Text(part.name.uppercased())
+                    Spacer(minLength: 4)
+                    Text(length(part)).foregroundStyle(on ? Metal.darkInk : tone(0xFFCF7A))
+                }.padding(.leading, 18).padding(.trailing, 12)
+            }.buttonStyle(DeckKey(lit: on, size: 13))
+                .overlay(alignment: .leading) {
+                    RoundedRectangle(cornerRadius: 2).fill(colour(i)).frame(width: 7).offset(y: on ? 3 : 0).allowsHitTesting(false)
+                }
+                .accessibilityLabel("Section \(part.name), \(length(part))").accessibilityAddTraits(on ? .isSelected : [])
+            deckKey("CUE", lit: song.mode == .live && song.cue == i) { studio.mode(.live, cue: i) }
+                .frame(width: 58).accessibilityLabel("Cue " + part.name)
+        }.frame(height: 36)
+    }
+
+    private func length(_ part: SongPart) -> String {
+        TempoMap.clock(Double(part.bars) * 240 / max(1, part.tempo > 0 ? part.tempo : studio.value(.tempo)))
+    }
+
+    private var empty: some View {
+        VStack(spacing: 14) {
+            Text("BUILD YOUR FIRST SECTION").font(mono(18)).tracking(2).foregroundStyle(tone(0xFFCF7A))
+            Text("+ NEW SECTION starts with the banks on your panels.\nSet its length, then + ADD TO SONG puts it in the order.")
+                .font(mono(13)).lineSpacing(5).multilineTextAlignment(.center).foregroundStyle(Metal.dimText)
+        }.frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(RoundedRectangle(cornerRadius: 8).fill(.black.opacity(0.26)))
     }
 
     private func inspector(_ part: SongPart, at i: Int) -> some View {
@@ -272,80 +410,254 @@ struct SongPanel: View {
             guard session == studio.files.sessionID, song.sections.indices.contains(i), song.sections[i] != value else { return }
             studio.arrange { $0.sections[i] = value }
         })
-        return VStack(spacing: 10) {
-            HStack {
-                Text("SECTION \(i+1)").foregroundStyle(colour(i)).font(mono(12))
-                TextField("Section name", text: Binding(get: { part.name }, set: {
-                    binding.wrappedValue.name = String($0.prefix(20))
-                })).textFieldStyle(.roundedBorder).accessibilityLabel("Section name")
-                Button("Duplicate") {
-                    studio.arrange { $0.duplicate(i) }
-                    select(song.sections.count-1)
-                }.disabled(song.sections.count >= 16)
-                Button("Delete…") { deleting = true }
-                key("+ SONG", active: true, tint: colour(i)) { insert(i, at: song.order.count) }
-                    .frame(width: 84).disabled(song.order.count >= 64)
-            }
-            SectionSettings(part: binding)
-        }.padding(14).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .background(.black.opacity(0.26), in: RoundedRectangle(cornerRadius: 8))
-            .alert("Delete “\(part.name)”?", isPresented: $deleting) {
-                Button("Cancel", role: .cancel) {}
-                Button("Delete Section", role: .destructive) {
-                    studio.arrange { $0.delete(i) }
-                    select(max(0, min(i, song.sections.count-1)))
+        let uses = song.order.filter { $0 == i }.count
+        return ZStack(alignment: .topLeading) {
+            RoundedRectangle(cornerRadius: 8).fill(.black.opacity(0.26))
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.white.opacity(0.08)))
+            Text("SECTION \(i + 1)").font(mono(12)).tracking(1).foregroundStyle(colour(i)).lineLimit(1)
+                .frame(width: 86, alignment: .leading).place(16, 12, 86, 36)
+            TextField("Section name", text: Binding(get: { part.name }, set: {
+                binding.wrappedValue.name = String($0.prefix(20))
+            })).textFieldStyle(.plain).font(mono(16)).foregroundStyle(tone(0xFFCF7A)).padding(.horizontal, 12)
+                .frame(maxHeight: .infinity).background(RoundedRectangle(cornerRadius: 4).fill(tone(0x0A0907)))
+                .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(.white.opacity(0.18)))
+                .accessibilityLabel("Section name").place(104, 12, 190, 36)
+            deckKey("DUPLICATE") {
+                studio.arrange { $0.duplicate(i) }
+                select(song.sections.count - 1)
+            }.disabled(song.sections.count >= 16).place(694, 12, 96, 34)
+            deckKey("DELETE") { deleting = true }.place(798, 12, 98, 34)
+            HStack(spacing: 18) {
+                HStack(spacing: 8) {
+                    Text("LASTS")
+                    Text(length(part)).font(mono(16)).foregroundStyle(tone(0xFFCF7A))
                 }
-            } message: {
-                Text("This removes the section and all its occurrences in the order (\(song.order.filter { $0 == i }.count)). Instrument patterns are kept.")
+                Text(uses == 0 ? "NOT IN THE SONG" : uses == 1 ? "USED ONCE" : uses == 2 ? "USED TWICE" : "USED \(uses) TIMES")
+                Text(part.hasNativePart ? "LAST FILL PLAYS ON THE FINAL BAR" : "EVERYONE SITS OUT")
+                    .foregroundStyle(part.hasNativePart ? Metal.dimText : Metal.hot)
+            }.font(mono(12)).foregroundStyle(Metal.dimText).lineLimit(1)
+                .frame(width: 560, alignment: .leading).place(16, 60, 560, 34)
+            deckKey("+ ADD TO SONG", lit: true) { insert(i, at: song.order.count) }
+                .disabled(song.order.count >= 64).place(766, 60, 130, 32)
+            SectionSettings(part: binding, tempo: studio.value(.tempo))
+        }
+        .alert("Delete “\(part.name)”?", isPresented: $deleting) {
+            Button("Cancel", role: .cancel) {}
+            Button("Delete Section", role: .destructive) {
+                studio.arrange { $0.delete(i) }
+                select(max(0, min(i, song.sections.count - 1)))
             }
+        } message: {
+            Text("This removes the section and all its occurrences in the order (\(uses)). Instrument patterns are kept.")
+        }
+    }
+}
+
+/// Length, time played, bar and tempo. Its own view, so the clock doesn't redraw the panel.
+private struct SongClock: View {
+    @Environment(Studio.self) private var studio
+    let length: String
+    let layout: TempoMap
+    let bars: Int
+
+    private var elapsed: String {
+        guard studio.running, studio.globalStep >= 0 else { return "00:00" }
+        let step = Double(studio.globalStep)
+        let song = studio.arrangement.mode == .song && bars > 0
+        // The order loops, so the time starts again with it.
+        let seconds = song ? layout.seconds(to: step.truncatingRemainder(dividingBy: Double(bars * 16)))
+            : step * 15 / Double(max(1, studio.currentBPM))
+        let clock = TempoMap.clock(seconds)
+        return clock.count < 5 ? "0" + clock : clock
+    }
+
+    private var bar: String {
+        if let i = studio.currentSection, studio.arrangement.sections.indices.contains(i) {
+            return "\(studio.barIndex + 1)/\(studio.arrangement.sections[i].bars)"
+        }
+        return String(max(0, studio.globalStep) / 16 + 1)
+    }
+
+    private func counter(_ text: String, _ label: String, big: Bool = false) -> some View {
+        VStack(spacing: 9) {
+            DrumCounter(text: text, big: big).fixedSize().frame(height: 64, alignment: .bottom)
+            Engraved(label)
+        }.accessibilityElement(children: .ignore).accessibilityLabel(label.lowercased()).accessibilityValue(text)
+    }
+
+    var body: some View {
+        HStack(alignment: .bottom, spacing: 12) {
+            counter(length, "TRACK LENGTH", big: true)
+            counter(elapsed, "ELAPSED")
+            counter(bar, "BAR").frame(minWidth: 100)
+            counter(String(format: "%03d", studio.currentBPM), "BPM").modifier(Adjust(synth: studio, c: .tempo))
+        }.frame(maxWidth: .infinity)
+    }
+}
+
+/// Guides and recorded moves behind the parts.
+private struct LaneDrawing: View {
+    let take: Performance?
+    let sketches: [LaneSketch]
+    let layout: SongLayout
+    let order: [Int]
+
+    var body: some View {
+        Canvas { ctx, size in
+            for lane in Lane.allCases {
+                let y = 76 + CGFloat(lane.rawValue) * 36
+                ctx.fill(Path(roundedRect: CGRect(x: 0, y: y + 2, width: size.width, height: 32), cornerRadius: 4),
+                         with: .color(tone(0xFFBE5A).opacity(0.055)))
+                guard sketches.indices.contains(lane.rawValue), !sketches[lane.rawValue].isEmpty else { continue }
+                let sketch = sketches[lane.rawValue]
+                let strength = take?.enabled == false || take?.off.contains(lane) == true ? 0.3 : 1
+                var marks = Path()
+                for step in sketch.marks { marks.addRect(CGRect(x: layout.x(step: step), y: y + 8, width: 2, height: 20)) }
+                ctx.fill(marks, with: .color(Metal.lamp.opacity(0.75 * strength)))
+                for (i, line) in sketch.lines.enumerated() {
+                    var path = Path()
+                    for (n, point) in line.enumerated() {
+                        let at = CGPoint(x: layout.x(step: point.step), y: y + 29 - 22 * CGFloat(min(1, max(0, point.value))))
+                        if n == 0 { path.move(to: at) } else { path.addLine(to: at) }
+                    }
+                    ctx.stroke(path, with: .color(Metal.lamp.opacity((i == 0 ? 1 : 0.55) * strength)),
+                               style: StrokeStyle(lineWidth: i == 0 ? 2.2 : 1.4, lineJoin: .round))
+                }
+            }
+            for bar in layout.starts + [layout.bars] {
+                ctx.fill(Path(CGRect(x: CGFloat(bar) * layout.scale - 1, y: 74, width: 1, height: size.height - 74)),
+                         with: .color(tone(0xFFCE7A).opacity(0.18)))
+            }
+        }
+        .frame(width: layout.width, height: 330).allowsHitTesting(false).accessibilityHidden(true)
+    }
+}
+
+/// The moving line, and a red band over the rows being recorded.
+private struct SongPlayhead: View {
+    @Environment(Studio.self) private var studio
+    let layout: SongLayout
+
+    private var step: Double? {
+        guard studio.running, studio.globalStep >= 0 else { return nil }
+        let now = Double(studio.globalStep), total = Double(layout.bars * 16)
+        // The song goes round again. A pass keeps counting, and the timeline grows with it.
+        if studio.arrangement.mode == .song, total > 0, !studio.deck.recording { return now.truncatingRemainder(dividingBy: total) }
+        return now <= Double(layout.span * 16) ? now : nil
+    }
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            if let step {
+                let x = layout.x(step: step)
+                if studio.deck.recording {
+                    let from = layout.x(step: studio.deck.start)
+                    ForEach(Lane.allCases.filter { studio.deck.recorded.contains($0) }, id: \.self) { lane in
+                        let y = 78 + CGFloat(lane.rawValue) * 36
+                        RoundedRectangle(cornerRadius: 4).fill(tone(0xFF4628).opacity(0.2))
+                            .frame(width: max(2, x - from), height: 32).offset(x: from, y: y)
+                        Circle().fill(Metal.hot).frame(width: 9, height: 9).offset(x: x - 4.5, y: y + 11.5)
+                    }
+                }
+                Rectangle().fill(tone(0xFFF3D6)).frame(width: 2, height: 316).offset(x: x - 1, y: 14)
+                Path { p in
+                    p.move(to: CGPoint(x: x - 7, y: 12))
+                    p.addLine(to: CGPoint(x: x + 7, y: 12))
+                    p.addLine(to: CGPoint(x: x, y: 21))
+                    p.closeSubpath()
+                }.fill(tone(0xFFF3D6))
+            }
+        }
+        .frame(width: layout.width, height: 330, alignment: .topLeading).allowsHitTesting(false).accessibilityHidden(true)
+    }
+}
+
+/// A value between two keys. Drag the value itself for bigger changes.
+private struct ValueKeys: View {
+    let label: String
+    let text: String
+    let value: Int
+    let range: ClosedRange<Int>
+    let width: CGFloat
+    let lower: () -> Void
+    let raise: () -> Void
+    let set: (Int) -> Void
+    var canLower = true
+    var canRaise = true
+    @State private var origin: Int?
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Text(label).font(mono(12)).tracking(1).foregroundStyle(Metal.dimText).lineLimit(1).fixedSize().padding(.trailing, 6)
+            deckKey("−", size: 17, action: lower).disabled(!canLower).frame(width: 32).accessibilityLabel(label.lowercased() + " down")
+            Text(text).font(mono(16)).foregroundStyle(tone(0xFFCF7A)).lineLimit(1).frame(width: width).frame(maxHeight: .infinity)
+                .background(RoundedRectangle(cornerRadius: 4).fill(tone(0x0A0907))).contentShape(Rectangle())
+                .gesture(DragGesture(minimumDistance: 2).onChanged { drag in
+                    let start = origin ?? value
+                    origin = start
+                    let next = min(range.upperBound, max(range.lowerBound, start - Int((drag.translation.height / 3).rounded())))
+                    if next != value { set(next) }
+                }.onEnded { _ in origin = nil })
+                .help("Drag up or down to change").accessibilityLabel(label.lowercased()).accessibilityValue(text)
+            deckKey("+", size: 17, action: raise).disabled(!canRaise).frame(width: 32).accessibilityLabel(label.lowercased() + " up")
+        }
     }
 }
 
 private struct SectionSettings: View {
     @Binding var part: SongPart
-    private let units = ["Pulsar-16", "Vector-9", "Squelch-03", "Nova-6", "Orbit-1", "Modular"]
+    let tempo: Double
 
     var body: some View {
-        VStack(spacing: 7) {
-            HStack {
-                Stepper("\(part.bars) bars", value: $part.bars, in: 1...64).fixedSize()
-                Spacer()
-                Toggle("Tempo", isOn: Binding(get: { part.tempo > 0 }, set: { part.tempo = $0 ? 120 : 0 }))
-                Stepper(part.tempo > 0 ? "\(Int(part.tempo)) BPM" : "Keep", value: $part.tempo, in: 60...200)
-                    .fixedSize().disabled(part.tempo == 0)
-                Spacer()
-                Toggle("Echo", isOn: $part.echo)
-                Toggle("Hall", isOn: $part.hall)
-            }.font(mono(12))
-            Divider()
-            HStack {
-                Text("INSTRUMENT").frame(maxWidth: .infinity, alignment: .leading)
-                Text("BANK").frame(width: 90)
-                Text("LAST FILL").frame(width: 90)
-                Text("MUTE").frame(width: 62)
-            }.font(mono(11)).foregroundStyle(silver)
-            ForEach(units.indices, id: \.self) { i in
-                HStack {
-                    Text(units[i]).font(mono(13)).foregroundStyle(cream)
-                    Spacer()
-                    bank($part.banks[i], label: units[i] + " bank", empty: "Off")
-                    bank($part.fills[i], label: units[i] + " fill", empty: "None")
-                    key("M", active: part.mutes[i], tint: coral, height: 26) {
-                        part.mutes[i].toggle()
-                    }.frame(width: 62).accessibilityLabel("Mute " + units[i])
-                }
-            }
-            Divider()
-            Text(part.hasNativePart ? "Last Fill replaces the bank on the final bar." : "All instruments sit out this section.")
-                .font(mono(11)).foregroundStyle(part.hasNativePart ? silver : amber)
-                .frame(maxWidth: .infinity, alignment: .leading)
+        ZStack(alignment: .topLeading) {
+            ValueKeys(label: "BARS", text: String(part.bars), value: part.bars, range: 1...64, width: 44,
+                      lower: { part.bars -= 1 }, raise: { part.bars += 1 }, set: { part.bars = $0 },
+                      canLower: part.bars > 1, canRaise: part.bars < 64).place(308, 12, 176, 34)
+            // Below the slowest tempo, a section goes back to keeping whatever came before it.
+            ValueKeys(label: "TEMPO", text: part.tempo > 0 ? String(Int(part.tempo)) : "KEEP",
+                      value: Int(part.tempo > 0 ? part.tempo : tempo), range: 60...200, width: 58,
+                      lower: { part.tempo = part.tempo > 60 ? part.tempo - 1 : 0 },
+                      raise: { part.tempo = part.tempo > 0 ? min(200, part.tempo + 1) : min(200, max(60, tempo.rounded())) },
+                      set: { part.tempo = Double($0) }, canLower: part.tempo > 0, canRaise: part.tempo < 200)
+                .contextMenu { Button("Keep the tempo before it") { part.tempo = 0 } }.place(490, 12, 196, 34)
+            deckKey("ECHO", lit: part.echo) { part.echo.toggle() }.help("Let the echo sound in this section").place(610, 60, 68, 32)
+            deckKey("HALL", lit: part.hall) { part.hall.toggle() }.help("Let the hall sound in this section").place(686, 60, 68, 32)
+            Text("BANK").modifier(ColumnTitle()).place(152, 104, 300, 16)
+            Text("LAST FILL").modifier(ColumnTitle()).place(506, 104, 300, 16)
+            Text("MUTE").font(mono(12)).tracking(1).foregroundStyle(Metal.dimText).place(846, 104, 50, 16)
+            ForEach(0..<6) { i in unit(i) }
         }
     }
 
-    private func bank(_ value: Binding<Int>, label: String, empty: String) -> some View {
-        Picker(label, selection: value) {
-            Text(empty).tag(-1)
-            ForEach(0..<8, id: \.self) { Text(letters[$0]).tag($0) }
-        }.labelsHidden().frame(width: 90)
+    @ViewBuilder private func unit(_ i: Int) -> some View {
+        let lane = Lane.allCases[i]
+        let y = 126 + CGFloat(i) * 36
+        LanePlate(lane: lane).place(16, y + 2, 122, 26)
+        BankRow(value: $part.banks[i], off: "OFF", name: lane.title + " bank").place(152, y, 330, 28)
+        BankRow(value: $part.fills[i], off: "–", name: lane.title + " last fill").place(506, y, 330, 28)
+        Button("M") { part.mutes[i].toggle() }.buttonStyle(DeckKey(lit: part.mutes[i], size: 13, alarm: true))
+            .accessibilityLabel("Mute \(lane.title) in this section").accessibilityAddTraits(part.mutes[i] ? .isSelected : [])
+            .place(848, y, 46, 28)
+    }
+}
+
+private struct ColumnTitle: ViewModifier {
+    func body(content: Content) -> some View {
+        content.font(mono(12)).tracking(2).foregroundStyle(Metal.dimText).frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// One click for any bank.
+private struct BankRow: View {
+    @Binding var value: Int
+    let off: String
+    let name: String
+    var body: some View {
+        HStack(spacing: 3) {
+            deckKey(off, lit: value < 0) { value = -1 }.frame(width: 42).accessibilityLabel(name + ", off").padding(.trailing, 3)
+            ForEach(0..<8) { b in
+                deckKey(letters[b], lit: value == b, size: 13) { value = b }.accessibilityLabel(name + " " + letters[b])
+            }
+        }
     }
 }

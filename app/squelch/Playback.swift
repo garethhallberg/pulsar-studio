@@ -65,7 +65,8 @@ extension Studio {
         if arrangement.mode == .live { return arrangement.cue }
         return arrangement.order.indices.contains(orderIndex) ? arrangement.order[orderIndex] : nil
     }
-    private var activeTake: Performance? { deck.take.flatMap { $0.enabled ? $0 : nil } }
+    var activeTake: Performance? { deck.take.flatMap { $0.enabled ? $0.sounding : nil } }
+    var tempoMap: TempoMap { TempoMap(arrangement, tempo: value(.tempo), take: activeTake) }
     var currentBPM: Int {
         if let entry = playback.cuedEntry, arrangement.order.indices.contains(entry) {
             return Int(arrangement.downbeat(at: entry, tempo: value(.tempo), take: activeTake).bpm.rounded())
@@ -114,7 +115,7 @@ extension Studio {
                 startSong(at: entry)
                 return
             }
-            if let take = deck.take, take.enabled {
+            if let take = activeTake {
                 guard take.play(exporting: false) else { send(false); return }
                 deck.playing = true
                 playback.reset(running: true, offline: offline)

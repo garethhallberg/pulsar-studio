@@ -92,7 +92,8 @@ struct Launcher: View {
         HStack(spacing: 8) {
             Button {
                 if studio.deck.recording { studio.transport() }
-                else if studio.deck.take == nil || confirm("Replace the current take when you record new moves?", "Record") {
+                else if !(studio.deck.take != nil && studio.deck.replacing && studio.deck.armed.isEmpty)
+                            || confirm("Record over every instrument’s moves?", "Record") {
                     studio.recordTake()
                 }
             } label: {
@@ -105,7 +106,7 @@ struct Launcher: View {
                 }
             }.buttonStyle(SilverKey(latched: studio.deck.recording)).frame(width: 226)
                 .disabled((studio.running && !studio.deck.recording) || studio.error != nil)
-                .help("Record from the first beat. Stop to finish the take.")
+                .help("Record your moves. Earlier passes play back. Choose what to record in Song (⌘8).")
             if let error = studio.error {
                 Button { studio.retry() } label: { Text("RETRY AUDIO").font(mono(17)) }
                     .buttonStyle(SilverKey(amber: true)).help(error)
@@ -232,7 +233,7 @@ private struct StudioGlass: View {
     private var beat: Int { studio.globalStep >= 0 ? studio.globalStep % 16 : -1 }
 
     private var take: String {
-        if studio.deck.recording { return "● Recording, bar " + String(max(0, studio.globalStep) / 16 + 1) }
+        if studio.deck.recording { return "● Pass \((studio.deck.take?.passes ?? 0) + 1), bar \(max(0, studio.globalStep) / 16 + 1)" }
         if let notice = studio.deck.notice { return notice }
         guard let take = studio.deck.take else { return "No take" }
         return (studio.deck.playing ? "Playing " : "") + String(take.events.count) + " moves"

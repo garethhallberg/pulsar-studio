@@ -44,8 +44,8 @@ Recordings travel inside the song. The whole song must fit within **128 MiB**, i
 ## Play the song order
 
 1. Open **Ghost Circuit.pulsar.json** and press **⌘0**. The highlighted button shows the mode saved in the file. Choose **Song** to follow the arrangement. Some examples, including Seven Steps, start in Pattern.
-2. Press **⌘8** or click the silver **Song** key at the bottom of Studio. Start playback. A solid block follows the engine. The amber **BAR** display counts within the current section. **2 / 4** means the second bar of a four-bar section. The order loops after the last block.
-3. Click a block to inspect its section. In Song mode, **double-click a block** to jump straight to its first beat. If playback is stopped, the outlined play symbol marks where **Start** will begin. Repeated sections have separate starting points. Finish recording a take before jumping. **Off** lets an instrument sit out. **Last Fill** substitutes a bank on the last bar. Check the **M** buttons for section mutes. A bank can be active while its instrument is muted.
+2. Press **⌘8** or click the silver **Song** key at the bottom of Studio. Start playback. The part playing lights up and a line moves along the song. The **BAR** counter counts within the current section. **2/4** means the second bar of a four-bar section. **TRACK LENGTH** shows how long the whole order lasts, including any tempo changes. **ELAPSED** shows how far you are through it. The order loops after the last block.
+3. Click a block to inspect its section. In Song mode, **double-click a block** to jump straight to its first beat. If playback is stopped, the outlined play symbol marks where **Start** will begin. Repeated sections have separate starting points. Finish recording a pass before jumping. **Off** lets an instrument sit out. **Last Fill** substitutes a bank on the last bar. Check the **M** buttons for section mutes. A bank can be active while its instrument is muted.
 4. Click **Cue** beside a section to loop it. During playback it takes over at the next bar. Click **Song** to restart the order from the top on the next bar, or **Pattern** to hear the banks selected on the instrument panels.
 
 Song mode with an empty order plays the panel banks. Native saves the playback mode and Live cue with the song.
@@ -54,12 +54,12 @@ Song mode with an empty order plays the panel banks. Native saves the playback m
 
 Start with a Modular patch you can hear in Pattern mode. For a ready-made patch, open **songs/Roadside.pulsar.json**, save a copy with **⇧⌘S** and skip to step 3.
 
-![Song window with Roadside, Passing cars and a return to Roadside](song-panel.png)
+![Song window with three parts, their start times, and recorded moves for four rows](song-panel.png)
 
-1. From a local session with an empty order, press **⌘8** and choose **+ New Section**. Rename it **Roadside**. Set **8 bars**, choose **A** for Modular and **Off** for the other five instruments.
-2. Click **+ Song**. Select **Song** and press **Start**. Listen for the eight-bar loop, then stop.
-3. Select **Roadside** and click **Duplicate**. Name the copy **Passing cars**. Set **4 bars**, enable **Tempo**, choose **132 BPM** and set Modular’s **Last Fill** to **B**. Choose **+ Song**. The fill uses bank B of the Modular sequencer. You’ll hear a change if the patch uses that sequencer and B differs from A.
-4. Click **Roadside** in the section list and choose **+ Song** again. You now have three parts lasting 20 bars. Both Roadside blocks share the same settings. Use **Duplicate** when you want to change just one independently, then add that copy to the order.
+1. From a local session with an empty order, press **⌘8** and choose **+ New Section**. Rename it **Roadside**. Set **Bars** to **8** with the **+** key or by dragging the number. In the **Bank** rows click **A** for Modular and **Off** for the other five instruments.
+2. Click **+ Add to Song**. Select **Song** and press **Start**. Listen for the eight-bar loop, then stop.
+3. Select **Roadside** and click **Duplicate**. Name the copy **Passing cars**. Set **Bars** to **4**. Press **+** beside **Tempo** and drag it to **132**. A section that says **Keep** carries on at the tempo before it. Click **B** in Modular’s **Last Fill** row, then **+ Add to Song**. The fill uses bank B of the Modular sequencer. You’ll hear a change if the patch uses that sequencer and B differs from A.
+4. Click **Roadside** in the section list and choose **+ Add to Song** again. You now have three parts lasting 20 bars. Both Roadside blocks share the same settings. Use **Duplicate** when you want to change just one independently, then add that copy to the order.
 5. Drag the last block onto the middle block. Select one Roadside block and click **Remove**. The remaining two parts last 12 bars. **Delete** removes a section and every occurrence after confirmation.
 6. Try both **Cue** buttons, return to **Song** and save with **⌘S**. Reopen your copy to check the order.
 
@@ -351,7 +351,24 @@ Try bringing the bass in halfway through a beat. Start with a drum and bass patt
 
 **What gets recorded?** The take remembers the opening mix and the timing of fader and knob moves, effects switches, mutes, solos, bank and section changes, drum taps and live Nova-6 and Orbit-1 notes. Editing a pattern or replacing a sample changes the song underneath the take. The microphone is never used.
 
-**Trying another version.** Each song holds one take. Use **Save Song As…** before replacing it to keep both versions. Recording with no moves keeps the previous take. **Clear** removes the take and leaves the song and its current settings in place.
+**Recording again.** Another recording adds a pass to the take. Recording with no moves keeps the take as it was. **Clear** removes the take and leaves the song and its current settings in place. Each song holds one take, so use **Save Song As…** to keep two versions.
+
+## Record one instrument at a time
+
+You only have two hands. Record the Squelch filter on one pass and Nova-6 on the next while the first plays back. Use a song or pattern where both are playing.
+
+1. Stop and press **⌘8**. Click the round **ARM** button beside **SQUELCH-03**. Only armed rows are recorded. With none armed, **REC** records everything.
+2. Open Squelch (**⌘3**) beside Song. Press **REC** in Song and move **Cutoff** as the bass line plays. Press **STOP**. Your moves appear as a line in the Squelch row.
+3. Click Squelch’s **ARM** off and arm **NOVA-6**. Set up its sound, then press **REC**. The bass filter moves by itself while you play Nova-6. Stop when you’re done.
+4. Press **START** to hear both passes. The **PLAY** key beside a row leaves its moves out. That instrument then follows its panel.
+5. If you don’t like a pass, press **UNDO PASS**. Keep pressing to go back further. Undo lasts until you quit or open another song.
+6. To redo a move, arm its row, choose **REPLACE** and record again. It works like tape: the row is wiped from where you start to where you stop, and the rest stays. Go back to **ADD** afterwards.
+
+**Add or Replace?** **ADD** keeps everything and suits a second knob or a new instrument. A knob you turn takes its new moves for as long as you turn it. You’ll still hear its old moves while recording, so use **REPLACE** to redo the same knob.
+
+**Start partway through.** In Song mode, stop and double-click a part. **REC** starts there, with the earlier moves already in place.
+
+**Where levels go.** Faders and mutes belong to the **MIXER** row, along with pan, effects, tempo and section changes. Fading an armed instrument from its own panel is recorded too.
 
 ## Export a stereo WAV
 

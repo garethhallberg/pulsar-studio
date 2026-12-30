@@ -175,11 +175,13 @@ struct NamePlate: View {
 
 struct DrumCounter: View {
     let text: String
+    var big = false
     var body: some View {
         HStack(spacing: 2) {
             ForEach(Array(text.enumerated()), id: \.offset) { _, digit in
-                Text(String(digit)).font(mono(27)).foregroundStyle(tone(0xF4F1EA))
-                    .frame(width: 27, height: 42)
+                let mark = digit == ":" || digit == "/"
+                Text(String(digit)).font(mono(big ? 35 : 27)).foregroundStyle(tone(0xF4F1EA))
+                    .frame(width: (big ? 34 : 27) * (mark ? 0.52 : 1), height: big ? 54 : 42)
                     .background(LinearGradient(stops: [.init(color: .black, location: 0),
                                                        .init(color: tone(0x2C2D30), location: 0.22),
                                                        .init(color: tone(0x3A3B3F), location: 0.5),
@@ -247,15 +249,18 @@ struct SilverKey: ButtonStyle {
     var latched = false
     var dimmed = false
     var amber = false
+    /// Red with white lettering, for recording.
+    var alarm = false
     var depth: CGFloat = 7
     @Environment(\.isEnabled) private var enabled
     func makeBody(configuration: Configuration) -> some View {
         let down = configuration.isPressed || latched
         let shape = RoundedRectangle(cornerRadius: 5)
-        let face = amber ? vertical(0xFFD58C, 0xFFB547, 0xE2962A)
+        let face = alarm ? vertical(0xFF8A72, 0xD5351C, 0xA92A14)
+            : amber ? vertical(0xFFD58C, 0xFFB547, 0xE2962A)
             : dimmed ? vertical(0xB9BDC3, 0x989DA4) : vertical(0xF7F8F9, 0xDFE2E6, 0xC3C7CD)
         return configuration.label
-            .font(mono(14)).lineLimit(1).foregroundStyle(Metal.engraving)
+            .font(mono(14)).lineLimit(1).foregroundStyle(alarm ? Color.white : Metal.engraving)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(shape.fill(face))
             .overlay(shape.strokeBorder(LinearGradient(colors: [.white, .white.opacity(0)],

@@ -56,11 +56,12 @@ enum Desk: String, CaseIterable {
         case .mixer: CGSize(width: 1280, height: 890)
         case .orbit: CGSize(width: 1280, height: 990)
         case .studio: CGSize(width: 620, height: 1100)
-        case .modular, .song: .zero // Resizable layouts do not use ScaledPanel.
+        case .song: CGSize(width: 1280, height: 1032)
+        case .modular: .zero // Its layout resizes, so it does not use ScaledPanel.
         }
     }
     /// Redrawn panels are hardware, so their windows resize in proportion.
-    var keepsShape: Bool { [.studio, .bass, .drums, .vector, .nova, .orbit, .mixer].contains(self) }
+    var keepsShape: Bool { [.studio, .bass, .drums, .vector, .nova, .orbit, .mixer, .song].contains(self) }
 
     var title: String {
         switch self {
@@ -108,7 +109,7 @@ struct Workspace: View {
             case .studio: ScaledPanel(canvas: desk.canvas, width: desk.openingWidth) { Launcher() }
             case .modular: ModularPanel()
             case .mixer: ScaledPanel(canvas: desk.canvas) { MixerPanel() }
-            case .song: SongPanel()
+            case .song: ScaledPanel(canvas: desk.canvas) { SongPanel() }
             case .vector: ScaledPanel(canvas: desk.canvas) { VectorPanel() }
             case .drums: ScaledPanel(canvas: desk.canvas) { PulsarPanel() }
             case .orbit: ScaledPanel(canvas: desk.canvas) { OrbitPanel() }

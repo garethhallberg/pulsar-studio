@@ -80,8 +80,9 @@ main img{display:block;max-width:100%;height:auto;margin:24px auto;border-radius
 <a href="#play-a-recording"><b>20</b>Play a recording</a>
 <a href="#give-modular-its-own-melody"><b>21</b>Give Modular its own melody</a>
 <a href="#record-a-performance"><b>22</b>Record a performance</a>
-<a href="#export-a-stereo-wav"><b>23</b>Export a stereo WAV</a>
-<a href="#find-a-missing-sound"><b>24</b>Find a missing sound</a></nav>
+<a href="#record-one-instrument-at-a-time"><b>23</b>Record one instrument at a time</a>
+<a href="#export-a-stereo-wav"><b>24</b>Export a stereo WAV</a>
+<a href="#find-a-missing-sound"><b>25</b>Find a missing sound</a></nav>
 </aside>
 <main id="guide">
 <h1>Pulsar Native tutorials</h1>
@@ -171,19 +172,19 @@ main img{display:block;max-width:100%;height:auto;margin:24px auto;border-radius
 <section id="play-the-song-order"><h2><small>02</small>Play the song order</h2>
 <ol>
 <li>Open <strong>Ghost Circuit.pulsar.json</strong> and press <strong>⌘0</strong>. The highlighted button shows the mode saved in the file. Choose <strong>Song</strong> to follow the arrangement. Some examples, including Seven Steps, start in Pattern.</li>
-<li>Press <strong>⌘8</strong> or click the silver <strong>Song</strong> key at the bottom of Studio. Start playback. A solid block follows the engine. The amber <strong>BAR</strong> display counts within the current section. <strong>2 / 4</strong> means the second bar of a four-bar section. The order loops after the last block.</li>
-<li>Click a block to inspect its section. In Song mode, <strong>double-click a block</strong> to jump straight to its first beat. If playback is stopped, the outlined play symbol marks where <strong>Start</strong> will begin. Repeated sections have separate starting points. Finish recording a take before jumping. <strong>Off</strong> lets an instrument sit out. <strong>Last Fill</strong> substitutes a bank on the last bar. Check the <strong>M</strong> buttons for section mutes. A bank can be active while its instrument is muted.</li>
+<li>Press <strong>⌘8</strong> or click the silver <strong>Song</strong> key at the bottom of Studio. Start playback. The part playing lights up and a line moves along the song. The <strong>BAR</strong> counter counts within the current section. <strong>2/4</strong> means the second bar of a four-bar section. <strong>TRACK LENGTH</strong> shows how long the whole order lasts, including any tempo changes. <strong>ELAPSED</strong> shows how far you are through it. The order loops after the last block.</li>
+<li>Click a block to inspect its section. In Song mode, <strong>double-click a block</strong> to jump straight to its first beat. If playback is stopped, the outlined play symbol marks where <strong>Start</strong> will begin. Repeated sections have separate starting points. Finish recording a pass before jumping. <strong>Off</strong> lets an instrument sit out. <strong>Last Fill</strong> substitutes a bank on the last bar. Check the <strong>M</strong> buttons for section mutes. A bank can be active while its instrument is muted.</li>
 <li>Click <strong>Cue</strong> beside a section to loop it. During playback it takes over at the next bar. Click <strong>Song</strong> to restart the order from the top on the next bar, or <strong>Pattern</strong> to hear the banks selected on the instrument panels.</li>
 </ol>
 <p>Song mode with an empty order plays the panel banks. Native saves the playback mode and Live cue with the song.</p></section>
 <section id="arrange-roadside"><h2><small>03</small>Arrange Roadside</h2>
 <p>Start with a Modular patch you can hear in Pattern mode. For a ready-made patch, open <strong>songs/Roadside.pulsar.json</strong>, save a copy with <strong>⇧⌘S</strong> and skip to step 3.</p>
-<p><img alt="Song window with Roadside, Passing cars and a return to Roadside" src="song-panel.png" /></p>
+<p><img alt="Song window with three parts, their start times, and recorded moves for four rows" src="song-panel.png" /></p>
 <ol>
-<li>From a local session with an empty order, press <strong>⌘8</strong> and choose <strong>+ New Section</strong>. Rename it <strong>Roadside</strong>. Set <strong>8 bars</strong>, choose <strong>A</strong> for Modular and <strong>Off</strong> for the other five instruments.</li>
-<li>Click <strong>+ Song</strong>. Select <strong>Song</strong> and press <strong>Start</strong>. Listen for the eight-bar loop, then stop.</li>
-<li>Select <strong>Roadside</strong> and click <strong>Duplicate</strong>. Name the copy <strong>Passing cars</strong>. Set <strong>4 bars</strong>, enable <strong>Tempo</strong>, choose <strong>132 BPM</strong> and set Modular’s <strong>Last Fill</strong> to <strong>B</strong>. Choose <strong>+ Song</strong>. The fill uses bank B of the Modular sequencer. You’ll hear a change if the patch uses that sequencer and B differs from A.</li>
-<li>Click <strong>Roadside</strong> in the section list and choose <strong>+ Song</strong> again. You now have three parts lasting 20 bars. Both Roadside blocks share the same settings. Use <strong>Duplicate</strong> when you want to change just one independently, then add that copy to the order.</li>
+<li>From a local session with an empty order, press <strong>⌘8</strong> and choose <strong>+ New Section</strong>. Rename it <strong>Roadside</strong>. Set <strong>Bars</strong> to <strong>8</strong> with the <strong>+</strong> key or by dragging the number. In the <strong>Bank</strong> rows click <strong>A</strong> for Modular and <strong>Off</strong> for the other five instruments.</li>
+<li>Click <strong>+ Add to Song</strong>. Select <strong>Song</strong> and press <strong>Start</strong>. Listen for the eight-bar loop, then stop.</li>
+<li>Select <strong>Roadside</strong> and click <strong>Duplicate</strong>. Name the copy <strong>Passing cars</strong>. Set <strong>Bars</strong> to <strong>4</strong>. Press <strong>+</strong> beside <strong>Tempo</strong> and drag it to <strong>132</strong>. A section that says <strong>Keep</strong> carries on at the tempo before it. Click <strong>B</strong> in Modular’s <strong>Last Fill</strong> row, then <strong>+ Add to Song</strong>. The fill uses bank B of the Modular sequencer. You’ll hear a change if the patch uses that sequencer and B differs from A.</li>
+<li>Click <strong>Roadside</strong> in the section list and choose <strong>+ Add to Song</strong> again. You now have three parts lasting 20 bars. Both Roadside blocks share the same settings. Use <strong>Duplicate</strong> when you want to change just one independently, then add that copy to the order.</li>
 <li>Drag the last block onto the middle block. Select one Roadside block and click <strong>Remove</strong>. The remaining two parts last 12 bars. <strong>Delete</strong> removes a section and every occurrence after confirmation.</li>
 <li>Try both <strong>Cue</strong> buttons, return to <strong>Song</strong> and save with <strong>⌘S</strong>. Reopen your copy to check the order.</li>
 </ol>
@@ -518,8 +519,21 @@ main img{display:block;max-width:100%;height:auto;margin:24px auto;border-radius
 <li>To keep the performance as audio, press <strong>⇧⌘E</strong>, select <strong>Take</strong> and click <strong>Export WAV…</strong>. The file runs to the end of the last recorded bar, plus the optional effects tail.</li>
 </ol>
 <p><strong>What gets recorded?</strong> The take remembers the opening mix and the timing of fader and knob moves, effects switches, mutes, solos, bank and section changes, drum taps and live Nova-6 and Orbit-1 notes. Editing a pattern or replacing a sample changes the song underneath the take. The microphone is never used.</p>
-<p><strong>Trying another version.</strong> Each song holds one take. Use <strong>Save Song As…</strong> before replacing it to keep both versions. Recording with no moves keeps the previous take. <strong>Clear</strong> removes the take and leaves the song and its current settings in place.</p></section>
-<section id="export-a-stereo-wav"><h2><small>23</small>Export a stereo WAV</h2>
+<p><strong>Recording again.</strong> Another recording adds a pass to the take. Recording with no moves keeps the take as it was. <strong>Clear</strong> removes the take and leaves the song and its current settings in place. Each song holds one take, so use <strong>Save Song As…</strong> to keep two versions.</p></section>
+<section id="record-one-instrument-at-a-time"><h2><small>23</small>Record one instrument at a time</h2>
+<p>You only have two hands. Record the Squelch filter on one pass and Nova-6 on the next while the first plays back. Use a song or pattern where both are playing.</p>
+<ol>
+<li>Stop and press <strong>⌘8</strong>. Click the round <strong>ARM</strong> button beside <strong>SQUELCH-03</strong>. Only armed rows are recorded. With none armed, <strong>REC</strong> records everything.</li>
+<li>Open Squelch (<strong>⌘3</strong>) beside Song. Press <strong>REC</strong> in Song and move <strong>Cutoff</strong> as the bass line plays. Press <strong>STOP</strong>. Your moves appear as a line in the Squelch row.</li>
+<li>Click Squelch’s <strong>ARM</strong> off and arm <strong>NOVA-6</strong>. Set up its sound, then press <strong>REC</strong>. The bass filter moves by itself while you play Nova-6. Stop when you’re done.</li>
+<li>Press <strong>START</strong> to hear both passes. The <strong>PLAY</strong> key beside a row leaves its moves out. That instrument then follows its panel.</li>
+<li>If you don’t like a pass, press <strong>UNDO PASS</strong>. Keep pressing to go back further. Undo lasts until you quit or open another song.</li>
+<li>To redo a move, arm its row, choose <strong>REPLACE</strong> and record again. It works like tape: the row is wiped from where you start to where you stop, and the rest stays. Go back to <strong>ADD</strong> afterwards.</li>
+</ol>
+<p><strong>Add or Replace?</strong> <strong>ADD</strong> keeps everything and suits a second knob or a new instrument. A knob you turn takes its new moves for as long as you turn it. You’ll still hear its old moves while recording, so use <strong>REPLACE</strong> to redo the same knob.</p>
+<p><strong>Start partway through.</strong> In Song mode, stop and double-click a part. <strong>REC</strong> starts there, with the earlier moves already in place.</p>
+<p><strong>Where levels go.</strong> Faders and mutes belong to the <strong>MIXER</strong> row, along with pan, effects, tempo and section changes. Fading an armed instrument from its own panel is recorded too.</p></section>
+<section id="export-a-stereo-wav"><h2><small>24</small>Export a stereo WAV</h2>
 <p><img alt="Export Audio with a one-bar pattern at 48 kHz, 24-bit, As mixed and the effects tail on" src="export-panel.png" /></p>
 <ol>
 <li>Open <strong>Mixer</strong> (<strong>⌘7</strong>) and listen to the balance. Check the mutes, solos and master level. You can leave playback running.</li>
@@ -532,7 +546,7 @@ main img{display:block;max-width:100%;height:auto;margin:24px auto;border-radius
 <p><strong>Choosing a format.</strong> Match the sample rate to the project you’re sending the file to. Choose <strong>16-bit</strong> if you need a smaller file. Pulsar adds a little noise called dither when reducing to 16 bits.</p>
 <p><strong>Matching loudness.</strong> For a second pass choose <strong>−14 LUFS</strong> and give the file a different name. Pulsar adjusts the gain into Wall with a ceiling of −1 dBTP. The result shows the mix’s sample peak (dBFS), true peak (dBTP) and average loudness (LUFS). A dense mix may fall short of the target. Compare the two files at the same listening volume.</p>
 <p>Export starts on the first downbeat and uses the current mix, including unsaved edits and Modular samples. Choose <strong>Take</strong> for recorded moves. The other sources use the panel settings. Edits made after export starts stay out of the file. You can keep working, close the window and reopen it with <strong>⇧⌘E</strong>. <strong>Cancel Export</strong> leaves any existing WAV in place. Keep exports under one hour.</p></section>
-<section id="find-a-missing-sound"><h2><small>24</small>Find a missing sound</h2>
+<section id="find-a-missing-sound"><h2><small>25</small>Find a missing sound</h2>
 <div class="scroll" tabindex="0"><table>
 <thead>
 <tr>

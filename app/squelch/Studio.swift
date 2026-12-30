@@ -85,8 +85,7 @@ import SwiftUI
 
     private func install(_ state: SongState) {
         playback.cuedEntry = nil
-        deck.take = state.take
-        deck.notice = nil
+        deck.load(state.take)
         squelch.restore(state.patch, muted: state.muted)
         arrangement = state.arrangement
         orbit = state.orbit
@@ -110,7 +109,7 @@ import SwiftUI
         copy.install(state)
         guard wav_begin() else { return false }
         copy.syncSession()
-        let ready = state.take?.play(exporting: true) ?? true
+        let ready = state.take?.sounding?.play(exporting: true) ?? true
         return wav_finish(copy.error == nil && ready)
     }
 
