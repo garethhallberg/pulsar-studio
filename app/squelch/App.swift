@@ -46,6 +46,8 @@ enum NativeStudio {
 enum Desk: String, CaseIterable {
     case studio, drums, vector, bass, nova, orbit, modular, mixer, song
     static let panelWidth: CGFloat = 1050
+    /// How far a panel can shrink before its labels are too small to read.
+    static let smallest: CGFloat = 0.85
     /// How wide the window opens.
     var openingWidth: CGFloat { self == .studio ? 500 : Self.panelWidth }
     /// The size a panel is drawn at. ScaledPanel fits it to a window that opens at openingWidth.
@@ -143,7 +145,7 @@ struct ScaledPanel<Content: View>: View {
             content().frame(width: canvas.width, height: canvas.height)
                 .scaleEffect(min(geo.size.width / canvas.width, geo.size.height / canvas.height))
                 .position(x: geo.size.width / 2, y: geo.size.height / 2)
-        }.frame(minWidth: width * 0.7, idealWidth: width, minHeight: height * 0.7, idealHeight: height)
+        }.frame(minWidth: width * Desk.smallest, idealWidth: width, minHeight: height * Desk.smallest, idealHeight: height)
             .background(ink)
     }
 }
@@ -192,13 +194,15 @@ struct WindowFrame: NSViewRepresentable {
                                                     name: NSWindow.willCloseNotification, object: window)
         }
         // A frame saved before a redesign can have the old panel's proportions.
-        // Keep its width and title bar, and let the bottom edge move.
+        // Keep its width and title bar, and let the bottom edge move. Widen one that was
+        // saved smaller than panels can now go.
         private func fit(_ window: NSWindow) {
             let content = window.contentRect(forFrameRect: window.frame)
-            let height = (content.width * desk.canvas.height / desk.canvas.width).rounded()
-            guard abs(height - content.height) > 1 else { return }
+            let width = max(content.width, desk.openingWidth * Desk.smallest)
+            let height = (width * desk.canvas.height / desk.canvas.width).rounded()
+            guard abs(height - content.height) > 1 || width > content.width else { return }
             var frame = window.frameRect(forContentRect: NSRect(x: content.minX, y: content.minY,
-                                                                width: content.width, height: height))
+                                                                width: width, height: height))
             frame.origin.y = window.frame.maxY - frame.height
             window.setFrame(frame, display: true)
         }

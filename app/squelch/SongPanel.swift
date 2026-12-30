@@ -32,34 +32,53 @@ private struct LanePlate: View {
 }
 
 /// Where each part of the order sits on the timeline, in bars, seconds and points.
-private struct SongLayout {
+struct SongLayout {
     static let view: CGFloat = 920
+    /// The least width a part can have and still be easy to click and drag.
+    static let narrowest: CGFloat = 44
     let starts: [Int]
     let bars: Int
     /// The timeline also covers a take that runs past the end of the order.
     let span: Int
     let scale: CGFloat
     let map: TempoMap
-    var width: CGFloat { CGFloat(span) * scale }
+    /// The left edge of each part, then the right edge of the last.
+    private let edges: [CGFloat]
+    var width: CGFloat { x(bar: Double(span)) }
 
     init(song: Arrangement, map: TempoMap, reach: Int) {
+        let lengths = song.order.map { song.sections[$0].bars }
         var at = 0
         var starts = [Int]()
-        for i in song.order {
+        for length in lengths {
             starts.append(at)
-            at += song.sections[i].bars
+            at += length
         }
         self.starts = starts
         self.map = map
         bars = at
         span = max(at, reach, 1)
         // The whole song fits in view unless its shortest part would be too narrow to click.
+        // Past three times that size, only the short parts are widened.
         let fit = Self.view / CGFloat(span)
-        let shortest = song.order.map { song.sections[$0].bars }.min() ?? span
-        scale = max(fit, min(44 / CGFloat(max(1, shortest)), fit * 3))
+        let scale = max(fit, min(Self.narrowest / CGFloat(max(1, lengths.min() ?? span)), fit * 3))
+        self.scale = scale
+        edges = lengths.reduce(into: [0]) { edges, length in
+            edges.append((edges.last ?? 0) + max(Self.narrowest, CGFloat(length) * scale))
+        }
     }
 
-    func x(step: Double) -> CGFloat { CGFloat(step / 16) * scale }
+    func width(of part: Int) -> CGFloat { edges[part + 1] - edges[part] }
+
+    func x(bar: Double) -> CGFloat {
+        guard bar < Double(bars), let i = starts.lastIndex(where: { Double($0) <= bar }) else {
+            return (edges.last ?? 0) + CGFloat(bar - Double(bars)) * scale
+        }
+        let length = (i + 1 < starts.count ? starts[i + 1] : bars) - starts[i]
+        return edges[i] + width(of: i) * CGFloat(bar - Double(starts[i])) / CGFloat(max(1, length))
+    }
+
+    func x(step: Double) -> CGFloat { x(bar: step / 16) }
     func time(bar: Int) -> String { TempoMap.clock(map.seconds(to: Double(bar * 16))) }
 }
 
@@ -125,7 +144,7 @@ struct SongPanel: View {
         }.place(44, 98, 298, 38)
         SongClock(length: layout.bars == 0 ? "00:00" : padded(layout.time(bar: layout.bars)), layout: layout.map, bars: layout.bars)
             .place(362, 24, 586, 100)
-        Button { deck.recording ? studio.transport() : studio.recordTake() } label: {
+        Button { studio.pressRecord() } label: {
             HStack(spacing: 11) {
                 Circle().fill(RadialGradient(colors: deck.recording ? [.white, tone(0xFFD0C4), tone(0xFF9D86)]
                                                 : [tone(0xFF9D86), tone(0xC9321A), tone(0x7A1608)],
@@ -201,7 +220,7 @@ struct SongPanel: View {
                             ForEach(song.order.indices, id: \.self) { i in
                                 block(i, section: song.order[i], layout: layout).id(i)
                             }
-                        }.frame(width: CGFloat(layout.bars) * layout.scale, height: 50, alignment: .leading).offset(y: 18)
+                        }.frame(width: layout.x(bar: Double(layout.bars)), height: 50, alignment: .leading).offset(y: 18)
                     }
                     SongPlayhead(layout: layout)
                 }.frame(width: layout.width, height: 330, alignment: .topLeading)
@@ -222,9 +241,9 @@ struct SongPanel: View {
         Canvas { ctx, size in
             var clear: CGFloat = 0
             let total = layout.time(bar: layout.bars)
-            let end = CGFloat(layout.bars) * layout.scale
+            let end = layout.x(bar: Double(layout.bars))
             for bar in layout.starts {
-                let x = CGFloat(bar) * layout.scale
+                let x = layout.x(bar: Double(bar))
                 // Skip a time that would run into the one before it or the total.
                 guard x >= clear, x + 80 < end || bar == 0 else { continue }
                 ctx.draw(Text(layout.time(bar: bar)).font(mono(12)).foregroundStyle(tone(0xC9A878)),
@@ -239,7 +258,7 @@ struct SongPanel: View {
 
     private func block(_ i: Int, section: Int, layout: SongLayout) -> some View {
         let part = song.sections[section], tint = colour(section)
-        let width = CGFloat(part.bars) * layout.scale
+        let width = layout.width(of: i)
         let playing = song.mode == .song && studio.hasPart && studio.orderIndex == i
         let cued = studio.playback.cuedEntry == i
         let canSeek = song.mode == .song && !deck.recording
@@ -324,7 +343,7 @@ struct SongPanel: View {
         deckKey("ADD", lit: !deck.replacing) { deck.replacing = false }.disabled(deck.recording)
             .help("Keep the old moves. A knob you turn takes its new moves while you turn it.").place(712, bay + 427, 74, 34)
         deckKey("REPLACE", lit: deck.replacing) { deck.replacing = true }.disabled(deck.recording)
-            .help("Record over the armed rows from where you start to where you stop.").place(794, bay + 427, 84, 34)
+            .help("Record over the armed rows from where you start to where you stop, including an instrument’s own level and mute.").place(794, bay + 427, 84, 34)
         deckKey("UNDO PASS") { studio.undoPass() }.disabled(studio.running || !deck.canUndo)
             .help("Go back to the take before the last pass or clear").place(900, bay + 427, 106, 34)
         deckKey("PLAY TAKE", lit: deck.take?.enabled == true) { studio.toggleTake() }
@@ -525,7 +544,7 @@ private struct LaneDrawing: View {
                 }
             }
             for bar in layout.starts + [layout.bars] {
-                ctx.fill(Path(CGRect(x: CGFloat(bar) * layout.scale - 1, y: 74, width: 1, height: size.height - 74)),
+                ctx.fill(Path(CGRect(x: layout.x(bar: Double(bar)) - 1, y: 74, width: 1, height: size.height - 74)),
                          with: .color(tone(0xFFCE7A).opacity(0.18)))
             }
         }

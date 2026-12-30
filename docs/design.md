@@ -22,6 +22,8 @@ A song holds one take with the version 1 named rows. The bridge accepts up to 2,
 
 **Song timeline navigation.** The large amber bar counter shows progress within the playing section. A double-click in Song mode addresses an occurrence in the order. While stopped it cues the next Start without editing the song. During playback the renderer restarts on the selected downbeat with the absolute song step so patterns keep their phase. It restores inherited tempo and earlier take settings, skips earlier note triggers and schedules the remaining moves. Recording stays linear and can start at a cued part.
 
+**0.4.1 review fixes (30 December 2026).** From the [0.4.0 review](review-0.4.0.md). `TakeRow.belongs(to:)` decides which moves an armed row owns, for recording, playing back and replacing alike. Replace lets go of notes held into the pass and drops releases whose note was wiped. Studio and Song share `pressRecord`, and opening a session goes back to Add. The Song timeline gives every part at least 44 points of width, so a short part beside long ones is drawn wider than its length. Panels stop shrinking at 85% of their opening size.
+
 **0.4.0 hardware panels (30 December 2026).** Every window has been redrawn as a piece of equipment. The old panels shared one set of black buttons in different colours, stock sliders and pop-ups, and spelled melodies out in letters. The engine, bridge and song format are unchanged.
 
 | Window | Look | Status |
@@ -46,7 +48,7 @@ Pulsar-16 has every voice's controls on the panel, so nothing needs selecting be
 
 `TempoMap` turns steps into seconds from section tempos and recorded tempo moves. The track length, elapsed time and part start times all use it.
 
-**Pulsar Native 0.4.0.** `app/squelch` builds the SwiftUI app for macOS 14 and later. A single application delegate owns the observable Studio model. Each window receives it through the environment. The Studio model owns the Rust host connection, transport, the instrument banks and the shared audio controls. A window can close without stopping the host. The drum voice selection is local to its panel. The bass, chord and lead editors each own their selection and clipboard.
+**Pulsar Native 0.4.1.** `app/squelch` builds the SwiftUI app for macOS 14 and later. A single application delegate owns the observable Studio model. Each window receives it through the environment. The Studio model owns the Rust host connection, transport, the instrument banks and the shared audio controls. A window can close without stopping the host. The drum voice selection is local to its panel. The bass, chord and lead editors each own their selection and clipboard.
 
 **Session ownership.** The app delegate `Session` creates one `Studio` for every window to share. `Studio.swift` coordinates the Rust connection, song snapshots and switching sessions. Keep new behaviour with its owner.
 

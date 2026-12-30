@@ -26,3 +26,12 @@ struct Adjust: ViewModifier {
             }
     }
 }
+
+/// Asks before something that is hard to put back.
+@MainActor func confirm(_ question: String, _ action: String) -> Bool {
+    let alert = NSAlert()
+    alert.messageText = question
+    alert.addButton(withTitle: action)
+    alert.addButton(withTitle: "Cancel")
+    return alert.runModal() == .alertFirstButtonReturn
+}
