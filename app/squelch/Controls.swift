@@ -33,17 +33,6 @@ func key(_ label: String, active: Bool = false, tint: Color = amber, height: CGF
         .accessibilityAddTraits(active ? .isSelected : [])
 }
 
-struct Lamp: View {
-    let on: Bool
-    var tint = amber
-    var body: some View {
-        Circle().fill(on ? tint : Color.black.opacity(0.48))
-            .frame(width: 7, height: 7)
-            .shadow(color: on ? tint.opacity(0.8) : .clear, radius: 4)
-            .overlay(Circle().stroke(Color.black.opacity(0.35)))
-    }
-}
-
 struct Adjust: ViewModifier {
     let synth: Studio
     let c: Control
@@ -64,74 +53,5 @@ struct Adjust: ViewModifier {
             .accessibilityAdjustableAction { direction in
                 synth.set(c, synth.value(c) + (direction == .increment ? c.increment : -c.increment))
             }
-    }
-}
-
-struct Dial: View {
-    let synth: Studio
-    let c: Control
-    var body: some View {
-        Rotary(title: c.name, fraction: (synth.value(c) - c.range.lowerBound) / (c.range.upperBound - c.range.lowerBound),
-               text: c.display(synth.value(c)), tint: amber)
-            .modifier(Adjust(synth: synth, c: c))
-    }
-}
-
-struct LevelDial: View {
-    let title: String
-    let value: Double
-    let initial: Double
-    var tint = amber
-    var tune = false
-    var span = 7.0
-    let update: (Double) -> Void
-    @State private var origin: Double?
-    var body: some View {
-        let text = tune ? String(format: "%+d st", Int(((value * 2 - 1) * span).rounded())) : "\(Int((value * 100).rounded()))%"
-        Rotary(title: title, fraction: value, text: text, tint: tint)
-            .contentShape(Rectangle())
-            .gesture(DragGesture(minimumDistance: 1).onChanged { drag in
-                let start = origin ?? value
-                origin = start
-                update(start - drag.translation.height / 170)
-            }.onEnded { _ in origin = nil })
-            .onTapGesture(count: 2) { update(initial) }
-            .accessibilityElement(children: .ignore).accessibilityLabel(title).accessibilityValue(text)
-            .accessibilityAdjustableAction { update(value + ($0 == .increment ? 0.01 : -0.01)) }
-    }
-}
-
-struct Rotary: View {
-    let title: String
-    let fraction: Double
-    let text: String
-    let tint: Color
-    var body: some View {
-        VStack(spacing: 6) {
-            Text(title.uppercased()).font(.system(size: 11, weight: .bold)).tracking(1.3)
-            ZStack {
-                Canvas { ctx, size in
-                    ctx.translateBy(x: size.width / 2, y: size.height / 2)
-                    ctx.rotate(by: .degrees(-135))
-                    for i in 0...30 {
-                        let major = i % 5 == 0
-                        let mark = CGRect(x: -0.8, y: -45, width: 1.6, height: major ? 7 : 3)
-                        let colour = Double(i) / 30 <= fraction ? tint : silver.opacity(0.48)
-                        ctx.fill(Path(mark), with: .color(colour))
-                        ctx.rotate(by: .degrees(9))
-                    }
-                }
-                Circle().fill(.black.opacity(0.8)).frame(width: 72)
-                    .shadow(color: .black.opacity(0.55), radius: 4, y: 4)
-                Circle().fill(LinearGradient(colors: [.white.opacity(0.52), .gray.opacity(0.1)],
-                                             startPoint: .top, endPoint: .bottom)).frame(width: 68)
-                Circle().fill(LinearGradient(colors: [Color(white: 0.29), Color(white: 0.12)],
-                                             startPoint: .topLeading, endPoint: .bottomTrailing))
-                    .frame(width: 56).overlay(Circle().stroke(.black.opacity(0.6)))
-                Capsule().fill(cream).frame(width: 4, height: 24).offset(y: -22)
-                    .rotationEffect(.degrees(-135 + fraction * 270))
-            }.frame(width: 94, height: 94)
-            Text(text).font(mono(14)).foregroundStyle(tint).padding(.top, -12)
-        }.frame(maxWidth: .infinity)
     }
 }

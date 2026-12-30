@@ -157,9 +157,9 @@ See [the design notes](design.md#where-it-stands) for the look of each window.
 - [x] Redraw Orbit-1 in Bakelite and Studio as a Studio Deck.
 - [x] Redraw the Mixer as a Studio Deck, with a unit for each effect.
 - [x] Redraw Song as a Studio Deck, with the track length.
-- [ ] Redraw Modular, with a faceplate for each of its 40 modules.
+- [x] Redraw Modular, with a faceplate for each of its 40 modules.
 - [x] Record a take in passes, one instrument at a time, with the earlier moves playing back.
-- [ ] Remove controls the redrawn panels no longer use.
+- [x] Remove controls the redrawn panels no longer use.
 
 ### Remaining native work
 

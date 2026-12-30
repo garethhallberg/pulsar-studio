@@ -139,7 +139,7 @@ struct EnamelCase: View {
     }
 }
 
-private struct BrassScrew: View {
+struct BrassScrew: View {
     let angle: Double
     var body: some View {
         Circle().fill(RadialGradient(colors: [tone(0xFFF6D8), tone(0xC9A95C), tone(0x7D602A)],
@@ -461,7 +461,7 @@ struct PatternStrip<Trailing: View>: View {
 
 // MARK: - Knobs and faders
 
-private struct Beak: Shape {
+struct Beak: Shape {
     func path(in rect: CGRect) -> Path {
         let r = rect.width / 2, x = rect.midX, y = rect.midY
         var p = Path()

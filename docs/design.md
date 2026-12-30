@@ -22,7 +22,7 @@ A song holds one take with the version 1 named rows. The bridge accepts up to 2,
 
 **Song timeline navigation.** The large amber bar counter shows progress within the playing section. A double-click in Song mode addresses an occurrence in the order. While stopped it cues the next Start without editing the song. During playback the renderer restarts on the selected downbeat with the absolute song step so patterns keep their phase. It restores inherited tempo and earlier take settings, skips earlier note triggers and schedules the remaining moves. Recording stays linear and can start at a cued part.
 
-**0.4.0 hardware panels (in progress, 30 December 2026).** Every window is being redrawn as a piece of equipment. The old panels shared one set of black buttons in different colours, stock sliders and pop-ups, and spelled melodies out in letters. Every window except Modular is built. The engine, bridge and song format are unchanged.
+**0.4.0 hardware panels (in progress, 30 December 2026).** Every main window has been redrawn as a piece of equipment. The old panels shared one set of black buttons in different colours, stock sliders and pop-ups, and spelled melodies out in letters. All nine are built. Export Audio keeps its plain controls. The engine, bridge and song format are unchanged.
 
 | Window | Look | Status |
 | --- | --- | --- |
@@ -30,7 +30,7 @@ A song holds one take with the version 1 named rows. The bridge accepts up to 2,
 | Vector-9 | Bakelite in blue enamel: twelve strike buttons, a lamp board and sixteen step keys | Built |
 | Nova-6 | Bakelite in plum enamel: a paper window for wave, filter and envelope, with chords on a lamp board | Built |
 | Orbit-1 | Bakelite in rust enamel: the same paper window, with the melody on a lamp board | Built |
-| Modular | Each module looks as if it came from a different maker. Socket positions and family colours stay the same | Ten of 40 faceplates designed |
+| Modular | Each module looks as if it came from a different maker. The case around them is a Studio Deck | Built |
 | Studio | Studio Deck with the master meter and song display. Each instrument is a slice of its own panel | Built |
 | Mixer | Studio Deck. Each master effect and Squeeze is a different unit | Built |
 | Song | Studio Deck with track length, a lane of recorded moves for each instrument and rows of bank keys in place of pop-ups | Built |
@@ -58,6 +58,10 @@ Pulsar-16 has every voice's controls on the panel, so nothing needs selecting be
 | `Instrument.swift`, `Nova.swift`, `Orbit.swift` | Instrument controls and temporary editor state, including held keys and preview tasks where applicable |
 | `Deck.swift` | Studio Deck surfaces, keys, knobs and meters shared by redrawn panels |
 | `Bakelite.swift` | Enamel case, label tape, neon, pointer knobs, faders and keys for Vector-9, Nova-6 and Orbit-1 |
+| `Modular.swift` | The case: header, footer, leads, sockets you can click and moving modules |
+| `ModuleKit.swift` | What the modules share: the drawing pen, lettering, sockets, knobs and sliders |
+| `ModuleArt.swift` | The painted front of each module |
+| `RackControls.swift` | The working controls of each module and the drawings that follow them |
 
 Opening a song and restoring the local session use the same code to install instrument settings. Song files contain musical state. Selection, clipboards and held keys stay out of the saved snapshot.
 
@@ -67,7 +71,9 @@ Opening a song and restoring the local session use the same code to install inst
 
 **Orbit-1 (⌘5).** Each of eight banks keeps 64 steps, including notes beyond its active length. Four pages share the step editor and the playhead follows the engine. The three octaves of the piano match a step’s octave setting, so a click writes both. Live keys feed the existing monophonic voice and arpeggiator. Stop resets the arpeggiator’s clock state immediately so a key pressed in the same audio block can sound. Key transpose changes the pattern offset without overwriting notes. Releasing focus clears the latched set. The UI unwraps the 18-bit step counter for long sessions.
 
-Native Modular groups panels by function in the Modules picker. Header colours follow the panel wherever it moves. The yellow envelope controls share a pink VCA panel and the first blue LFO shares cyan Studio CV. Leads keep their own colours. The family switch covers every module so a new panel needs an explicit assignment.
+**Modular (⌘6).** Forty modules, each drawn as if by a different maker: a cassette, a turntable, a camera, a circuit board. What they share is how you use them. The name is at the top, inputs are on the left, outputs on the right and a coloured bar at the foot shows the family. The name on the front must match the menus, the lead descriptions and the lessons. **+ Module** groups the modules by family. The family switch covers every module, so a new one needs an explicit assignment.
+
+Every module is 240 × 458 and the case scales to fill the window, between half size and 1.25. `Module.spot` places the painted sockets and `RackLayout` places the leads and the areas you click. A check compares the two for every socket. `ModuleArt` takes only the module's name, so turning a knob doesn't redraw the paint. The Euclidean ring, Quantiser keyboard, envelopes, filter curves and voltmeters follow their settings. The pictures on Seq Switch, Logic, Sample & Hold and the Slews are fixed. Pointing at a socket fades the other leads to 60%. `target/all-modules.png` shows every module after a build.
 
 The [six native Modular lessons](native/guide.md#modular-1-hear-one-cable) start with one oscillator and finish with two mixer outputs. Help includes offline comparisons of pitch, gating and filter movement. Modular (⌘6) uses the existing case and two mixer strips. The shared Studio saves typed input-to-output connections, knobs, mute and module order locally. Each window keeps its own transient drag state. The rack and leads scroll together in one coordinate space. Moving a module changes only the layout. The first patch follows Squelch and starts muted to preserve the existing mix.
 

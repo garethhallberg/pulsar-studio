@@ -112,7 +112,7 @@ Press **⌘2** for the blue drum machine. Vector-9 starts with empty banks so yo
 4. Copy this pattern into another empty bank. Remove the crash in the copy and add **RIDE** on **03, 07, 11, 15**. Switch banks during playback. Listen for the ride to take over at the next bar.
 5. To use that variation once, open **⌘8**, select a section and choose the first bank for Vector-9 and the copy for **Last Fill**. Add the section to the order if needed. Choose **Song** and listen to its final bar.
 
-The orange bank key is the one you edit. A red bar marks the sounding bank and a brown bar marks a bank with a pattern in it. Switching between **⌘1** and **⌘2** keeps each kit’s selected voice, banks and clipboard separate. The two drum machines share tempo and swing. For a Modular trigger, use **Modules → Vector-9** and connect **BD** to a trigger input.
+The orange bank key is the one you edit. A red bar marks the sounding bank and a brown bar marks a bank with a pattern in it. Switching between **⌘1** and **⌘2** keeps each kit’s selected voice, banks and clipboard separate. The two drum machines share tempo and swing. For a Modular trigger, use **+ Module → Vector-9** and connect **BD** to a trigger input.
 
 ## Write a Squelch bass line
 
@@ -209,10 +209,12 @@ Use the beat and eight-step bass line from the previous lessons. Set Swing to ze
 
 **Can you make a sound with just one lead?** These six short lessons build on each other. Allow about twenty minutes. Save your current song first. You can stop between lessons and save your practice patch with **⇧⌘S**.
 
-**Follow the colours.** Open **Modules** for the colour key and the panels you can add. In **Follow SQ**, trace the sound from coral **VCO A** through the green **Filter** and pink **VCA** to cyan **Output**. The yellow **Env** controls the VCA. To hear the blue LFO move the filter, connect **Studio CV · Sine → Filter · CV**. Lead colours help you trace individual connections.
+**Find your way round.** Every module looks as if it came from a different maker, but its name is always at the top, with inputs on the left and outputs on the right. The small coloured bar at the foot shows what kind of module it is. Click **+ Module** for the colour key and the modules you can add. In **Follow SQ**, trace the sound from **VCO A** through the **Filter** and the VCA half of **Env + VCA** to **Output**. The envelope half controls the VCA. To hear the LFO move the filter, connect **Studio CV · Sine → Filter · CV**. Lead colours help you trace individual connections.
+
+**Read a knob.** Point at any knob to see its value. Drag up or down to turn it and double-click to reset it.
 
 1. Choose **File → New Song**. In Studio (**⌘0**) choose **Pattern**, set **Tempo** to **120** and turn **Master** down to about **25%**.
-2. Open Modular (**⌘6**). Click **Clear** to remove the starter leads. Set **Out 1** on the Output panel to **20%**. Click **Unmute** if shown. Press **Start**. Silence is right for now.
+2. Open Modular (**⌘6**). Click **Clear** to remove the starter leads. Turn the **Out 1** knob on Output to **20%**. If the lamp on the **Mute** key is red, click it. Press **Start**. Silence is right for now.
 3. Find **VCO A**. Click the round **Saw** socket on the right of that panel, then **Out 1** on the left of **Output**. Listen for a steady buzz. VCO means voltage-controlled oscillator. It makes sound continuously while the transport runs.
 4. Turn **Tune** up a little and back to **0 st**. Now click **Square**, then **Out 1**. Hear the hollower tone? One input accepts one lead. Square has replaced Saw.
 5. Click **Out 1** alone to unplug it. The buzz stops. Reconnect **VCO A · Saw → Output · Out 1**. This is the starting point for lesson 2.
@@ -223,8 +225,8 @@ Use the beat and eight-step bass line from the previous lessons. Set Swing to ze
 
 **Start with** Saw connected directly to Out 1. A pitch lead does the job of turning Tune for each note.
 
-1. Open **Modules → Sequence**. Scroll down to find it. If Sequence is absent from the menu, it is already in the rack.
-2. Choose **Bank A**. Click the top-left step, then choose **C3** from the menu beside the bank. Fill both rows from left to right. Use **Rest** for a dash. Replace all eight steps.
+1. Click **+ Module** and choose **Sequence**. Scroll down to find it. If Sequence isn’t in the list, it is already in the rack.
+2. Click the lamp for bank **A**. Drag the top-left step key up or down until it reads **C3**. You can also click a step, then click the display that names it and choose from all the notes. Fill both rows from left to right. A rest shows as a dash. Replace all eight steps.
 
 | Row | First | Second | Third | Fourth |
 | --- | --- | --- | --- | --- |
@@ -273,7 +275,7 @@ Pause Pulsar to compare. The clip adds the pitch lead halfway through.
 1. Start playback. Move Filter **Cutoff** between **25%** and **75%**. Listen for the difference between a muffled and a bright buzz. Leave it near **25%**.
 2. Click **Filter · Signal** to unplug it. Connect **VCO A · Saw → Filter · CV**. The filter is silent. CV moves the cutoff, but the filter still needs audio at Signal. Unplug **CV** and reconnect **Saw → Signal**.
 3. Connect **Env + VCA · Env → Filter · CV**. The sound stays steady until you connect **Sequence · Gate → Env + VCA · Gate**. Listen for a bright accent on each note. The oscillator keeps one pitch because nothing is connected to Pitch.
-4. Replace the lead at **Filter · CV** with **Studio CV · Sine**. Turn **LFO Rate** up and down. A low-frequency oscillator gives you a repeating sweep independent of the notes.
+4. Replace the lead at **Filter · CV** with **Studio CV · Sine**. Turn **LFO Rate** on Studio CV up and down. A low-frequency oscillator gives you a repeating sweep independent of the notes.
 
 Pause Pulsar to hear step 3. The envelope starts moving the cutoff after two seconds.
 
@@ -292,14 +294,14 @@ You have one rack with two paths to the mixer. Both can share a source or carry 
 
 ## Patch a second voice
 
-![Modular starter rack with the six coloured Follow SQ leads between the five panels](modular-panel.png)
+![The Modular case with its five starting modules: Studio CV, VCO A, Filter, Env + VCA and Output, joined by the six Follow SQ leads](modular-panel.png)
 
 Press **⌘6**. If you want to keep your current wiring, save a copy with **⇧⌘S**. **Follow SQ** and **Drone** replace all leads. **Clear** removes all leads. These controls leave the knobs alone.
 
-1. Choose **Follow SQ**, click **Unmute** if shown and start playback with a sounding Squelch pattern.
+1. Choose **Follow SQ**, check that the lamp on the **Mute** key is off and start playback with a sounding Squelch pattern.
 2. In Studio, mute Squelch. You should still hear the Modular voice following the bass notes. The mute silences the bass audio while its pitch and gate still reach **Studio CV**.
 3. Click **Studio CV → Sine**, then **Filter → CV**. Listen for a repeating sweep. Turn **LFO Rate** to change its speed. Click the connected **CV** input to remove just that lead.
-4. Hover over a socket to trace the signal. Drag a plug from one input to another to move it. Press **Esc** to cancel. For keyboard patching, open **Patch by input**, choose an input and then its source.
+4. Point at a socket to trace the signal. The other leads fade. Drag a plug from one input to another to move it. Press **Esc** to cancel. For keyboard patching, open **Patch by input**, choose an input and then its source.
 
 To build the same voice yourself, click **Clear** and make these six connections. The first two carry the tune and timing. The envelope turns each gate into a changing volume. The last three carry sound.
 
@@ -318,25 +320,25 @@ If the notes run together, shorten **Release**. To hear a continuous tone instea
 
 **Try this first.** [Save the passing car recording](../audio/passing-car.wav) to Downloads, or use your own audio file. If the link opens a player, use its download control or save the link from the browser’s shortcut menu.
 
-1. Press **⌘6** and choose **Modules → Sample A**. The panel appears at the end of the rack. Scroll down to find it. If it’s already in the rack, use that panel.
-2. Click **Load** and select the file. Wait for its name and duration. Native accepts files up to **128 MiB** and keeps the first **15 minutes** as mono audio.
+1. Press **⌘6** and click **+ Module**, then **Sample A**, the cassette. It appears at the end of the rack. Scroll down to find it. If it’s already in the rack, use that one.
+2. Click **Load** and select the file. Wait for its name and length to appear on the cassette. Native accepts files up to **128 MiB** and keeps the first **15 minutes** as mono audio.
 3. Click **Out 2** on Sample A. This replaces the lead at Output’s second input. Raise the **Out 2** knob, check **Master** in Studio and unmute Modular.
 4. Click **Play** on Sample A. It starts the shared transport if necessary. **Cut** stops the recording while the beat carries on. If the synth masks the recording, turn down **Out 1** for now.
 5. Switch **Loop** on and press **Play**. Listen for the car coming round again. Switch Loop off and click **Cut** before the next experiment.
 
 **Make the drums play the sample.** Start the four-kick beat. Click **Studio CV → Kick**, scroll to **Sample A** and click **Trig**. Each kick restarts the recording. If you only hear the beginning, unplug **Trig** and press **Play** again. That lets the whole recording play.
 
-Sample B works the same way. To hear both together, connect one player’s **Out** to **Out 1** and the other to **Out 2**. Clicking **Out 2** on both players in succession replaces the first connection.
+Sample B is the record player and works the same way. To hear both together, connect one player’s **Out** to **Out 1** and the other to **Out 2**. Clicking **Out 2** on both players in succession replaces the first connection.
 
 ## Give Modular its own melody
 
 1. Choose **Follow SQ** to restore the six leads from the earlier patch. This disconnects any sample leads. Raise **Out 1** again. Mute Squelch in Studio so you can hear the new melody clearly.
-2. Add **Sequence** from **Modules**. Connect its **Pitch** to **VCO A → Pitch** and its **Gate** to **Env + VCA → Gate**. These replace the two leads from Squelch.
-3. In Sequence, choose **Bank A**. Click one of the eight step keys, then choose a note or **Rest** in the menu beside the bank. Try alternating **C2** and **G2**. Press Space if stopped.
-4. Add **Conductor 1–4**. Connect its output **1** to **Sequence → Clock**. Select channel **1**, choose **Gate** and compare **×1** with **×2**. The melody doubles its pace while the drums stay steady. Use **•••** to cycle through the other settings.
-5. Add **Scope**. Connect **VCO A → Saw** to **Scope → In** and select **10 ms**. The saw still feeds the filter. One output can feed several inputs.
+2. Add **Sequence** with **+ Module**. Connect its **Pitch** to **VCO A → Pitch** and its **Gate** to **Env + VCA → Gate**. These replace the two leads from Squelch.
+3. In Sequence, click the lamp for bank **A**. Drag one of the eight step keys up or down to change its note. All the way down is a rest. Try alternating **C2** and **G2**. Press Space if stopped.
+4. Add **Conductor 1–4**. Connect its output **1** to **Sequence → Clock**. Click key **1** and check that its line on the screen says **Gate**. Click **Rate** in the short list and turn the knob to compare **×1** with **×2**. The melody doubles its pace while the drums stay steady. The knob turns whichever setting is lit. Click another name, or the arrow below, to reach the rest.
+5. Add **Scope**. Connect **VCO A → Saw** to **Scope → In** and turn **Time Base** to **10 ms**. The saw still feeds the filter. One output can feed several inputs.
 
-**Arrange the rack.** Use the **5 across** menu at the bottom to choose between three and eight panels per row. Drag a coloured heading onto another panel to swap them. The leads follow. To put away an added panel, unplug all its leads and click its minus button.
+**Arrange the rack.** Use **−** and **+** beside **5 across** at the bottom to fit between three and eight modules in a row. They grow and shrink with the window. Drag a module by its title onto another to swap them. The leads follow. To put away a module you added, unplug all its leads, point at its title and click the cross.
 
 ## Record a performance
 
@@ -397,6 +399,6 @@ Export starts on the first downbeat and uses the current mix, including unsaved 
 | The filter is silent | Patch VCO A Saw to Filter **Signal**. **CV** controls the cutoff. Connect Low to Out 1 and start at low volume for a continuous tone. |
 | A lead is visible but the case is silent | Trace backwards from Out 1 or Out 2. A VCA needs both audio and a control signal at CV. Check that Modular is unmuted. |
 | A recording plays only its first instant | Unplug Trig and click Play. A repeated gate restarts the sample each time. |
-| A module is missing from the menu | Look further down or across the rack. The menu lists panels you can still add. |
+| A module is missing from the + Module list | Look further down or across the rack. The list shows modules you can still add. |
 | A studio signal stays silent | Check the source pattern and the selected banks for both the source and Modular. Use **Orbit + Nova** for pitch and gate, or **Vector-9** for drum triggers. |
 | Space scrolls the guide | Click a Pulsar window first. |

@@ -1,25 +1,7 @@
 import SwiftUI
 
-// The windows still to be redrawn share these.
-let lime = Color(red: 0.73, green: 0.97, blue: 0.29)
+// Export is the one window still in the old style.
 let chassis = Color(red: 0.13, green: 0.14, blue: 0.15)
-
-struct TransportButton: View {
-    let studio: Studio
-    var body: some View {
-        if let error = studio.error {
-            key("Retry audio", active: true, tint: coral, height: 48) { studio.retry() }
-                .frame(width: 124).help(error)
-        } else {
-            Button { studio.transport() } label: {
-                Label(studio.running ? "STOP" : "START", systemImage: studio.running ? "stop.fill" : "play.fill")
-                    .font(.system(size: 16, weight: .heavy)).foregroundStyle(ink)
-            }
-            .buttonStyle(Cap(fill: studio.running ? coral : amber, height: 48))
-            .frame(width: 124)
-        }
-    }
-}
 
 /// The studio deck: transport and take on top, then each instrument as a slice of its own panel.
 struct Launcher: View {

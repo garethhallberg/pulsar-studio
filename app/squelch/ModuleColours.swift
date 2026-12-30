@@ -13,13 +13,13 @@ enum ModuleFamily: String, CaseIterable {
     var colour: Color {
         switch self {
         case .source: coral
-        case .filter: lime
+        case .filter: tone(0xBAF74A)
         case .amplifier: Color(red: 1, green: 0.54, blue: 0.78)
         case .envelope: Color(red: 1, green: 0.91, blue: 0.28)
         case .modulation: Color(red: 0.40, green: 0.66, blue: 1)
         case .rhythm: amber
         case .utility: silver
-        case .io: aqua
+        case .io: tone(0x45E0E6)
         }
     }
 }
@@ -53,15 +53,15 @@ struct ModuleLibrary: View {
         HStack(alignment: .top, spacing: 20) {
             column([.source, .filter, .amplifier, .envelope, .modulation])
             column([.rhythm, .utility, .io])
-        }.padding(16).background(chassis)
+        }.padding(18).background(AnodisedBay()).preferredColorScheme(.dark)
     }
 
     private func column(_ families: [ModuleFamily]) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             ForEach(families, id: \.self) { family in
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(family.rawValue.uppercased()).font(mono(12))
-                        .foregroundStyle(ink).padding(.horizontal, 8)
+                    Text(family.rawValue.uppercased()).font(mono(12)).tracking(1)
+                        .foregroundStyle(Metal.darkInk).padding(.horizontal, 8)
                         .frame(maxWidth: .infinity, minHeight: 24, alignment: .leading)
                         .background(family.colour, in: RoundedRectangle(cornerRadius: 4))
                     if family == .envelope {
@@ -72,7 +72,7 @@ struct ModuleLibrary: View {
                     }
                     let available = Module.allCases.filter { $0.family == family && !installed.contains($0) }
                     if available.isEmpty && family != .envelope {
-                        Text("All in rack").foregroundStyle(silver)
+                        Text("All in rack").foregroundStyle(Metal.dimText)
                     }
                     ForEach(available, id: \.self) { module in
                         Button {
@@ -87,6 +87,6 @@ struct ModuleLibrary: View {
                     }
                 }
             }
-        }.frame(width: 194).font(.system(size: 13)).foregroundStyle(cream)
+        }.frame(width: 204).font(.system(size: 13, weight: .medium)).foregroundStyle(Metal.bone)
     }
 }

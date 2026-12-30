@@ -204,6 +204,13 @@ import AppKit
         for jack in Jack.all { try requireCheck(layout.hit(layout.point(jack)) == jack) }
         try requireCheck(layout.hit(.zero) == nil)
     }
+    // The leads must land on the sockets painted on each module.
+    let drawn = RackLayout(order: Module.allCases, width: 5 * RackLayout.modulePitch)
+    for jack in Jack.all {
+        let centre = drawn.centre(jack.details.module), at = drawn.point(jack), spot = Module.spot(jack)
+        try requireCheck(abs(centre.x - Module.size.width / 2 + spot.x - at.x) < 0.5
+                         && abs(centre.y - Module.size.height / 2 + spot.y - at.y) < 0.5, "Socket and lead apart: " + jack.label)
+    }
     let data = try JSONEncoder().encode(s.rack)
     let copy = Rack.restore(data)
     try requireCheck(copy.wires == saved && copy.order == s.rack.order && !copy.muted)
@@ -361,6 +368,10 @@ extension Studio {
     let starter = s.rack
     s.rack.order += [.sampleA, .sampleB, .sequence, .clock, .scope, .quant, .ampB, .euclid, .vcoC, .toggle]
     try draw(ModularPanel(preview: true), to: url.deletingLastPathComponent().appendingPathComponent("expanded-panel.png"))
+    // Every module at once, to look over the artwork.
+    s.rack.order = Module.allCases
+    s.rack.columns = 8
+    try draw(ModularPanel(preview: true), to: url.deletingLastPathComponent().appendingPathComponent("all-modules.png"))
     s.rack = starter
     try draw(ExportPanel(), to: url.deletingLastPathComponent().appendingPathComponent("export-panel.png"))
     try draw(Launcher(), to: url.deletingLastPathComponent().appendingPathComponent("studio-launcher.png"))
