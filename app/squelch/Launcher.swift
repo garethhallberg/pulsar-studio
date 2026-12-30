@@ -70,11 +70,7 @@ struct Launcher: View {
     private var transport: some View {
         HStack(spacing: 8) {
             Button {
-                if studio.deck.recording { studio.transport() }
-                else if !(studio.deck.take != nil && studio.deck.replacing && studio.deck.armed.isEmpty)
-                            || confirm("Record over every instrument’s moves?", "Record") {
-                    studio.recordTake()
-                }
+                studio.pressRecord()
             } label: {
                 HStack(spacing: 14) {
                     Circle().fill(RadialGradient(colors: [tone(0xFF9D86), tone(0xC9321A), tone(0x7A1608)],
@@ -98,14 +94,6 @@ struct Launcher: View {
                 }.buttonStyle(SilverKey(latched: studio.running, amber: studio.running))
             }
         }.place(34, bay + 206, 552, 68)
-    }
-
-    private func confirm(_ question: String, _ action: String) -> Bool {
-        let alert = NSAlert()
-        alert.messageText = question
-        alert.addButton(withTitle: action)
-        alert.addButton(withTitle: "Cancel")
-        return alert.runModal() == .alertFirstButtonReturn
     }
 
     // MARK: Instruments

@@ -2,9 +2,20 @@
 
 **Now: 0.4.0**, released 30 December 2026. Every window has been redrawn as hardware. The [design notes](design.md#where-it-stands) describe each one, and the [tutorials](native/guide.md) are in the app under **Help → Pulsar Native Tutorials**.
 
+**In progress: 0.4.1**, fixes from the [0.4.0 review](review-0.4.0.md).
+
 **Next: 0.5.0**, new pedals and a shelf for Modular patches.
 
 Keep the lessons and screenshots in step with every change to a window. Each stage is built, tried by hand and then committed.
+
+## 0.4.1 — review fixes
+
+- [x] Replace lets go of notes that cross the start or end of a pass.
+- [x] Replace wipes an armed instrument’s own level and mute moves, so an old fade can’t undo a new one.
+- [x] Song asks before recording over every row, as Studio does. Opening another song goes back to Add.
+- [x] Every part on the Song timeline is wide enough to click and drag.
+- [x] Panels stop shrinking before their labels are too small to read.
+- [x] Try each one by hand.
 
 ## 0.5.0 — pedals and My Patches
 
@@ -85,6 +96,7 @@ The build runs 18 groups of checks without a sound card. These need a person, a 
 | 0.3.0 | Stereo WAV export |
 | 0.3.1 | Recording, replaying and exporting a performance |
 | 0.4.0 | Every window redrawn as hardware, and takes recorded in passes |
+| 0.4.1 | Fixes to replacing takes, the Song timeline and small windows |
 
 SwiftUI has been the only interface since 25 December 2026. The previous app is in Git history at `65afebe`. The step-by-step plan for the move, including its comparisons with that app, is in the [0.4.0 version of this page](https://github.com/garethhallberg/pulsar-studio/blob/1b7cd49/docs/swiftui-roadmap.md).
 

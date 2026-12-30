@@ -190,4 +190,79 @@ import Foundation
     let old = Performance(initial: [], events: [2, 5, 7, 20].map { turn($0, 0.1) }, end: 32)
     let both = old.adding([turn(4, 0.8), turn(6, 0.8), turn(8, 0.8)], opening: [], from: 0, to: 10, recording: [.squelch], replacing: false)
     try requireCheck(both.events.map { $0.at } == [2, 4, 6, 8, 20] && both.end == 32)
+    try checkReplacing()
+
+    // Both Record keys ask before wiping every row, and No changes nothing.
+    studio.mode(.pattern)
+    pass([]) { studio.setMaster(0.6) }
+    let before = deck.take?.id
+    var asked = 0
+    deck.armed = []
+    deck.replacing = true
+    studio.pressRecord { asked += 1; return false }
+    try requireCheck(asked == 1 && !deck.recording && !studio.running && deck.take?.id == before)
+    deck.armed = [.nova]
+    try requireCheck(!deck.replacesEverything)
+    deck.armed = []
+    studio.pressRecord { asked += 1; return true }
+    try requireCheck(asked == 2 && deck.recording)
+    studio.pressRecord { asked += 1; return true }
+    _ = studio_test_rms(512)
+    try requireCheck(asked == 2 && !deck.recording && !studio.running, "Stopping must not ask")
+    studio.loadSession(studio.snapshot, document: nil, url: nil)
+    try requireCheck(!deck.replacing && deck.armed.isEmpty, "Replace carried into another session")
+}
+
+/// What Replace keeps and wipes, worked out without playing anything.
+@MainActor private func checkReplacing() throws {
+    func row(_ at: Double, _ kind: UInt32, _ a: Double, _ b: Double = 0, _ c: Double = 0) -> TakeRow {
+        TakeRow(at: at, kind: kind, args: (a, b, c, 0, 0))
+    }
+    func replace(_ old: [TakeRow], with moves: [TakeRow], on lanes: Set<Lane>) -> [TakeRow] {
+        Performance(initial: [], events: old, end: 64)
+            .adding(moves, opening: [], from: 16, to: 24, recording: lanes, replacing: true).events
+    }
+    for (lane, down) in [(Lane.nova, UInt32(14)), (.orbit, 19)] {
+        let turn = row(17, 0, Double(lane.rawValue), 12, 0.5)
+        func notes(_ spans: [(Double, Double)]) -> [String] {
+            let old = spans.enumerated().flatMap { i, span in
+                [row(span.0, down, Double(60 + i), 0.8), row(span.1, down + 1, Double(60 + i))]
+            }.sorted { $0.at < $1.at }
+            return replace(old, with: [turn], on: [lane]).compactMap { move in
+                move.note.map { "\(Int(move.args.0)) \($0.down ? "down" : "up") \(Int(move.at))" }
+            }
+        }
+        try requireCheck(notes([(12, 18)]) == ["60 down 12", "60 up 16"], "\(lane.title) held into the pass")
+        try requireCheck(notes([(20, 30)]) == [], "\(lane.title) held out of the pass")
+        try requireCheck(notes([(12, 30)]) == ["60 down 12", "60 up 16"], "\(lane.title) held right through")
+        try requireCheck(notes([(17, 20)]) == [], "\(lane.title) inside the pass")
+        try requireCheck(notes([(2, 6), (28, 30)]) == ["60 down 2", "60 up 6", "61 down 28", "61 up 30"], lane.title)
+        // The same key again after the pass keeps its own release.
+        let again = replace([row(12, down, 60, 0.8), row(18, down + 1, 60), row(26, down, 60, 0.8), row(28, down + 1, 60)],
+                            with: [turn], on: [lane])
+        try requireCheck(again.filter { $0.note != nil }.map(\.at) == [12, 16, 26, 28])
+    }
+    // A new level or mute replaces the old one. Other channels keep theirs.
+    let old = [row(18, 0, 3, 0, 0.1), row(19, 0, 3, 1, 1), row(20, 0, 2, 0, 0.3), row(21, 0, 3, 40, 0.2), row(30, 0, 3, 0, 0.4)]
+    let next = replace(old, with: [row(17, 0, 3, 0, 0.8)], on: [.nova])
+    try requireCheck(next.map(\.at) == [17, 20, 21, 30], "Nova-6 fade")
+    let take = Performance(initial: [], events: old, end: 64)
+    try requireCheck(take.backing(recording: [.nova], replacing: true)?.events.map(\.at) == [20, 21])
+    // Both Modular outputs belong to Modular.
+    try requireCheck(replace([row(18, 0, 5, 0, 0.1), row(19, 0, 6, 0, 0.1)], with: [row(17, 0, 5, 0, 0.8)], on: [.modular]).count == 1)
+
+    // One bar between long parts can still be clicked, at the smallest window.
+    var song = Arrangement()
+    song.add(banks: [0,0,0,0,0,0])
+    song.add(banks: [0,0,0,0,0,0])
+    song.sections[0].bars = 64
+    song.sections[1].bars = 1
+    song.order = Array(repeating: 0, count: 8) + [1] + Array(repeating: 0, count: 8)
+    let layout = SongLayout(song: song, map: TempoMap(song, tempo: 120, take: nil), reach: 0)
+    let window = Desk.panelWidth * Desk.smallest / Desk.song.canvas.width
+    try requireCheck(song.order.indices.allSatisfy { layout.width(of: $0) >= SongLayout.narrowest })
+    try requireCheck(SongLayout.narrowest * window >= 24 && layout.width < 8000)
+    let edges = (0...layout.bars).map { layout.x(bar: Double($0)) }
+    try requireCheck(zip(edges, edges.dropFirst()).allSatisfy { $0 < $1 } && abs((edges.last ?? 0) - layout.width) < 0.01)
+    try requireCheck(abs(layout.x(step: 512 * 16 + 8) - layout.x(bar: 512) - layout.width(of: 8) / 2) < 0.01)
 }

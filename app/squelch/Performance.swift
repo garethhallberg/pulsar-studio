@@ -49,6 +49,21 @@ extension TakeRow {
         }
     }
 
+    /// The mixer's row draws every level and mute, but an armed instrument owns its own as well.
+    /// Recording and replacing must agree on this, or an old fade fights the new one.
+    func belongs(to lanes: Set<Lane>) -> Bool {
+        lanes.contains(lane) || (setsLevel && lanes.contains(unitLane))
+    }
+
+    /// The key a live note was played on, and whether it went down or up.
+    var note: (key: ControlKey, down: Bool)? {
+        switch kind {
+        case 14, 19: (key: ControlKey(kind: kind, unit: args.0, parameter: 0), down: true)
+        case 15, 20: (key: ControlKey(kind: kind - 1, unit: args.0, parameter: 0), down: false)
+        default: nil
+        }
+    }
+
     /// Identifies a control that holds its value. Notes, drum hits and section changes have none.
     var control: ControlKey? {
         switch kind {
@@ -132,14 +147,37 @@ struct Performance: Sendable {
     /// The earlier moves to play while `recorded` rows are being recorded. Rows without
     /// moves stay on their panels, so an instrument starts a pass the way it is set up now.
     func backing(recording recorded: Set<Lane>, replacing: Bool) -> Performance? {
-        let kept = events.filter { !off.contains($0.lane) && !(replacing && recorded.contains($0.lane)) }
+        let kept = events.filter { !off.contains($0.lane) && !(replacing && $0.belongs(to: recorded)) }
         guard !kept.isEmpty else { return nil }
         let lanes = Set(kept.map(\.lane))
         return Performance(initial: initial.filter { lanes.contains($0.lane) && !$0.setsSection }, events: kept, end: end)
     }
 
+    /// The moves left after wiping some rows between two points. A note held into the gap is
+    /// let go where the gap starts. A note that began inside it loses its release too.
+    private func wiping(_ lanes: Set<Lane>, from start: Double, to stop: Double) -> [TakeRow] {
+        var kept = [TakeRow]()
+        var held = [ControlKey: Double](), struck = Set<ControlKey>()
+        for old in events {
+            guard old.belongs(to: lanes) else { kept.append(old); continue }
+            if old.at < start {
+                if let note = old.note { held[note.key] = note.down ? old.args.0 : nil }
+                kept.append(old)
+            } else if old.at > stop {
+                if let note = old.note {
+                    if note.down { struck.insert(note.key) }
+                    else if struck.remove(note.key) == nil { continue }
+                }
+                kept.append(old)
+            }
+        }
+        let releases = held.sorted { ($0.key.kind, $0.value) < ($1.key.kind, $1.value) }
+        return kept + releases.map { TakeRow(at: start, kind: $0.key.kind + 1, args: ($0.value, 0, 0, 0, 0)) }
+    }
+
     /// Adds a pass. Replacing works like tape: it wipes the recorded rows from where the
-    /// pass started to where it stopped and leaves the rest. Adding keeps the old moves,
+    /// pass started to where it stopped and leaves the rest. An armed instrument's own level
+    /// and mute moves go with it. Adding keeps the old moves,
     /// except that a control takes its new moves for as long as you were moving it.
     func adding(_ moves: [TakeRow], opening: [TakeRow], from start: Double, to stop: Double,
                 recording recorded: Set<Lane>, replacing: Bool) -> Performance {
@@ -155,8 +193,7 @@ struct Performance: Sendable {
             }
             gestures[control] = spans
         }
-        let kept = events.filter { old in
-            if replacing && recorded.contains(old.lane) && old.at >= start && old.at <= stop { return false }
+        let kept = (replacing ? wiping(recorded, from: start, to: stop) : events).filter { old in
             guard let control = old.control, let touched = gestures[control] else { return true }
             return !touched.contains { $0.contains(old.at) }
         }
@@ -194,6 +231,8 @@ struct Performance: Sendable {
     @ObservationIgnored private var drawn: (id: UUID, sketches: [LaneSketch])?
     var recording: Bool { opening != nil }
     var canUndo: Bool { !history.isEmpty }
+    /// The next pass would wipe moves on every row, so ask first.
+    var replacesEverything: Bool { take != nil && replacing && recorded.count == Lane.allCases.count }
     var recorded: Set<Lane> { armed.isEmpty ? Set(Lane.allCases) : armed }
     var backing: Performance? { take?.backing(recording: recorded, replacing: replacing) }
 
@@ -218,12 +257,6 @@ struct Performance: Sendable {
         opening = nil
     }
 
-    private func accepts(_ move: TakeRow) -> Bool {
-        if recorded.contains(move.lane) { return true }
-        // Muting or fading an armed instrument from its own panel is part of its performance.
-        return move.setsLevel && Lane(rawValue: min(5, Int(move.args.0))).map(armed.contains) == true
-    }
-
     func finish(end: Double) -> Bool {
         guard let opening else { return false }
         self.opening = nil
@@ -232,7 +265,7 @@ struct Performance: Sendable {
             return false
         }
         // The first moves can arrive just before the clock reports where it started.
-        let moves = events.filter { accepts($0) }.map { move in
+        let moves = events.filter { $0.belongs(to: recorded) }.map { move in
             var move = move
             move.at = max(start, move.at)
             return move
@@ -268,11 +301,13 @@ struct Performance: Sendable {
         take = previous
     }
 
-    /// Another session's passes must not come back through Undo.
+    /// Another session's passes must not come back through Undo, or be wiped by a Replace
+    /// chosen for the last one.
     func load(_ take: Performance?) {
         self.take = take
         history = []
         armed = []
+        replacing = false
         notice = nil
     }
 
@@ -286,6 +321,16 @@ struct Performance: Sendable {
 }
 
 extension Studio {
+    /// What both Record keys do. The build's checks pass `ask` to answer the question themselves.
+    func pressRecord(ask: (() -> Bool)? = nil) {
+        if deck.recording { transport(); return }
+        if deck.replacesEverything {
+            let agreed = if let ask { ask() } else { confirm("Record over every instrument’s moves?", "Record") }
+            guard agreed else { return }
+        }
+        recordTake()
+    }
+
     /// Records a pass. Earlier moves play back while it records, and it starts at the cued part if there is one.
     func recordTake() {
         guard !running, error == nil else { return }

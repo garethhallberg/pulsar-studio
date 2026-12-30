@@ -1,6 +1,6 @@
 # Pulsar Native tutorials
 
-For **Pulsar Native 0.4.0** on Mac. Start with a beat and a bass line, then use them to play a second synth and trigger a recording. Each lesson tells you what to listen for. Go straight to [your first Modular patch](#modular-1-hear-one-cable) or [playing a sample](#play-a-recording).
+For **Pulsar Native 0.4.1** on Mac. Start with a beat and a bass line, then use them to play a second synth and trigger a recording. Each lesson tells you what to listen for. Go straight to [your first Modular patch](#modular-1-hear-one-cable) or [playing a sample](#play-a-recording).
 
 Open this guide from **Help → Pulsar Native Tutorials**. Keep it beside the instrument you’re playing. Click back into a Pulsar window before using keyboard shortcuts.
 
@@ -364,13 +364,13 @@ You only have two hands. Record the Squelch filter on one pass and Nova-6 on the
 3. Click Squelch’s **ARM** off and arm **NOVA-6**. Set up its sound, then press **REC**. The bass filter moves by itself while you play Nova-6. Stop when you’re done.
 4. Press **START** to hear both passes. The **PLAY** key beside a row leaves its moves out. That instrument then follows its panel.
 5. If you don’t like a pass, press **UNDO PASS**. Keep pressing to go back further. Undo lasts until you quit or open another song.
-6. To redo a move, arm its row, choose **REPLACE** and record again. It works like tape: the row is wiped from where you start to where you stop, and the rest stays. Go back to **ADD** afterwards.
+6. To redo a move, arm its row, choose **REPLACE** and record again. It works like tape: the row is wiped from where you start to where you stop, and the rest stays. A note still sounding from before is let go where you start. Go back to **ADD** afterwards. If no row is armed, Pulsar asks before recording over everything.
 
 **Add or Replace?** **ADD** keeps everything and suits a second knob or a new instrument. A knob you turn takes its new moves for as long as you turn it. You’ll still hear its old moves while recording, so use **REPLACE** to redo the same knob.
 
 **Start partway through.** In Song mode, stop and double-click a part. **REC** starts there, with the earlier moves already in place.
 
-**Where levels go.** Faders and mutes belong to the **MIXER** row, along with pan, effects, tempo and section changes. Fading an armed instrument from its own panel is recorded too.
+**Where levels go.** Faders and mutes belong to the **MIXER** row, along with pan, effects, tempo and section changes. Fading or muting an armed instrument is recorded too, so **REPLACE** wipes that instrument’s old fades and mutes along with its row. The other instruments’ levels stay as they were.
 
 ## Export a stereo WAV
 
