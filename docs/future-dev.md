@@ -4,7 +4,7 @@ The [core studio](design.md) and [generative synthesis milestone](modular.md#gen
 
 ## Where we've got to · 16 December 2026
 
-The meter, Wall, loudness targets and Glue are joined by Drive and four reorderable insert slots on each strip. **Squeeze** is the first pedal. **Duck** can follow kicks, Studio In or case gates. Export now offers seven aligned dry or mastered stems. See Tutorials 6, 9 and 32.
+The meter, Wall, loudness targets and Glue are joined by Drive and four reorderable insert slots on each strip. **Squeeze** is the first pedal. **Duck** can follow kicks, Studio In or case gates. The previous app exported seven aligned dry or mastered stems, which the native app doesn’t do yet. See Tutorials 6, 9 and 32.
 
 ## Reliability and Mac checks
 
@@ -17,7 +17,7 @@ The meter, Wall, loudness targets and Glue are joined by Drive and four reordera
 ## Studio enhancements
 
 - **Sections** — add the agreed per-box restart option. Keep free-running patterns as the default. Explore small independent tempo nudges, longer patterns across the rack, more banks and per-instance section overrides.
-- **Pedalboards** — add more pedals to the four slots. Candidates include overdrive, fuzz, phaser, flanger, chorus, tremolo, auto-wah, bitcrusher, ring modulation, spring reverb, tape saturation and a stereo widening chorus.
+- **Pedalboards** — overdrive and a phaser are planned for [0.5.0](swiftui-roadmap.md#050--pedals-and-my-patches). Later candidates include fuzz, flanger, chorus, tremolo, auto-wah, bitcrusher, ring modulation, spring reverb, tape saturation and a stereo widening chorus.
 - **Editing** — studio-wide undo and redo, comparable and restorable song snapshots, take trimming and controls that follow take playback.
 - **Mixdown** — consider mastering EQ, mid/side Glue and Type 1 MIDI file export if needed.
 - **Mac app** — output device selection and bundled fonts. Start and Stop already have a Transport menu.
