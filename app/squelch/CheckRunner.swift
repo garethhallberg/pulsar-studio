@@ -28,6 +28,7 @@ func requireCheck(_ passed: Bool, _ message: String = #function,
         ("save", { try await checkBackgroundSave() }),
         ("export", { try await checkExport(directory) }),
         ("takes", { try await checkTakes() }),
+        ("passes", { try checkPasses() }),
         ("rack-layout", { try checkRackLayout() }),
         ("session", { try await checkSession() }),
         ("windows", { try checkWindows() }),
@@ -74,13 +75,35 @@ func requireCheck(_ passed: Bool, _ message: String = #function,
 @MainActor private func checkWindows() throws {
     let main = CGRect(x: 0, y: 0, width: 1728, height: 1080)
     let external = CGRect(x: -1920, y: 0, width: 1920, height: 1080)
-    let panel = CGRect(x: -1500, y: 120, width: Desk.panelWidth, height: Desk.nova.panelHeight)
+    let panel = CGRect(x: -1500, y: 120, width: Desk.panelWidth, height: Desk.nova.canvas.height)
     try requireCheck(WindowFrame.titleIsVisible(panel, on: [main, external]))
     try requireCheck(!WindowFrame.titleIsVisible(panel, on: [main]), "Restore an off-screen panel to the main display")
     try requireCheck(Desk.panelWidth == 1050)
-    try requireCheck(Desk.bass.panelHeight == 620)
-    for desk in [Desk.drums, .vector, .nova, .orbit] {
-        try requireCheck(desk.panelHeight == 636, desk.title)
+    for desk in [Desk.bass, .drums, .vector] {
+        try requireCheck(desk.canvas == CGSize(width: 1280, height: 820), desk.title)
     }
-    try requireCheck(Desk.mixer.panelHeight == 680)
+    try requireCheck(Desk.nova.canvas == CGSize(width: 1280, height: 930))
+    try requireCheck(Desk.orbit.canvas == CGSize(width: 1280, height: 990))
+    try requireCheck(Desk.studio.canvas == CGSize(width: 620, height: 1100))
+    try requireCheck(Desk.song.canvas == CGSize(width: 1280, height: 1032))
+    try requireCheck(Desk.mixer.canvas == CGSize(width: 1280, height: 890))
+    // Notes on the glass line up with their keys, and every key can be clicked.
+    for width: CGFloat in [1108, 1192] {
+        let columns = StepColumns(width: width)
+        try requireCheck(abs(columns.x(15) + columns.cell - width) < 0.01)
+        for i in 0..<16 { try requireCheck(columns.step(at: columns.x(i) + columns.cell / 2) == i) }
+    }
+    // The last step fits on the neon board, and every step key can be clicked.
+    try requireCheck(LampColumns.x(15) + LampColumns.cell <= 968)
+    for i in 0..<16 { try requireCheck(LampColumns.step(at: LampColumns.x(i) + LampColumns.cell / 2) == i) }
+    // A slide toggles each step once, in order, and a fast one skips none.
+    var run = StepRun()
+    func slide(_ x: CGFloat) -> [Int] { run.reach(x, cell: LampColumns.cell, left: LampColumns.x) }
+    try requireCheck(slide(LampColumns.x(2) + 10) == [2])
+    try requireCheck(slide(LampColumns.x(2) + 20) == [])
+    try requireCheck(slide(LampColumns.x(6) + 10) == [3, 4, 5, 6])
+    try requireCheck(slide(LampColumns.x(0) + 10) == [1, 0])
+    try requireCheck(slide(2000) == Array(7..<16))
+    try requireCheck(VU.travel(peak: 0) == 0 && VU.travel(peak: .nan) == 0 && VU.travel(peak: 9) == 1)
+    try requireCheck(abs(VU.travel(peak: VU.reference) - VU.travel(db: 0)) < 0.0001)
 }

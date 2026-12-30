@@ -1,8 +1,12 @@
 import SwiftUI
 
+/// The mastering recorder: what to export and how long, then the format, then the big key.
 struct ExportPanel: View {
     @Environment(Studio.self) private var studio
     @State private var options = ExportOptions()
+    /// The loudness on the dial, kept while As Mixed is chosen.
+    @State private var loudness = -14.0
+    private let bay: CGFloat = 240
     private var job: AudioExport { studio.audioExport }
     private var arrangement: Arrangement { studio.arrangement }
 
@@ -23,83 +27,33 @@ struct ExportPanel: View {
         }
     }
 
+    /// A song or a take sets its own length. The other two play as many bars as you ask for.
+    private var free: Bool { options.source == .patterns || options.source == .bars }
+    private var bars: Int { options.source == .take ? studio.deck.take?.bars ?? 0 : options.length(arrangement) }
+    private var ready: Bool {
+        options.available(arrangement) && !studio.deck.recording && (options.source != .take || studio.deck.take != nil)
+    }
+
     private func choice<T: Equatable>(_ title: String, _ value: T, _ binding: Binding<T>) -> some View {
-        key(title, active: binding.wrappedValue == value, tint: silver) { binding.wrappedValue = value }
+        deckKey(title, lit: binding.wrappedValue == value) { binding.wrappedValue = value }
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack {
-                Label("STEREO WAV", systemImage: "waveform").font(.system(size: 21, weight: .black))
-                Spacer()
-                Text("PULSAR").font(mono(13)).tracking(2).foregroundStyle(amber)
-            }
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 5) {
-                    choice("Whole song", .song, $options.source)
-                    choice("Patterns", .patterns, $options.source)
-                    choice("Current mode", .bars, $options.source)
-                    if studio.deck.take != nil { choice("Take", .take, $options.source) }
-                }
-                HStack {
-                    Text(detail).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
-                    if options.source != .song && options.source != .take {
-                        key("−", height: 28) { options.bars -= 1 }
-                            .frame(width: 28).disabled(options.bars <= 1).accessibilityLabel("One fewer bar")
-                        Menu(options.bars == 1 ? "1 bar" : "\(options.bars) bars") {
-                            ForEach([1, 2, 4, 8, 16, 32, 64, 128, 256, 512], id: \.self) { n in
-                                Button(n == 1 ? "1 bar" : "\(n) bars") { options.bars = n }
-                            }
-                        }.frame(width: 92).accessibilityLabel("Bar count")
-                        key("+", height: 28) { options.bars += 1 }
-                            .frame(width: 28).disabled(options.bars >= 512).accessibilityLabel("One more bar")
-                    }
-                }.frame(height: 36).foregroundStyle(silver)
-                Divider()
-                Grid(alignment: .leading, horizontalSpacing: 18, verticalSpacing: 12) {
-                    GridRow {
-                        Text("Sample rate")
-                        HStack(spacing: 5) {
-                            choice("44.1 kHz", 44100, $options.rate)
-                            choice("48 kHz", 48000, $options.rate)
-                        }
-                    }
-                    GridRow {
-                        Text("Bit depth")
-                        HStack(spacing: 5) {
-                            choice("16-bit · dither", 16, $options.bits)
-                            choice("24-bit", 24, $options.bits)
-                        }
-                    }
-                    GridRow {
-                        Text("Loudness")
-                        Picker("Loudness", selection: $options.target) {
-                            Text("As mixed").tag(0.0)
-                            ForEach((-30 ... -5).reversed(), id: \.self) { db in
-                                Text("\(db) LUFS").tag(Double(db))
-                            }
-                        }
-                    }
-                }.labelsHidden()
-                Text(options.target == 0 ? "Keeps your mixer and Wall settings." :
-                     "Up to four passes through Wall at −1 dBTP.")
-                    .foregroundStyle(silver).font(.callout)
-                Toggle("Include the effects tail (up to 10 seconds)", isOn: $options.tail)
+        ZStack(alignment: .topLeading) {
+            DeckChassis(bay: bay)
+            NamePlate(name: "EXPORT", top: tone(0x4A4D52), bottom: tone(0x1D1E21))
+                .frame(width: 180, alignment: .leading).place(38, 28, 180, 44)
+            Engraved("STEREO WAV").position(x: 418, y: 50)
+            Group {
+                source
+                length
+                format
             }.disabled(job.busy)
-            status.padding(12).frame(maxWidth: .infinity, minHeight: 78, alignment: .leading)
-                .background(ink, in: RoundedRectangle(cornerRadius: 7))
-            if job.busy {
-                key(job.cancelling ? "CANCELLING…" : "CANCEL EXPORT", active: true, tint: coral, height: 38) {
-                    job.cancel()
-                }.disabled(job.cancelling)
-            } else {
-                key("EXPORT WAV…", active: true, height: 38) {
-                    job.chooseFile(studio, options: options)
-                }.disabled(!options.available(arrangement) || studio.deck.recording ||
-                           (options.source == .take && studio.deck.take == nil))
-            }
+            glass
+            actions
         }
-        .padding(22).frame(width: 462).background(chassis.gradient).foregroundStyle(cream)
+        .frame(width: 520, height: 700)
+        .preferredColorScheme(.dark)
         .onChange(of: studio.deck.recording) { _, recording in
             if !recording && studio.deck.take?.enabled == true && !job.busy { options.source = .take }
         }
@@ -121,37 +75,133 @@ struct ExportPanel: View {
         }
     }
 
+    // MARK: Aluminium
+
+    private var source: some View {
+        HStack(spacing: 8) {
+            choice("WHOLE SONG", .song, $options.source)
+            choice("PATTERNS", .patterns, $options.source)
+            choice("CURRENT MODE", .bars, $options.source)
+            choice("TAKE", .take, $options.source).disabled(studio.deck.take == nil).frame(width: 74)
+        }.place(30, 90, 460, 38)
+    }
+
+    @ViewBuilder private var length: some View {
+        Group {
+            step("÷2", "Halve the bars", bars / 2).place(108, 154, 44, 34)
+            step("−", "One fewer bar", bars - 1).place(160, 154, 40, 34)
+            step("+", "One more bar", bars + 1).place(320, 154, 40, 34)
+            step("×2", "Double the bars", bars * 2).place(368, 154, 44, 34)
+        }.disabled(!free)
+        DrumCounter(text: String(format: "%03d", bars)).fixedSize().position(x: 260, y: 172)
+            .accessibilityElement(children: .ignore).accessibilityLabel("Bars").accessibilityValue(String(bars))
+        Engraved("BARS").position(x: 260, y: 214).accessibilityHidden(true)
+    }
+
+    private func step(_ title: String, _ help: String, _ next: Int) -> some View {
+        deckKey(title, size: 15) { options.bars = next }.disabled(!(1...512).contains(next))
+            .help(help).accessibilityLabel(help)
+    }
+
+    // MARK: The bay
+
+    private var glass: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(detail).font(mono(14)).foregroundStyle(Metal.glassText).lineLimit(1).minimumScaleFactor(0.7)
+            Rectangle().fill(Metal.lamp.opacity(0.2)).frame(height: 1)
+            status.font(mono(12)).foregroundStyle(tone(0xC9A878))
+            Spacer(minLength: 0)
+        }
+        .padding(16).frame(width: 460, height: 122, alignment: .topLeading).modifier(SmokedGlass()).place(30, 264, 460, 122)
+    }
+
+    @ViewBuilder private var format: some View {
+        row("SAMPLE RATE", 410) {
+            choice("44.1 kHz", 44100, $options.rate)
+            choice("48 kHz", 48000, $options.rate)
+        }
+        row("BIT DEPTH", 456) {
+            choice("16-BIT + DITHER", 16, $options.bits)
+            choice("24-BIT", 24, $options.bits)
+        }
+        row("LOUDNESS", 502) {
+            choice("AS MIXED", 0, $options.target)
+            HStack(spacing: 6) {
+                deckKey("−", size: 16) { aim(loudness - 1) }.frame(width: 30)
+                    .disabled(loudness <= -30).accessibilityLabel("Quieter")
+                deckKey("−\(Int(-loudness)) LUFS", lit: options.target != 0) { aim(loudness) }
+                deckKey("+", size: 16) { aim(loudness + 1) }.frame(width: 30)
+                    .disabled(loudness >= -5).accessibilityLabel("Louder")
+            }
+        }
+        Text(options.target == 0 ? "Keeps your mixer and Wall settings." : "Up to four passes through Wall at −1 dBTP.")
+            .font(mono(11)).foregroundStyle(Metal.dimText).place(174, 542, 316, 16)
+        row("EFFECTS TAIL", 568) {
+            choice("OFF", false, $options.tail)
+            choice("UP TO 10 S", true, $options.tail)
+        }
+    }
+
+    private func aim(_ level: Double) {
+        loudness = level
+        options.target = level
+    }
+
+    private func row<Keys: View>(_ title: String, _ y: CGFloat, @ViewBuilder keys: () -> Keys) -> some View {
+        HStack(spacing: 8) {
+            Text(title).font(mono(12)).tracking(1.5).foregroundStyle(Metal.dimText).lineLimit(1)
+                .frame(width: 136, alignment: .leading)
+            HStack(spacing: 8) { keys() }
+        }.place(30, y, 460, 32)
+    }
+
+    @ViewBuilder private var actions: some View {
+        if job.busy {
+            Button(job.cancelling ? "CANCELLING…" : "CANCEL EXPORT") { job.cancel() }
+                .buttonStyle(SilverKey(alarm: true)).disabled(job.cancelling).place(30, 628, 296, 44)
+        } else {
+            Button("EXPORT WAV…") { job.chooseFile(studio, options: options) }
+                .buttonStyle(SilverKey(amber: true)).disabled(!ready).place(30, 628, 296, 44)
+        }
+        Button("SHOW IN FINDER") { if let finished { NSWorkspace.shared.activateFileViewerSelecting([finished]) } }
+            .buttonStyle(SilverKey()).disabled(finished == nil).place(338, 628, 152, 44)
+    }
+
+    /// The file from the last export, once it is safely on disk.
+    private var finished: URL? {
+        if !job.busy, case .complete(let url, _) = job.outcome { url } else { nil }
+    }
+
     @ViewBuilder private var status: some View {
         if job.busy {
             TimelineView(.periodic(from: .now, by: 0.1)) { _ in
                 let progress = wav_progress()
-                VStack(alignment: .leading) {
-                    Text("Exporting · \(Int(progress * 100))%").font(mono(13))
-                    ProgressView(value: progress).tint(amber)
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("Exporting · \(Int(progress * 100))%")
+                    HStack(spacing: 4) {
+                        ForEach(0..<24) { i in
+                            RoundedRectangle(cornerRadius: 2).fill(Metal.lamp.opacity(Double(i) < progress * 24 ? 1 : 0.14)).frame(height: 14)
+                        }
+                    }.accessibilityHidden(true)
                 }
             }
         } else if studio.deck.recording {
-            Text("Press Stop to finish recording before exporting the take.").foregroundStyle(silver)
+            Text("Press Stop to finish recording before exporting the take.").lineLimit(2)
         } else {
             switch job.outcome {
             case .complete(let url, let report):
                 VStack(alignment: .leading, spacing: 5) {
-                    HStack {
-                        Text(url.lastPathComponent).lineLimit(1).truncationMode(.middle)
-                        Spacer()
-                        Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
-                    }
+                    Text(url.lastPathComponent).foregroundStyle(Metal.lamp).lineLimit(1).truncationMode(.middle)
                     Text(String(format: "%.2f s total · %.2f s tail", report.seconds, report.tail))
-                    Text(report.peak <= -199 ? "Silent mix — check levels and mutes." :
+                    Text(report.peak <= -199 ? "Silent mix. Check levels and mutes." :
                          String(format: "%.1f dBFS · %.1f dBTP · ", report.peak, report.true_peak)
                          + (report.lufs <= -199 ? "Below gate" : String(format: "%.1f LUFS", report.lufs)))
-                        .foregroundStyle(report.peak > 0 || report.peak <= -199 ? coral : silver)
-                }.font(mono(12))
+                        .foregroundStyle(report.peak > 0 || report.peak <= -199 ? Metal.hot : tone(0xC9A878))
+                }
             case .cancelled: Text("Export cancelled. No file was replaced.")
-            case .failed(let reason): Text(reason).foregroundStyle(coral)
+            case .failed(let reason): Text(reason).foregroundStyle(Metal.hot).lineLimit(3)
             case nil:
-                Text("Exports from the first downbeat. You can keep playing and editing while the file is made.")
-                    .foregroundStyle(silver)
+                Text("Starts on the first downbeat. You can keep playing and editing while the file is made.").lineLimit(3)
             }
         }
     }

@@ -1,7 +1,5 @@
 import SwiftUI
 
-let aqua = Color(red: 0.27, green: 0.88, blue: 0.90)
-
 enum Jack: Hashable {
     case input(Inlet), output(Outlet)
 
@@ -146,20 +144,23 @@ enum Jack: Hashable {
 }
 
 extension Outlet {
+    /// The lead's colour. Deep enough to show on the pale panels as well as the dark ones.
     var colour: Color {
         switch self {
-        case .note, .square: amber
-        case .saw, .kick: coral
-        case .low, .sine: lime
-        case .amp: aqua
-        case .gate: Color(red: 0.79, green: 0.62, blue: 1)
-        case .envelope: .pink
-        default: [aqua, amber, lime, coral, Color.purple, Color.pink][Int(rawValue % 6)]
+        case .note, .square: tone(0xE8A02C)
+        case .saw, .kick: tone(0xD2542F)
+        case .low, .sine: tone(0x7D9C1A)
+        case .amp: tone(0x2F9AA3)
+        case .gate: tone(0x7A5BD0)
+        case .envelope: tone(0xC8314A)
+        default: tone([0x2F9AA3, 0xE8A02C, 0x7D9C1A, 0xD2542F, 0x7A5BD0, 0xC8314A][Int(rawValue % 6)])
         }
     }
 }
 
 struct RackLayout {
+    /// A module and the gap beside it.
+    static let modulePitch: CGFloat = 244
     let order: [Module]
     let width: CGFloat
     var columns = 5
@@ -203,58 +204,118 @@ struct ModularPanel: View {
     @State private var cancelled = false
     @State private var showingModules = false
     @State private var dragging = false
+    /// The module whose title the pointer is over. Its remove button shows.
+    @State private var titled: Module?
     @GestureState private var move: (Module, CGSize)?
     @State private var message = "Click two sockets or drag a lead. Click a connected input to unplug."
+    private var columns: Int { studio.rack.columns ?? 5 }
 
     var body: some View {
-        VStack(spacing: 14) {
-            HStack(spacing: 12) {
-                Text("MODULAR").font(.system(size: 29, weight: .black).italic())
-                Button("Modules ▾") { showingModules = true }
-                    .popover(isPresented: $showingModules) {
-                        ModuleLibrary(installed: studio.rack.order) { module in
-                            showingModules = false
-                            studio.showModule(module)
+        VStack(spacing: 0) {
+            header
+            Group {
+                if preview {
+                    caseView.padding(8).background(tone(0x0B0B0C))
+                } else {
+                    GeometryReader { geo in
+                        let layout = self.layout
+                        // The case fills the window until its modules would be too small to read.
+                        let scale = min(1.25, max(0.5, (geo.size.width - 16) / layout.width))
+                        ScrollView([.horizontal, .vertical]) {
+                            caseView.scaleEffect(scale, anchor: .topLeading)
+                                .frame(width: layout.width * scale, height: layout.height * scale, alignment: .topLeading)
+                                .padding(8).frame(minWidth: geo.size.width)
                         }
-                    }
-                Spacer()
-                key("FOLLOW SQ", height: 40) { preset(Rack.follow) }.frame(width: 100)
-                key("DRONE", height: 40) { preset([.filter: .saw, .first: .low]) }.frame(width: 78)
-                key("CLEAR", height: 40) { preset([:]) }.frame(width: 74)
-                key(studio.rack.bothMuted ? "UNMUTE" : "MUTE", active: studio.rack.bothMuted,
-                    tint: coral, height: 40, action: studio.muteRack).frame(width: 90)
-                TransportButton(studio: studio)
+                    }.background(tone(0x0B0B0C))
+                }
             }
-            if preview {
-                caseView(width: 1100)
-            } else {
+            .padding(.horizontal, 22)
+            .background { HStack(spacing: 0) { cheek; Spacer(minLength: 0); cheek } }
+            footer
+        }
+        .frame(minWidth: 900, idealWidth: preview ? layout.width + 60 : 1136, minHeight: preview ? nil : 520, idealHeight: preview ? nil : 640)
+        .background(tone(0x0D0D0F))
+        .background {
+            Button("Cancel patch") { cancel() }
+                .keyboardShortcut(.cancelAction).opacity(0).accessibilityHidden(true)
+        }
+        .onDisappear { cancel(); hover = nil }
+    }
+
+    // MARK: The case
+
+    private var cheek: some View {
+        Oak(top: tone(0x6D4226), bottom: tone(0x3F2413)).frame(width: 22).accessibilityHidden(true)
+    }
+
+    private var header: some View {
+        HStack(spacing: 8) {
+            NamePlate(name: "MODULAR", top: tone(0x4A4D52), bottom: tone(0x1D1E21))
+            deckKey("+ MODULE", size: 13) { showingModules = true }.frame(width: 112, height: 40).padding(.leading, 20)
+                .disabled(studio.rack.order.count == Module.allCases.count)
+                .popover(isPresented: $showingModules) {
+                    ModuleLibrary(installed: studio.rack.order) { module in
+                        showingModules = false
+                        studio.showModule(module)
+                    }
+                }
+            Spacer(minLength: 8)
+            deckKey("FOLLOW SQ") { preset(Rack.follow) }.frame(width: 94, height: 40)
+                .help("Patch the first voice to play the Squelch-03 pattern")
+            deckKey("DRONE") { preset([.filter: .saw, .first: .low]) }.frame(width: 70, height: 40)
+                .help("Patch one steady note")
+            deckKey("CLEAR") { preset([:]) }.frame(width: 70, height: 40).help("Unplug every lead")
+            DeckTransport(studio: studio, muted: studio.rack.bothMuted, mute: studio.muteRack)
+                .frame(width: 232, height: 46).padding(.leading, 10)
+        }
+        .padding(.horizontal, 36).frame(height: 92)
+        .background {
+            BrushedPlate().overlay {
                 GeometryReader { geo in
-                    ScrollView([.horizontal, .vertical]) {
-                        caseView(width: max(212 * CGFloat(studio.rack.columns ?? 5), geo.size.width))
-                    }
-                }.frame(minHeight: 380, idealHeight: 478, maxHeight: .infinity)
+                    PanelScrew(angle: 20).position(x: 18, y: 18)
+                    PanelScrew(angle: 70).position(x: geo.size.width - 18, y: 18)
+                }
             }
-            HStack {
-                Lamp(on: !studio.rack.bothMuted, tint: aqua)
-                Text(studio.rack.bothMuted ? "MUTED" : "LIVE").foregroundStyle(aqua)
-                Text(status).foregroundStyle(cream).lineLimit(2)
-                Spacer()
-                Menu("\(studio.rack.columns ?? 5) across") {
-                    ForEach(3...8, id: \.self) { n in
-                        Button("\(n) across") { studio.rack.columns = n; studio.changed() }
-                    }
-                }.frame(width: 104)
-                Menu("Patch by input") {
-                    PatchChoices(studio: studio, cancel: cancel)
-                }.frame(width: 154).keyboardShortcut("p", modifiers: [.command, .option])
-            }.font(mono(12)).frame(height: 32)
-        }.padding(18).frame(minWidth: 820, idealWidth: 1136)
-            .background(chassis.gradient).foregroundStyle(cream)
-            .background {
-                Button("Cancel patch") { cancel() }
-                    .keyboardShortcut(.cancelAction).opacity(0).accessibilityHidden(true)
+        }
+        .overlay(alignment: .bottom) { Rectangle().fill(tone(0x8D9198)).frame(height: 3) }
+    }
+
+    private var footer: some View {
+        HStack(spacing: 10) {
+            DeckLamp(colour: studio.rack.bothMuted ? nil : Metal.lamp, size: 10)
+            Text(studio.rack.bothMuted ? "MUTED" : "LIVE").foregroundStyle(Metal.lamp)
+            Text(status).foregroundStyle(Metal.glassText).lineLimit(2).padding(.leading, 6)
+            Spacer(minLength: 8)
+            deckKey("−", size: 16) { across(columns - 1) }.frame(width: 30, height: 28)
+                .disabled(columns <= 3).accessibilityLabel("Fewer modules across")
+            Text("\(columns) ACROSS").foregroundStyle(Metal.lamp).frame(width: 72)
+            deckKey("+", size: 16) { across(columns + 1) }.frame(width: 30, height: 28)
+                .disabled(columns >= 8).accessibilityLabel("More modules across")
+            inputs.padding(.leading, 12)
+        }
+        .font(mono(12)).padding(.horizontal, 34).frame(height: 48).background { AnodisedBay() }
+    }
+
+    private var inputs: some View {
+        Group {
+            if preview {
+                Text("PATCH BY INPUT") // ImageRenderer cannot draw a menu.
+            } else {
+                Menu("PATCH BY INPUT") { PatchChoices(studio: studio, cancel: cancel) }
+                    .menuStyle(.borderlessButton).menuIndicator(.hidden)
+                    .keyboardShortcut("p", modifiers: [.command, .option])
             }
-            .onDisappear { cancel(); hover = nil }
+        }
+        .foregroundStyle(Metal.bone).fixedSize().frame(width: 140, height: 28)
+        .background(RoundedRectangle(cornerRadius: 4)
+            .fill(LinearGradient(colors: [tone(0x4A4D52), tone(0x313338)], startPoint: .top, endPoint: .bottom)))
+        .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(.white.opacity(0.18)))
+    }
+
+    private func across(_ n: Int) {
+        guard (3...8).contains(n) else { return }
+        studio.rack.columns = n
+        studio.changed()
     }
 
     private var status: String {
@@ -268,8 +329,11 @@ struct ModularPanel: View {
             }
             return hover.label + (hover.isInput ? "   •   Input" : "   •   Output")
         }
+        if let titled { return titled.rawValue + "   •   " + titled.family.rawValue + "   •   Drag to swap places" }
         return message
     }
+
+    // MARK: Patching
 
     private func preset(_ wires: [Inlet: Outlet]) {
         cancel()
@@ -280,7 +344,7 @@ struct ModularPanel: View {
         cancelled = dragging
         loose = nil
         pending = nil
-        message = "Drag a module heading to swap positions. Click or drag sockets to patch."
+        message = "Drag a module by its title to swap places. Click or drag sockets to patch."
     }
 
     private func finish(_ a: Jack, _ b: Jack?) {
@@ -301,9 +365,17 @@ struct ModularPanel: View {
         } else { pending = jack }
     }
 
-    private func caseView(width: CGFloat) -> some View {
-        let layout = RackLayout(order: studio.rack.order, width: width, columns: studio.rack.columns ?? 5, moving: move?.0, offset: move?.1 ?? .zero)
+    // MARK: Modules
+
+    private var layout: RackLayout {
+        RackLayout(order: studio.rack.order, width: CGFloat(columns) * RackLayout.modulePitch, columns: columns,
+                   moving: move?.0, offset: move?.1 ?? .zero)
+    }
+
+    private var caseView: some View {
+        let layout = self.layout
         return ZStack(alignment: .topLeading) {
+            Rails(count: layout.order.count, columns: columns)
             ForEach(layout.order, id: \.self) { module in
                 face(module, layout).position(layout.centre(module))
                     .zIndex(move?.0 == module ? 1 : 0)
@@ -312,85 +384,62 @@ struct ModularPanel: View {
             ForEach(layout.visible, id: \.self) { jack in
                 socket(jack, layout).position(layout.point(jack)).zIndex(3)
             }
-        }.frame(width: width, height: layout.height).coordinateSpace(name: "rack")
+        }.frame(width: layout.width, height: layout.height).coordinateSpace(name: "rack")
     }
 
     private func face(_ module: Module, _ layout: RackLayout) -> some View {
-        let tint = module.controlFamily.colour
-        return VStack(spacing: 0) {
-            HStack {
-                Image(systemName: "line.3.horizontal")
-                HStack(spacing: 4) {
-                    if module.family == .amplifier {
-                        Text("ENV").padding(.horizontal, 5).padding(.vertical, 2)
-                            .background(tint, in: RoundedRectangle(cornerRadius: 4))
-                        Text(String(module.rawValue.uppercased().dropFirst(4)))
-                    } else {
-                        Text(module.rawValue.uppercased())
-                        if module == .studio {
-                            Text("LFO").padding(.horizontal, 5).padding(.vertical, 2)
-                                .background(tint, in: RoundedRectangle(cornerRadius: 4))
-                        }
-                    }
-                }.font(.system(size: 16, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.72)
-                Spacer()
-                if !Rack.starter.contains(module) {
-                    Button {
-                        cancel()
-                        studio.rack.order.removeAll { $0 == module }
-                        studio.changed()
-                    } label: { Image(systemName: "minus.circle") }.buttonStyle(.plain)
-                        .disabled(studio.rack.wires.contains { Jack.input($0.key).details.module == module ||
-                            Jack.output($0.value).details.module == module })
-                        .help("Unplug all leads to remove")
-                }
-            }.padding(.horizontal, 14).frame(height: 40).foregroundStyle(ink).background(module.family.colour.gradient)
-                .help(module.family.rawValue + " · Drag to swap modules")
-                .gesture(DragGesture(coordinateSpace: .named("rack"))
-                    .updating($move) { v, state, _ in state = (module, v.translation) }
-                    .onEnded { v in
-                        guard let index = studio.rack.order.firstIndex(of: module) else { return }
-                        let target = layout.target(module, v.translation)
-                        studio.rack.order.swapAt(index, target)
-                        studio.changed()
-                    })
-            HStack(spacing: 0) {
-                switch module {
-                case .studio: dial(.rate, "LFO rate", tint)
-                case .oscillator: dial(.tune, "Tune", tint)
-                case .filter: dial(.cutoff, "Cutoff", tint); dial(.resonance, "Res", tint)
-                case .amp:
-                    VStack {
-                        HStack { dial(.attack, "Attack", tint); dial(.release, "Release", tint) }
-                            .scaleEffect(0.78).frame(height: 94)
-                        HStack {
-                            ForEach([RackDial.decay, .sustain], id: \.self) { d in
-                                Text(d == .decay ? "D" : "S").font(mono(10))
-                                Slider(value: Binding(get: { studio.rack.knobs[d] ?? d.initial }, set: { studio.adjust(d, $0) }))
-                                    .accessibilityLabel(d == .decay ? "Decay" : "Sustain")
-                            }
-                        }.padding(.horizontal, 12).tint(tint)
-                    }
-                case .output: dial(.one, "Out 1", tint); dial(.two, "Out 2", tint)
-                default: RackControls(module: module, tint: tint)
-                }
-            }.frame(height: 144)
-            HStack {
-                if Inlet.allCases.contains(where: { Jack.input($0).details.module == module }) { Text("IN") }
-                Spacer()
-                if Outlet.allCases.contains(where: { Jack.output($0).details.module == module }) { Text("OUT") }
-            }.font(mono(11)).foregroundStyle(silver).padding(.horizontal, 22).frame(height: 28).background(ink)
-            Spacer()
-        }.frame(width: layout.pitch - 6, height: 460)
-            .background(Color(white: move?.0 == module ? 0.32 : 0.21).gradient)
-            .clipShape(RoundedRectangle(cornerRadius: 6))
-            .overlay(RoundedRectangle(cornerRadius: 6).stroke(.white.opacity(0.16)))
-            .shadow(radius: 2, y: 2)
+        ZStack(alignment: .topLeading) {
+            ModuleArt(module: module).clipShape(RoundedRectangle(cornerRadius: 2))
+                .overlay(RoundedRectangle(cornerRadius: 2).strokeBorder(LinearGradient(
+                    colors: [.white.opacity(0.55), .white.opacity(0.08), .black.opacity(0.4)], startPoint: .top, endPoint: .bottom)))
+            ModuleSockets(module: module)
+            RackControls(module: module)
+            title(module, layout)
+        }
+        .frame(width: Module.size.width, height: Module.size.height)
+        .background(RoundedRectangle(cornerRadius: 2).fill(.black).shadow(color: .black, radius: move?.0 == module ? 16 : 3, y: 2))
+        .accessibilityElement(children: .contain).accessibilityLabel(module.rawValue)
     }
 
-    private func dial(_ d: RackDial, _ title: String, _ tint: Color) -> some View {
-        LevelDial(title: title, value: studio.rack.knobs[d] ?? d.initial, initial: d.initial,
-                  tint: tint, tune: d == .tune, span: 12) { studio.adjust(d, $0) }
+    /// The strip across the top of a module: drag it to move the module, or point at it to find the remove button.
+    private func title(_ module: Module, _ layout: RackLayout) -> some View {
+        let fixed = Rack.starter.contains(module)
+        let patched = studio.rack.wires.contains {
+            Jack.input($0.key).details.module == module || Jack.output($0.value).details.module == module
+        }
+        return Color.clear.contentShape(Rectangle()).frame(width: Module.size.width, height: 40)
+            .gesture(DragGesture(coordinateSpace: .named("rack"))
+                .updating($move) { v, state, _ in state = (module, v.translation) }
+                .onEnded { v in
+                    guard let index = studio.rack.order.firstIndex(of: module) else { return }
+                    let target = layout.target(module, v.translation)
+                    studio.rack.order.swapAt(index, target)
+                    studio.changed()
+                })
+            .overlay(alignment: .topTrailing) {
+                if titled == module && !fixed {
+                    Button { remove(module) } label: {
+                        Image(systemName: "xmark").font(.system(size: 11, weight: .black)).foregroundStyle(Metal.bone)
+                            .frame(width: 22, height: 22).background(Circle().fill(tone(0x17181B)))
+                            .overlay(Circle().strokeBorder(.white.opacity(0.4)))
+                    }.buttonStyle(.plain).disabled(patched).opacity(patched ? 0.55 : 1)
+                        .help(patched ? "Unplug all its leads to remove it" : "Remove from the case")
+                        .accessibilityLabel("Remove " + module.rawValue).padding(.top, 9).padding(.trailing, 24)
+                }
+            }
+            .onHover { inside in
+                if inside { titled = module } else if titled == module { titled = nil }
+            }
+            .contextMenu {
+                if !fixed { Button("Remove " + module.rawValue) { remove(module) }.disabled(patched) }
+            }
+    }
+
+    private func remove(_ module: Module) {
+        cancel()
+        titled = nil
+        studio.rack.order.removeAll { $0 == module }
+        studio.changed()
     }
 
     private func socket(_ jack: Jack, _ layout: RackLayout) -> some View {
@@ -399,17 +448,9 @@ struct ModularPanel: View {
         case .output(let o): studio.rack.wires.values.contains(o) ? o : nil
         }
         let selected = jack == pending || jack == hover || loose.map { layout.hit($0) == jack } == true
-        return Circle().fill(.black)
-            .overlay(Circle().strokeBorder(silver.gradient, lineWidth: 4))
-            .overlay(Circle().fill((source?.colour ?? .black).gradient).padding(5))
-            .overlay(Circle().stroke(selected ? .white : .black, lineWidth: selected ? 3 : 1))
-            .frame(width: 26, height: 26)
-            .overlay {
-                Text(jack.details.name.uppercased()).font(mono(12)).fixedSize()
-                    .padding(3).background(.black.opacity(0.62), in: RoundedRectangle(cornerRadius: 3))
-                    .frame(width: 84, alignment: jack.isInput ? .leading : .trailing)
-                    .offset(x: jack.isInput ? 60 : -60).allowsHitTesting(false)
-            }
+        // The nut and its name are part of the module. This is the part you click.
+        return Circle().stroke(.white, lineWidth: 3).frame(width: 34, height: 34).opacity(selected ? 1 : 0)
+            .shadow(color: .black.opacity(0.8), radius: 2)
             .frame(width: 42, height: 42).contentShape(Circle())
             .onHover { inside in
                 if inside { hover = jack } else if hover == jack { hover = nil }
@@ -467,11 +508,18 @@ struct ModularPanel: View {
                 } else {
                     path.addCurve(to: b, control1: CGPoint(x: start, y: drop), control2: CGPoint(x: end, y: drop))
                 }
-                context.opacity = dim ? 0.15 : 1
+                context.opacity = dim ? 0.6 : 1
                 context.stroke(path.offsetBy(dx: 1, dy: 4), with: .color(.black.opacity(0.34)), lineWidth: 10)
                 context.stroke(path, with: .color(.black.opacity(0.8)), lineWidth: 9)
                 context.stroke(path, with: .color(tint), lineWidth: 6)
                 context.stroke(path.offsetBy(dx: -0.7, dy: -1.2), with: .color(.white.opacity(0.42)), lineWidth: 1.4)
+                for end in [a, b] {
+                    let pen = Pen(ctx: context)
+                    pen.dot(end.x, end.y + 2, 11, .black.opacity(0.4))
+                    pen.dot(end.x, end.y, 10, tint)
+                    pen.ring(end.x, end.y, 10, .black.opacity(0.6), 1)
+                    pen.dot(end.x - 2, end.y - 3, 4, .white.opacity(0.4))
+                }
             }
             for active in [false, true] {
                 for i in Inlet.allCases {
@@ -486,12 +534,28 @@ struct ModularPanel: View {
                 } else {
                     cable(layout.point(pending), loose, .white, false)
                 }
-                context.fill(Path(ellipseIn: CGRect(x: loose.x-8, y: loose.y-8, width: 16, height: 16)), with: .color(aqua))
             }
         }.frame(width: layout.width, height: layout.height)
     }
 }
 
+/// The mounting rails, seen where a row has room for more modules.
+private struct Rails: View {
+    let count: Int
+    let columns: Int
+    var body: some View {
+        Canvas { ctx, size in
+            let pen = Pen(ctx: ctx)
+            for i in count..<max(count, (count + columns - 1) / columns * columns) {
+                let x = CGFloat(i % columns) * RackLayout.modulePitch, y = CGFloat(i / columns) * 464
+                for rail in [y + 5, y + 445] {
+                    pen.box(x, rail, RackLayout.modulePitch, 14, [tone(0x6B7078), tone(0x3A3D43)])
+                    for hole in 0..<20 { pen.dot(x + 6 + CGFloat(hole) * 12.2, rail + 7, 2.6, tone(0x0B0B0C)) }
+                }
+            }
+        }.allowsHitTesting(false).accessibilityHidden(true)
+    }
+}
 
 // Also available from the menu bar for full keyboard access.
 struct PatchChoices: View {

@@ -57,27 +57,34 @@ struct SamplePanel: View {
     private var loop: UInt32 { 358 + UInt32(slot) }
     private var fire: UInt32 { 360 + UInt32(slot) }
 
+    /// Sample A is a cassette and Sample B a record, with the keys arranged to suit.
+    private var tape: Bool { slot == 0 }
+    private let columns: [CGFloat] = [20, 89, 158]
+
     var body: some View {
-        VStack(spacing: 6) {
-            Text(busy ? "Reading…" : studio.recordings[slot]?.name ?? "No recording").lineLimit(1)
-            if let recording = studio.recordings[slot] {
-                Text(String(format: "%.1f s", Double(recording.pcm.count)/48000)).foregroundStyle(aqua)
-            }
-            HStack {
-                key("LOAD", height: 26) { picking = true }
-                key("OUT 2", height: 26) { studio.wire(.second, to: slot == 0 ? .sampleAOut : .sampleBOut) }
-                    .help("Replace the lead at Output 2 with this sample")
-                key("CLEAR", height: 26) { install(nil) }
-            }.disabled(busy)
-            HStack {
-                key("PLAY", height: 26) {
+        ZStack(alignment: .topLeading) {
+            label
+            let row: CGFloat = tape ? 162 : 358, play: CGFloat = tape ? 292 : 294
+            Group {
+                Button("LOAD") { picking = true }.help("Choose a recording").place(columns[0], row, 62, 26)
+                Button("OUT 2") { studio.wire(.second, to: tape ? .sampleAOut : .sampleBOut) }
+                    .help("Replace the lead at Output 2 with this sample").place(columns[1], row, 62, 26)
+                Button("CLEAR") { install(nil) }.help("Take the recording out").place(columns[2], row, 62, 26)
+            }.buttonStyle(ModuleButton(colours: plain, ink: ink)).disabled(busy)
+            Group {
+                Button("PLAY") {
                     if !studio.running { studio.transport() }
                     studio.send(rack_setting(fire, 1))
-                }
-                key("CUT", height: 26) { studio.send(rack_setting(fire, 0)) }
-                key("LOOP", active: studio.rack.setting(loop) == 1, height: 26) {
-                    studio.setRack(loop, 1-studio.rack.setting(loop))
-                }
+                }.buttonStyle(ModuleButton(colours: tape ? [tone(0x8BD06A), tone(0x3F8A2A)] : [tone(0x46C2B0), tone(0x1F7568)],
+                                           ink: tape ? tone(0x0C2205) : .white, font: Lettering.futuraBold(14)))
+                    .place(columns[0], play, 62, 44)
+                Button("CUT") { studio.send(rack_setting(fire, 0)) }
+                    .buttonStyle(ModuleButton(colours: plain, ink: ink, font: Lettering.futuraBold(14)))
+                    .help("Stop the recording").place(columns[1], play, 62, 44)
+                Button("LOOP") { studio.setRack(loop, 1 - studio.rack.setting(loop)) }
+                    .buttonStyle(ModuleButton(colours: looping ? [tone(0xFFD58C), tone(0xE2962A)] : plain,
+                                              ink: looping ? Metal.darkInk : ink, font: Lettering.futuraBold(14)))
+                    .accessibilityAddTraits(looping ? .isSelected : []).place(columns[2], play, 62, 44)
             }.disabled(studio.recordings[slot] == nil)
         }
         .fileImporter(isPresented: $picking, allowedContentTypes: [.audio]) { result in
@@ -100,6 +107,30 @@ struct SamplePanel: View {
         .alert("Sample", isPresented: Binding(get: { problem != nil }, set: { _ in problem = nil })) {
             Button("OK") { problem = nil }
         } message: { Text(problem ?? "") }
+    }
+
+    private var looping: Bool { studio.rack.setting(loop) == 1 }
+    private var plain: [Color] { tape ? [tone(0xE9EBEE), tone(0xB9BDC3)] : [tone(0x3A3C41), tone(0x17181B)] }
+    private var ink: Color { tape ? tone(0x1C1E21) : .white }
+
+    /// The recording's name, in pen on the cassette or printed on the record.
+    @ViewBuilder private var label: some View {
+        let name = busy ? "Reading…" : studio.recordings[slot]?.name ?? "No recording"
+        let length = studio.recordings[slot].map { String(format: "%.1f s", Double($0.pcm.count) / 48000) } ?? ""
+        if tape {
+            HStack {
+                Text(name).truncationMode(.middle)
+                Spacer(minLength: 4)
+                Text(length).fixedSize()
+            }.font(Lettering.marker(15)).foregroundStyle(tone(0x1D3F9A)).lineLimit(1).place(40, 58, 160, 20)
+        } else {
+            VStack(spacing: 7) {
+                Text(name).truncationMode(.middle)
+                Circle().fill(tone(0xD7DADE)).frame(width: 7, height: 7)
+                Text(length.isEmpty ? " " : length)
+            }.font(Lettering.futuraBold(9)).foregroundStyle(tone(0xF5EEDA)).lineLimit(1).minimumScaleFactor(0.8)
+                .place(80, 98, 48, 48).help(name)
+        }
     }
 
     private func install(_ recording: Recording?) {

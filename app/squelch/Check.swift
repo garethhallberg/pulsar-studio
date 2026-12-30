@@ -204,6 +204,13 @@ import AppKit
         for jack in Jack.all { try requireCheck(layout.hit(layout.point(jack)) == jack) }
         try requireCheck(layout.hit(.zero) == nil)
     }
+    // The leads must land on the sockets painted on each module.
+    let drawn = RackLayout(order: Module.allCases, width: 5 * RackLayout.modulePitch)
+    for jack in Jack.all {
+        let centre = drawn.centre(jack.details.module), at = drawn.point(jack), spot = Module.spot(jack)
+        try requireCheck(abs(centre.x - Module.size.width / 2 + spot.x - at.x) < 0.5
+                         && abs(centre.y - Module.size.height / 2 + spot.y - at.y) < 0.5, "Socket and lead apart: " + jack.label)
+    }
     let data = try JSONEncoder().encode(s.rack)
     let copy = Rack.restore(data)
     try requireCheck(copy.wires == saved && copy.order == s.rack.order && !copy.muted)
@@ -335,9 +342,9 @@ extension Studio {
         try png.write(to: file)
     }
     try draw(Panel(synth: s), to: url)
-    try draw(DrumPanel(), to: url.deletingLastPathComponent().appendingPathComponent("pulsar16-panel.png"))
+    try draw(PulsarPanel(), to: url.deletingLastPathComponent().appendingPathComponent("pulsar16-panel.png"))
     s.vectorKit.banks[0] = vectorBeat
-    try draw(DrumPanel(machine: .vector), to: url.deletingLastPathComponent().appendingPathComponent("vector9-panel.png"))
+    try draw(VectorPanel(), to: url.deletingLastPathComponent().appendingPathComponent("vector9-panel.png"))
     s.vectorKit = .vector
     s.nova.banks[0].steps = [0,-2,-1,-1,1,-2,-1,-1,2,-2,-1,-1,3,-2,-1,-1]
     try draw(NovaPanel(), to: url.deletingLastPathComponent().appendingPathComponent("nova6-panel.png"))
@@ -361,13 +368,27 @@ extension Studio {
     let starter = s.rack
     s.rack.order += [.sampleA, .sampleB, .sequence, .clock, .scope, .quant, .ampB, .euclid, .vcoC, .toggle]
     try draw(ModularPanel(preview: true), to: url.deletingLastPathComponent().appendingPathComponent("expanded-panel.png"))
+    // Every module at once, to look over the artwork.
+    s.rack.order = Module.allCases
+    s.rack.columns = 8
+    try draw(ModularPanel(preview: true), to: url.deletingLastPathComponent().appendingPathComponent("all-modules.png"))
     s.rack = starter
     try draw(ExportPanel(), to: url.deletingLastPathComponent().appendingPathComponent("export-panel.png"))
     try draw(Launcher(), to: url.deletingLastPathComponent().appendingPathComponent("studio-launcher.png"))
     s.arrangement = roadside()
+    // Two passes of moves for the picture: a filter sweep, drum mutes and a fade.
+    func sweep(_ unit: Double, _ id: Double, _ steps: ClosedRange<Int>, _ value: (Double) -> Double) -> [TakeRow] {
+        steps.map { TakeRow(at: Double($0), kind: 0, args: (unit, id, value(Double($0)), 0, 0)) }
+    }
+    var moves = sweep(2, 10, 32...250) { 0.45 + 0.3 * sin($0 / 22) } + sweep(3, 19, 128...300) { ($0 - 128) / 200 }
+    moves += sweep(255, 2, 270...318) { 0.75 - ($0 - 270) / 70 }
+    moves += [0, 64, 128, 136, 144, 192, 256].map { TakeRow(at: $0, kind: 10, args: (1, 9, 0, 0, 0)) }
+    s.deck.take = Performance(initial: [], events: moves.sorted { $0.at < $1.at }, end: 320)
+    s.deck.armed = [.orbit]
+    defer { s.deck.load(nil) }
     // ImageRenderer cannot capture AppKit text fields and steppers.
     let view = NSHostingView(rootView: SongPanel().environment(s).preferredColorScheme(.dark))
-    view.frame = NSRect(x: 0, y: 0, width: 920, height: 700)
+    view.frame = NSRect(x: 0, y: 0, width: Desk.song.canvas.width, height: Desk.song.canvas.height)
     view.appearance = NSAppearance(named: .darkAqua)
     view.layoutSubtreeIfNeeded()
     guard let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) else {

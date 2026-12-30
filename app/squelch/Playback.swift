@@ -58,7 +58,15 @@ extension Studio {
     var orderIndex: Int { playback.cuedEntry ?? playback.orderIndex }
     var sectionIndex: Int { playback.sectionIndex }
     var barIndex: Int { playback.barIndex }
-    private var activeTake: Performance? { deck.take.flatMap { $0.enabled ? $0 : nil } }
+    /// The section sounding now, or the one Start would play.
+    var currentSection: Int? {
+        guard arrangement.mode != .pattern else { return nil }
+        if running { return hasPart ? sectionIndex : nil }
+        if arrangement.mode == .live { return arrangement.cue }
+        return arrangement.order.indices.contains(orderIndex) ? arrangement.order[orderIndex] : nil
+    }
+    var activeTake: Performance? { deck.take.flatMap { $0.enabled ? $0.sounding : nil } }
+    var tempoMap: TempoMap { TempoMap(arrangement, tempo: value(.tempo), take: activeTake) }
     var currentBPM: Int {
         if let entry = playback.cuedEntry, arrangement.order.indices.contains(entry) {
             return Int(arrangement.downbeat(at: entry, tempo: value(.tempo), take: activeTake).bpm.rounded())
@@ -107,7 +115,7 @@ extension Studio {
                 startSong(at: entry)
                 return
             }
-            if let take = deck.take, take.enabled {
+            if let take = activeTake {
                 guard take.play(exporting: false) else { send(false); return }
                 deck.playing = true
                 playback.reset(running: true, offline: offline)

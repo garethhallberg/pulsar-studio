@@ -122,13 +122,14 @@ extension Studio {
         changed()
     }
 
-    func toggle(_ row: Int, _ i: Int, machine: DrumMachine = .pulsar) {
+    /// `audition` plays a step that is switched on while stopped. A slide only plays its first.
+    func toggle(_ row: Int, _ i: Int, audition: Bool = true, machine: DrumMachine = .pulsar) {
         guard i < self[machine].current.length else { return }
         let b = self[machine].bank
         self[machine].banks[b].rows[row] ^= 1 << i
         let on = self[machine].current.on(row, i)
         send(drum_step(machine == .vector, UInt32(b), UInt32(row), UInt32(i), on))
-        if on && !running { hit(row, accent: self[machine].current.on(11, i), machine: machine) }
+        if on && audition && !running { hit(row, accent: self[machine].current.on(11, i), machine: machine) }
         changed()
     }
 
