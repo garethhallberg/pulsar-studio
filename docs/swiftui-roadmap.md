@@ -1,21 +1,21 @@
 # Pulsar Studio — SwiftUI roadmap
 
-**Now: 0.5.0**, 31 December 2026. Every window is drawn as hardware. The [design notes](design.md#where-it-stands) describe each one, and the [tutorials](native/guide.md) are in the app under **Help → Pulsar Native Tutorials**. 0.5.0 added two pedals and a shelf for Modular patches, and cut processor use.
+**Now: 0.6.0**, 31 December 2026. Every window is drawn as hardware. The [design notes](design.md#where-it-stands) describe each one, and the [tutorials](native/guide.md) are in the app under **Help → Pulsar Native Tutorials**. 0.6.0 added undo and redo.
 
-**Next: 0.6.0**, undo and redo.
+**Next: 0.7.0**, controls that follow a take.
 
 Keep the lessons and screenshots in step with every change to a window. Each stage is built, tried by hand and then committed.
 
-## 0.6.0 — undo and redo
+## 0.7.0 — controls that follow a take
 
-- [x] **Undo any edit** with ⌘Z and redo it with ⇧⌘Z, from every window and while playing.
-- [x] **One drag, one step.** Name each step in the Edit menu and at the foot of Studio.
-- [x] **Leave playing choices alone.** Banks, playback mode and Live cues neither add a step nor clear Redo.
-- [x] **Takes.** Undo removes a recorded pass, and Undo Pass still works beside it.
-- [x] **Lesson.** Undo a mistake.
-- [x] **Try it by hand** while playing, in Pulsar-16, Modular, the Mixer and Song, and with a take.
+While a take plays, only the sound moves and the controls stay where you left them. Make them move with it, like motorised faders.
 
-Decided: a recording replaced in Sample A or B can’t be undone, because keeping old ones could use a lot of memory.
+- [ ] **Follow the take.** Knobs, faders, switches and mutes show the take’s settings in every open window.
+- [ ] **Your hand wins.** A control you grab is yours until Stop, and the take stops moving it.
+- [ ] **Stop puts everything back** to your own settings, as it does now.
+- [ ] **Leave the song alone.** Following a take mustn’t change the saved song, add undo steps or mark the song as edited.
+- [ ] **Measure it** with Studio and Mixer open. Playing used 34% of a core in 0.5.0.
+- [ ] **Lesson.** Bring [Record a performance](native/guide.md#record-a-performance) up to date.
 
 ## Later
 
@@ -70,6 +70,7 @@ The build runs 22 groups of checks without a sound card. These need a person, a 
 | 0.4.0 | Every window redrawn as hardware, and takes recorded in passes |
 | 0.4.1 | Fixes to replacing takes, the Song timeline and small windows, from the [0.4.0 review](review-0.4.0.md) |
 | 0.5.0 | Scorch and Swirl for the insert slots, and My Patches in Modular. With Studio and Mixer open it uses about 6% of a core stopped and 34% playing. Before, it used 60–94% while idle. |
+| 0.6.0 | Undo and redo across the studio. Section lengths that follow the tempo, and takes that play in the mode lit on the panel |
 
 SwiftUI has been the only interface since 25 December 2026. The previous app is in Git history at `65afebe`. The step-by-step plan for the move, including its comparisons with that app, is in the [0.4.0 version of this page](https://github.com/garethhallberg/pulsar-studio/blob/1b7cd49/docs/swiftui-roadmap.md).
 
