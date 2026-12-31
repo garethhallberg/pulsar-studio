@@ -14,7 +14,9 @@ struct StepRun {
         let from = last ?? x
         last = x
         let crossed = (0..<16).filter { i in
-            left(i) <= max(from, x) && left(i) + cell >= min(from, x) && !done.contains(i)
+            // A step owns its left edge but not its right, so no point belongs to two of them.
+            let right = i < 15 ? min(left(i) + cell, left(i + 1)) : left(i) + cell
+            return left(i) <= max(from, x) && right > min(from, x) && !done.contains(i)
         }
         done.formUnion(crossed)
         return x < from ? crossed.reversed() : crossed

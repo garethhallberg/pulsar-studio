@@ -185,6 +185,13 @@ import Foundation
     try requireCheck(abs(map.seconds(to: 32) - 4) < 0.0001 && abs(map.seconds(to: 48) - 8) < 0.0001)
     try requireCheck(abs(map.seconds(to: 80) - 16) < 0.0001 && TempoMap.clock(75.2) == "1:15")
 
+    // The section list agrees with the timeline. Section 1 plays at 120 and then at the 60 it inherits.
+    let lengths = SongLayout(song: studio.arrangement, map: map, reach: 0)
+    try requireCheck((0..<3).map { lengths.lasts($0) } == ["0:04", "0:04", "0:08"])
+    try requireCheck(lengths.lasts(section: 0, in: studio.arrangement.order) == "0:04–0:08")
+    try requireCheck(lengths.lasts(section: 1, in: studio.arrangement.order) == "0:04")
+    try requireCheck(lengths.lasts(section: 2, in: studio.arrangement.order) == nil)
+
     // A control being moved takes its new moves. Before and after, the old ones stay.
     func turn(_ at: Double, _ value: Double) -> TakeRow { TakeRow(at: at, kind: 0, args: (2, 10, value, 0, 0)) }
     let old = Performance(initial: [], events: [2, 5, 7, 20].map { turn($0, 0.1) }, end: 32)

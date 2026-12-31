@@ -4,7 +4,7 @@ Pulsar Native is a SwiftUI Mac app with a Rust engine running on Core Audio. The
 
 ## Where it stands
 
-**25 December 2026.** SwiftUI is the sole interface. The previous JavaScript UI and Tauri shell remain in Git history at `65afebe`. The [SwiftUI roadmap](swiftui-roadmap.md) tracks outstanding work, including separate stems. The build checks version 1 files directly in Swift, including fields that the app preserves without playing.
+**0.6.0, 31 December 2026.** SwiftUI has been the sole interface since 25 December 2026. The previous JavaScript UI and Tauri shell remain in Git history at `65afebe`. The [SwiftUI roadmap](swiftui-roadmap.md) tracks outstanding work, including separate stems. The build checks version 1 files directly in Swift, including fields that the app preserves without playing.
 
 **0.1.3 stability and reliability.** Synth controls are bounded at restore and in the engine. Calls reject values that overflow when narrowed to an audio parameter. Tape echo reserves space for stereo spread and modulation. Flat EQ clears its history and unpatched voice controls keep smoothing. Stopping Live turns the last queued pad into the starting cue. The retired app staged stem exports beside the chosen folder and reported loudness only for mix exports.
 
@@ -46,7 +46,7 @@ Pulsar-16 has every voice's controls on the panel, so nothing needs selecting be
 
 **Recording in passes.** The bridge captures only calls from the panels, and a take reaches the renderer by a separate route, so the app can play old moves and record new ones together without an engine change. `Lane` puts each call in one of seven rows. Levels and mutes belong to the Mixer row because the Mixer and the instrument panels send the same call. During a pass, rows with moves start from the settings saved with the take and other rows start from their panels. Replace drops the recorded rows between the start and stop of the pass. Add drops an old move only where the same control was moved again, with gaps of up to a beat counted as one movement. Song files gain two optional fields in the take: `off` lists rows left out of playback and `passes` counts them. Earlier versions ignore both. Undo holds 30 takes in memory and is cleared when the session changes.
 
-`TempoMap` turns steps into seconds from section tempos and recorded tempo moves. The track length, elapsed time and part start times all use it.
+`TempoMap` turns steps into seconds from section tempos and recorded tempo moves. The track length, elapsed time, part start times and section lengths all use it. A section that lasts longer in one place than another shows both lengths.
 
 **Pulsar Native 0.6.0.** `app/squelch` builds the SwiftUI app for macOS 14 and later. A single application delegate owns the observable Studio model. Each window receives it through the environment. The Studio model owns the Rust host connection, transport, the instrument banks and the shared audio controls. A window can close without stopping the host. The drum voice selection is local to its panel. The bass, chord and lead editors each own their selection and clipboard.
 

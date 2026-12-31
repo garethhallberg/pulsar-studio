@@ -108,6 +108,13 @@ func requireCheck(_ passed: Bool, _ message: String = #function,
     try requireCheck(slide(LampColumns.x(6) + 10) == [3, 4, 5, 6])
     try requireCheck(slide(LampColumns.x(0) + 10) == [1, 0])
     try requireCheck(slide(2000) == Array(7..<16))
+    // Steps drawn edge to edge share no point. The panels leave a gap, where a press does nothing.
+    for i in 1..<16 {
+        var touching = StepRun()
+        try requireCheck(touching.reach(CGFloat(i) * 46.1, cell: 46.1, left: { CGFloat($0) * 46.1 }) == [i])
+    }
+    var gap = StepRun()
+    try requireCheck(gap.reach(LampColumns.x(3) - 2, cell: LampColumns.cell, left: LampColumns.x) == [])
     try requireCheck(VU.travel(peak: 0) == 0 && VU.travel(peak: .nan) == 0 && VU.travel(peak: 9) == 1)
     try requireCheck(abs(VU.travel(peak: VU.reference) - VU.travel(db: 0)) < 0.0001)
 }
