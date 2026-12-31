@@ -117,7 +117,7 @@ struct Panel: View {
         let marks = (s.octave > 0 ? "▲" : s.octave < 0 ? "▼" : "") + (s.accent ? " A" : "") + (s.slide ? " ⤴" : "")
         return Button { synth.select(i) } label: {
             VStack(spacing: 3) {
-                StepLamp(on: s.gate, playing: synth.head == i)
+                Following { StepLamp(on: s.gate, playing: synth.head == i) }
                 Text(String(format: "%02d", i + 1)).font(mono(14))
                 Text(s.gate && !marks.isEmpty ? marks : " ").font(mono(10))
             }

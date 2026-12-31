@@ -117,18 +117,20 @@ struct Workspace: View {
     let desk: Desk
     let session: Session
     @Environment(\.openWindow) private var open
+    /// macOS keeps a closed window, and its panel would go on drawing every step.
+    @State private var showing = true
     var body: some View {
         Group {
             switch desk {
-            case .studio: ScaledPanel(canvas: desk.canvas, width: desk.openingWidth) { Launcher() }
-            case .modular: ModularPanel()
-            case .mixer: ScaledPanel(canvas: desk.canvas) { MixerPanel() }
-            case .song: ScaledPanel(canvas: desk.canvas) { SongPanel() }
-            case .vector: ScaledPanel(canvas: desk.canvas) { VectorPanel() }
-            case .drums: ScaledPanel(canvas: desk.canvas) { PulsarPanel() }
-            case .orbit: ScaledPanel(canvas: desk.canvas) { OrbitPanel() }
-            case .nova: ScaledPanel(canvas: desk.canvas) { NovaPanel() }
-            case .bass: ScaledPanel(canvas: desk.canvas) { Panel(synth: session.studio) }
+            case .studio: ScaledPanel(canvas: desk.canvas, showing: showing, width: desk.openingWidth) { Launcher() }
+            case .modular: if showing { ModularPanel() } else { ink }
+            case .mixer: ScaledPanel(canvas: desk.canvas, showing: showing) { MixerPanel() }
+            case .song: ScaledPanel(canvas: desk.canvas, showing: showing) { SongPanel() }
+            case .vector: ScaledPanel(canvas: desk.canvas, showing: showing) { VectorPanel() }
+            case .drums: ScaledPanel(canvas: desk.canvas, showing: showing) { PulsarPanel() }
+            case .orbit: ScaledPanel(canvas: desk.canvas, showing: showing) { OrbitPanel() }
+            case .nova: ScaledPanel(canvas: desk.canvas, showing: showing) { NovaPanel() }
+            case .bass: ScaledPanel(canvas: desk.canvas, showing: showing) { Panel(synth: session.studio) }
             }
         }
         .environment(session.studio)
@@ -142,21 +144,25 @@ struct Workspace: View {
                 open(id: d.rawValue)
             }
         }
-        .background(WindowFrame(desk: desk))
+        .background(WindowFrame(desk: desk) { showing = $0 })
     }
 }
 
 // Keep the proportions of the hardware while fitting smaller displays.
 struct ScaledPanel<Content: View>: View {
     let canvas: CGSize
+    /// The window keeps its size while its panel is away.
+    let showing: Bool
     var width = Desk.panelWidth
     @ViewBuilder let content: () -> Content
     private var height: CGFloat { width * canvas.height / canvas.width }
     var body: some View {
         GeometryReader { geo in
-            content().frame(width: canvas.width, height: canvas.height)
-                .scaleEffect(min(geo.size.width / canvas.width, geo.size.height / canvas.height))
-                .position(x: geo.size.width / 2, y: geo.size.height / 2)
+            if showing {
+                content().frame(width: canvas.width, height: canvas.height)
+                    .scaleEffect(min(geo.size.width / canvas.width, geo.size.height / canvas.height))
+                    .position(x: geo.size.width / 2, y: geo.size.height / 2)
+            }
         }.frame(minWidth: width * Desk.smallest, idealWidth: width, minHeight: height * Desk.smallest, idealHeight: height)
             .background(ink)
     }
@@ -164,6 +170,8 @@ struct ScaledPanel<Content: View>: View {
 
 struct WindowFrame: NSViewRepresentable {
     let desk: Desk
+    /// Told when the window opens or closes.
+    let shown: (Bool) -> Void
     static func titleIsVisible(_ window: NSRect, on displays: [NSRect]) -> Bool {
         let top = NSPoint(x: window.midX, y: window.maxY - 10)
         return displays.contains { $0.contains(top) }
@@ -171,6 +179,8 @@ struct WindowFrame: NSViewRepresentable {
 
     final class Marker: NSView {
         var desk = Desk.studio
+        var shown: (Bool) -> Void = { _ in }
+        private var closed = false
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
             guard let window else { return }
@@ -204,6 +214,10 @@ struct WindowFrame: NSViewRepresentable {
             UserDefaults.standard.set(true, forKey: desk.rawValue)
             NotificationCenter.default.addObserver(self, selector: #selector(closing),
                                                     name: NSWindow.willCloseNotification, object: window)
+            // Opening a closed window brings the same one back, so nothing above runs again.
+            for name in [NSWindow.didBecomeKeyNotification, NSWindow.didChangeOcclusionStateNotification] {
+                NotificationCenter.default.addObserver(self, selector: #selector(opening), name: name, object: window)
+            }
         }
         // A frame saved before a redesign can have the old panel's proportions.
         // Keep its width and title bar, and let the bottom edge move. Widen one that was
@@ -227,11 +241,22 @@ struct WindowFrame: NSViewRepresentable {
             window.setContentSize(NSSize(width: (height * desk.canvas.width / desk.canvas.height).rounded(), height: height))
             window.setFrameTopLeftPoint(NSPoint(x: window.frame.minX, y: top))
         }
-        @objc func closing() { UserDefaults.standard.set(false, forKey: desk.rawValue) }
+        @objc func closing() {
+            closed = true
+            UserDefaults.standard.set(false, forKey: desk.rawValue)
+            shown(false)
+        }
+        @objc func opening() {
+            guard closed, window?.isVisible == true else { return }
+            closed = false
+            UserDefaults.standard.set(true, forKey: desk.rawValue)
+            shown(true)
+        }
     }
     func makeNSView(context: Context) -> Marker {
         let marker = Marker()
         marker.desk = desk
+        marker.shown = shown
         return marker
     }
     func updateNSView(_ view: Marker, context: Context) {}
