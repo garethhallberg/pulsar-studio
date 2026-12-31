@@ -81,11 +81,7 @@ struct Nova: Equatable, Sendable {
 
 extension Studio {
     func syncNova() {
-        send(nova_control(0, nova.volume))
-        send(nova_control(1, nova.muted ? 1 : 0))
-        send(nova_control(3, nova.arp ? Double(nova.direction+1) : 0))
-        send(nova_control(4, nova.gate))
-        for i in nova.values.indices { send(nova_control(UInt32(i+10), nova.values[i])) }
+        for id in Nova.controls { send(nova_control(UInt32(id), nova[control: id])) }
         for b in nova.banks.indices { syncChords(b) }
         send(nova_bank(UInt32(nova.bank)))
     }
@@ -102,17 +98,19 @@ extension Studio {
         send(nova_step(UInt32(b), UInt32(i), Int32(c < 0 ? c : notes.count), packed))
     }
 
+    /// `edit` can run twice, so keep it to changing the instrument.
     func editNova(_ edit: (inout Nova) -> Void) {
+        let (next, taken) = editing(nova, 3, edit)
+        restoreNova(next, taking: taken)
+    }
+
+    /// Send only what differs from your own settings, and anything you have just taken over.
+    func restoreNova(_ next: Nova, taking taken: Set<Int> = []) {
         let old = nova
-        edit(&nova)
-        if old.volume != nova.volume { send(nova_control(0, nova.volume)) }
-        if old.muted != nova.muted { send(nova_control(1, nova.muted ? 1 : 0)) }
-        if old.gate != nova.gate { send(nova_control(4, nova.gate)) }
-        if old.arp != nova.arp || old.direction != nova.direction {
-            send(nova_control(3, nova.arp ? Double(nova.direction+1) : 0))
-        }
-        for i in nova.values.indices where old.values[i] != nova.values[i] {
-            send(nova_control(UInt32(i+10), nova.values[i]))
+        nova = next
+        for id in Nova.controls where old[control: id] != nova[control: id] || taken.contains(id) {
+            send(nova_control(UInt32(id), nova[control: id]))
+            follow.touched(3, id)
         }
         for b in nova.banks.indices where old.set != nova.set || old.banks[b] != nova.banks[b] {
             syncChords(b)

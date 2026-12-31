@@ -46,7 +46,7 @@ struct NovaPanel: View {
             EnamelCase(top: tone(0x87486B), bottom: tone(0x4A2039))
             sound
             switches
-            ChordBoard(nova: nova, playhead: playhead) { select($0) }.place(62, 446, 968, 150)
+            Following { ChordBoard(nova: nova, playhead: playhead) { select($0) } }.place(62, 446, 968, 150)
             sequencer
             strip.place(62, 746, 968, 58)
             keyboard
@@ -74,23 +74,30 @@ struct NovaPanel: View {
 
     // MARK: Sound
 
+    private func value(_ i: Int) -> Double { studio.shownNova(10 + i) }
+
     private var shape: SoundShape {
-        let v = nova.values
-        return SoundShape(saw: v[4], pulse: v[5], width: v[3], highPass: v[8], cutoff: v[9], resonance: v[10],
-                          attack: v[16], decay: v[17], sustain: v[18], release: v[19])
+        SoundShape(saw: value(4), pulse: value(5), width: value(3), highPass: value(8), cutoff: value(9), resonance: value(10),
+                   attack: value(16), decay: value(17), sustain: value(18), release: value(19))
+    }
+
+    /// Whether the arpeggio is on, and which way it runs.
+    private var arpeggio: (on: Bool, way: Int) {
+        let way = Int(studio.shownNova(3))
+        return way > 0 ? (true, way - 1) : (false, nova.direction)
     }
 
     @ViewBuilder private var sound: some View {
         EnamelTitle(name: "NOVA-6", subtitle: "POLYPHONIC, SIX VOICES")
             .frame(width: 250, alignment: .leading).place(70, 24, 250, 76)
-        PaperWindow { SoundDrawing(sound: shape) }.place(330, 40, 366, 102)
+        PaperWindow { Following { SoundDrawing(sound: shape) } }.place(330, 40, 366, 102)
         ForEach(Nova.patches.indices, id: \.self) { i in
             bakeKey(Nova.patches[i], lit: nova.patch == i) {
                 studio.editNova { $0.patch = i; $0.values = Nova.sounds[i] }
                 studio.previewChord(0)
             }.place(722 + CGFloat(i % 3) * 104, 42 + CGFloat(i / 3) * 50, 98, 40)
         }
-        FaderWall(groups: Self.groups, pitch: 51, values: nova.values) { i, next in
+        FaderWall(groups: Self.groups, pitch: 51, value: { value($0) }) { i, next in
             studio.editNova { $0.values[i] = next }
         }
     }
@@ -101,14 +108,14 @@ struct NovaPanel: View {
     }
 
     @ViewBuilder private var voicing: some View {
-        bakeKey("SAW", lit: nova.values[4] == 1) { wave(4) }.place(62, 386, 58, 38)
-        bakeKey("PULSE", lit: nova.values[5] == 1) { wave(5) }.place(126, 386, 64, 38)
-        bakeKey(nova.values[14] == 1 ? "VCA GATE" : "VCA ENV") {
+        bakeKey("SAW", lit: value(4) == 1) { wave(4) }.place(62, 386, 58, 38)
+        bakeKey("PULSE", lit: value(5) == 1) { wave(5) }.place(126, 386, 64, 38)
+        bakeKey(value(14) == 1 ? "VCA GATE" : "VCA ENV") {
             studio.editNova { $0.values[14] = 1 - $0.values[14] }
         }.help("Switch the amplifier between the envelope and a plain gate").place(196, 386, 82, 38)
         LabelTape("CHORUS", size: 13).place(292, 393, 74, 24)
         ForEach(0..<4) { i in
-            bakeKey(["OFF", "I", "II", "I+II"][i], lit: Int(nova.values[20]) == i, size: 16) {
+            bakeKey(["OFF", "I", "II", "I+II"][i], lit: Int(value(20)) == i, size: 16) {
                 studio.editNova { $0.values[20] = Double(i) }
             }.accessibilityLabel("Chorus " + ["off", "one", "two", "one and two"][i])
                 .place(372 + CGFloat(i) * 48, 386, 42, 38)
@@ -116,12 +123,13 @@ struct NovaPanel: View {
     }
 
     @ViewBuilder private var playing: some View {
-        bakeKey("CHORDS", lit: !nova.arp) { studio.editNova { $0.arp = false } }.place(582, 386, 76, 38)
-        bakeKey("ARP", lit: nova.arp) { studio.editNova { $0.arp = true } }.place(664, 386, 50, 38)
-        bakeKey(["UP", "DOWN", "UP/DN", "RAND"][nova.direction]) {
+        let arp = arpeggio
+        bakeKey("CHORDS", lit: !arp.on) { studio.editNova { $0.arp = false } }.place(582, 386, 76, 38)
+        bakeKey("ARP", lit: arp.on) { studio.editNova { $0.arp = true } }.place(664, 386, 50, 38)
+        bakeKey(["UP", "DOWN", "UP/DN", "RAND"][arp.way]) {
             studio.editNova { $0.direction = ($0.direction + 1) % Nova.directions.count }
-        }.disabled(!nova.arp).help("Arpeggio direction: " + Nova.directions[nova.direction])
-            .accessibilityLabel("Arpeggio direction").accessibilityValue(Nova.directions[nova.direction])
+        }.disabled(!arp.on).help("Arpeggio direction: " + Nova.directions[arp.way])
+            .accessibilityLabel("Arpeggio direction").accessibilityValue(Nova.directions[arp.way])
             .place(720, 386, 56, 38)
         bakeKey("◀", size: 13) { chordSet(-1) }.accessibilityLabel("Previous chord set").place(790, 386, 32, 38)
         NeonText(text: Nova.sets[nova.set].uppercased(), size: 20).padding(.horizontal, 6)
@@ -135,10 +143,11 @@ struct NovaPanel: View {
     }
 
     private func wave(_ i: Int) {
-        studio.editNova {
-            $0.values[i] = 1 - $0.values[i]
-            if $0.values[4] == 0 && $0.values[5] == 0 { $0.values[4] = 1 }
-        }
+        // One of the two is always on, so set both together.
+        var saw = value(4), pulse = value(5)
+        if i == 4 { saw = 1 - saw } else { pulse = 1 - pulse }
+        if saw == 0 && pulse == 0 { saw = 1 }
+        studio.editNova { $0.values[4] = saw; $0.values[5] = pulse }
     }
 
     // MARK: Pattern
@@ -225,9 +234,9 @@ struct NovaPanel: View {
         Following { BakeliteDial(title: "LEVEL", fraction: studio.mixLevel(3), reading: percent(studio.mixLevel(3)), radius: 40, tilt: -0.5,
                      reset: { studio.setMixLevel(3, Self.fresh.volume) },
                      turn: { next in studio.setMixLevel(3, next) }) }.position(x: 1140, y: 214)
-        BakeliteDial(title: "GATE", fraction: (nova.gate - 0.05) / 0.95, reading: percent(nova.gate), radius: 34, tilt: 0.5,
+        Following { BakeliteDial(title: "GATE", fraction: (studio.shownNova(4) - 0.05) / 0.95, reading: percent(studio.shownNova(4)), radius: 34, tilt: 0.5,
                      reset: { studio.editNova { $0.gate = Self.fresh.gate } },
-                     turn: { next in studio.editNova { $0.gate = 0.05 + next * 0.95 } }).position(x: 1140, y: 382)
+                     turn: { next in studio.editNova { $0.gate = 0.05 + next * 0.95 } }) }.position(x: 1140, y: 382)
         bakeKey(studio.mixMuted(3) ? "MUTED" : "MUTE", lit: studio.mixMuted(3), size: 19) { studio.toggleMixMute(3) }
             .accessibilityLabel("Mute").place(1080, 494, 120, 46)
         BigStart(studio: studio).position(x: 1140, y: 648)

@@ -161,5 +161,68 @@ import Foundation
     try requireCheck(s.shown(.cutoff) == 0.4)
     s.transport()
     try requireCheck(s.shown(.cutoff) == 0.8 && s.deck.take?.passes == 2)
+
+    // Every instrument follows, not only the bass. Record each kind of control and move it back.
+    s.deck.load(nil)
+    s.voice(0, \.level, 0.9)
+    s.voice(0, \.tune, 0.2)
+    s.voice(0, \.decay, 0.3)
+    s.voice(11, \.level, 0.4, machine: .vector)
+    s.editNova { $0.values = Nova.sounds[0]; $0.gate = 0.5; $0.arp = false; $0.direction = 2 }
+    s.editOrbit { $0.values = Orbit.sounds[0]; $0.transpose = 0; $0.rate = 2 }
+    s.adjust(.cutoff, 0.2)
+    s.setRack(27, 0.3)
+    s.setRack(170, 7)
+    s.recordTake()
+    play(4)
+    s.voice(0, \.tune, 0.8)
+    s.voice(11, \.level, 0.9, machine: .vector)
+    s.editNova { $0.values[9] = 0.9; $0.values[5] = 1; $0.gate = 0.8; $0.arp = true; $0.direction = 1 }
+    s.editOrbit { $0.values[12] = 0.1; $0.values[1] = -5; $0.transpose = 7; $0.rate = 0 }
+    s.adjust(.cutoff, 0.7)
+    s.setRack(27, 0.6)
+    s.setRack(170, 12)
+    play(4)
+    s.transport()
+    s.voice(0, \.tune, 0.5)
+    s.voice(11, \.level, 0.1, machine: .vector)
+    s.editNova { $0.values[9] = 0.2; $0.values[5] = 0; $0.gate = 0.3; $0.arp = false; $0.direction = 2 }
+    s.editOrbit { $0.values[12] = 0.6; $0.values[1] = 3; $0.transpose = -2; $0.rate = 3 }
+    s.adjust(.cutoff, 0.4)
+    s.setRack(27, 0.1)
+    s.setRack(170, 3)
+    let mine = s.edits
+    s.transport()
+    s.poll()
+    try requireCheck(s.shownVoice(0) == Voice(level: 0.9, tune: 0.2, decay: 0.3) && s.shownVoice(11, .vector).level == 0.4)
+    try requireCheck(s.shownNova(3) == 0 && s.shownOrbit(39) == 0 && s.rackValue(.dial(.cutoff)) == 0.2 && s.shownRack(170) == 7,
+                     "The other instruments don't open where the take does")
+    play(5)
+    try requireCheck(s.shownVoice(0).tune == 0.8 && s.shownVoice(11, .vector).level == 0.9, "The drums don't follow")
+    try requireCheck(s.shownNova(19) == 0.9 && s.shownNova(15) == 1 && s.shownNova(4) == 0.8 && s.shownNova(3) == 2, "Nova-6 doesn't follow")
+    try requireCheck(s.shownOrbit(22) == 0.1 && s.shownOrbit(11) == -5 && s.shownOrbit(39) == 7 && s.shownOrbit(36) == 0, "Orbit-1 doesn't follow")
+    try requireCheck(s.rackValue(.dial(.cutoff)) == 0.7 && s.shownRack(27) == 0.6 && s.shownRack(170) == 12, "Modular doesn't follow")
+    try requireCheck(s.edits == mine, "Following changed the song")
+
+    // Your hand starts from what you see and takes nothing else.
+    s.voice(0, \.decay, 0.9)
+    try requireCheck(s.shownVoice(0).tune == 0.8 && s.shownVoice(0).decay == 0.9, "One drum knob moved another")
+    s.editNova { $0.values[9] = 0.2 } // Your own setting already, but not what the take is playing.
+    s.editOrbit { $0.transpose += 1 }
+    s.setRack(27, 0.1)
+    try requireCheck(s.shownNova(19) == 0.2 && s.shownNova(4) == 0.8 && s.orbit.transpose == 8 && s.shownOrbit(39) == 8)
+    try requireCheck(s.shownRack(27) == 0.1 && s.shownRack(170) == 12 && s.nova.gate == 0.3 && s.orbit.rate == 3)
+    s.transport()
+    try requireCheck(s.shownNova(4) == 0.3 && s.shownNova(3) == 0 && s.shownOrbit(36) == 3 && s.shownRack(170) == 3)
+
+    // A take from a file can hold any number. The panels pick names from lists by these.
+    s.deck.load(Performance(initial: [knob(0, 4, 13, -900), knob(0, 3, 3, 99), knob(0, 5, 170, 5000), knob(0, 4, 39, 1e5)],
+                            events: [knob(2, 3, 30, 77.5)], end: 16))
+    s.transport()
+    play(3)
+    try requireCheck(s.shownOrbit(13) == 0 && s.shownNova(3) == 4 && s.shownNova(30) == 3 && s.shownRack(170) == 3 && s.shownOrbit(39) == 24,
+                     "A take put a control out of range")
+    s.transport()
+    try requireCheck(s.error == nil)
     print("Following passed. Panels track the take, your hand wins and the song is untouched.")
 }

@@ -217,6 +217,11 @@ extension Studio {
         guard value.isFinite else { return }
         rack.knobs[dial] = min(1, max(0, value))
         sendDial(dial)
+        switch dial {
+        case .one: follow.touched(5, 0)
+        case .two: follow.touched(6, 0)
+        default: follow.touched(5, Rack.engineID(dial.rawValue))
+        }
         changed()
     }
 
@@ -306,6 +311,9 @@ extension Rack {
         return value.rounded() == value && value <= maxValue
     }
 
+    /// The engine keeps the knobs in two groups. The other settings already use its numbers.
+    static func engineID(_ id: UInt32) -> Int { Int(id < 21 ? 50 + id : id < 49 ? 279 + id : id) }
+
     func setting(_ id: UInt32) -> Double {
         settings?[id] ?? Self.defaults[id] ?? 0
     }
@@ -328,6 +336,7 @@ extension Studio {
         if rack.settings == nil { rack.settings = [:] }
         rack.settings?[id] = adjusted
         sendSetting(id)
+        follow.touched(5, Rack.engineID(id))
         changed()
     }
 }

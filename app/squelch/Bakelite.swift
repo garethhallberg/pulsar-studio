@@ -629,7 +629,7 @@ struct FaderGroup {
 struct FaderWall: View {
     let groups: [FaderGroup]
     let pitch: CGFloat
-    let values: [Double]
+    let value: (Int) -> Double
     let update: (Int, Double) -> Void
 
     var body: some View {
@@ -643,8 +643,10 @@ struct FaderWall: View {
                     .place(group.x - 1, 204, width, 166)
                 ForEach(group.faders.indices, id: \.self) { at in
                     let fader = group.faders[at]
-                    BakeliteFader(label: fader.label, name: fader.name, value: values[fader.id]) { next in
-                        update(fader.id, next)
+                    Following {
+                        BakeliteFader(label: fader.label, name: fader.name, value: value(fader.id)) { next in
+                            update(fader.id, next)
+                        }
                     }.place(group.x + CGFloat(at) * pitch, 212, pitch - 2, 154)
                 }
             }

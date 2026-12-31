@@ -223,7 +223,16 @@ enum RackSetting {
 }
 
 extension Studio {
+    /// What a knob shows, which is the take's setting while one plays. `ownRack` is yours.
     func rackValue(_ setting: RackSetting) -> Double {
+        switch setting {
+        case .dial(.one): mixLevel(5)
+        case .dial(.two): mixLevel(6)
+        case .dial(let d): follow.value(5, Rack.engineID(d.rawValue)).map { min(1, max(0, $0)) } ?? ownRack(setting)
+        case .id(let id): shownRack(id)
+        }
+    }
+    func ownRack(_ setting: RackSetting) -> Double {
         switch setting {
         case .dial(let d): rack.knobs[d] ?? d.initial
         case .id(let id): rack.setting(id)

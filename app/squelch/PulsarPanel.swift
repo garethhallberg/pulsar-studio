@@ -82,23 +82,21 @@ struct PulsarPanel: View {
 
     /// Shows the knob under the pointer, or the selected voice when nothing is touched.
     private var readout: some View {
-        let row = touched?.row ?? selected
-        let voice = kit.settings[row]
-        let detail: String
-        if let field = touched?.field {
-            detail = field.name(row) + "  " + field.reading(voice[keyPath: field.path])
-        } else if row == 11 {
-            detail = Field.level.reading(voice.level)
-        } else {
-            detail = Field.allCases.map { $0.reading(voice[keyPath: $0.path]) }.joined(separator: "  ")
-        }
+        let row = touched?.row ?? selected, field = touched?.field
         return HStack {
             Text(machine.voices[row].uppercased()).foregroundStyle(Metal.glassText)
             Spacer()
-            Text(detail).foregroundStyle(Metal.lamp)
+            Following { Text(detail(row, field)).foregroundStyle(Metal.lamp) }
         }.font(mono(15)).lineLimit(1).padding(.horizontal, 16)
             .frame(maxWidth: .infinity, maxHeight: .infinity).modifier(SmokedGlass())
             .accessibilityHidden(true)
+    }
+
+    private func detail(_ row: Int, _ field: Field?) -> String {
+        let voice = studio.shownVoice(row)
+        if let field { return field.name(row) + "  " + field.reading(voice[keyPath: field.path]) }
+        if row == 11 { return Field.level.reading(voice.level) }
+        return Field.allCases.map { $0.reading(voice[keyPath: $0.path]) }.joined(separator: "  ")
     }
 
     private func strip(_ row: Int) -> CGFloat { 128 + 92.33 * (CGFloat(row) + 0.5) }
@@ -128,16 +126,16 @@ struct PulsarPanel: View {
     }
 
     private func knob(_ row: Int, _ field: Field, _ y: CGFloat) -> some View {
-        let value = kit.settings[row][keyPath: field.path]
         let initial = Self.fresh.settings[row][keyPath: field.path]
         let touch = Touch(row: row, field: field)
-        return DeckDial(title: machine.voices[row] + " " + field.name(row).lowercased(), fraction: value,
-                        reading: field.reading(value), radius: 22, tint: green, caption: false,
+        return Following { DeckDial(title: machine.voices[row] + " " + field.name(row).lowercased(),
+                        fraction: studio.shownVoice(row)[keyPath: field.path],
+                        reading: field.reading(studio.shownVoice(row)[keyPath: field.path]), radius: 22, tint: green, caption: false,
                         reset: { studio.voice(row, field.path, initial) },
                         watch: { over in
                             if over { touched = touch } else if touched == touch { touched = nil }
                         },
-                        turn: { next in studio.voice(row, field.path, next) })
+                        turn: { next in studio.voice(row, field.path, next) }) }
             .position(x: strip(row), y: y)
     }
 

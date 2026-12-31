@@ -40,24 +40,9 @@ struct Orbit: Equatable, Sendable {
 extension Studio {
     var orbitHead: Int { playingOrbit == orbit.bank ? globalStep % orbit.current.length : -1 }
 
-    private func orbitControls(since old: Orbit? = nil) {
-        func update(_ id: UInt32, _ v: Double, _ previous: Double?) {
-            if previous != v { send(orbit_control(id, v)) }
-        }
-        update(0, orbit.volume, old?.volume)
-        update(1, orbit.muted ? 1 : 0, old.map { $0.muted ? 1 : 0 })
-        update(4, orbit.gate, old?.gate)
-        for i in orbit.values.indices { update(UInt32(i+10), orbit.values[i], old?.values[i]) }
-        if old == nil { send(orbit_control(34, 0.8)) }
-        update(35, Double(orbit.mode), old.map { Double($0.mode) })
-        update(36, Double(orbit.rate), old.map { Double($0.rate) })
-        update(37, Double(orbit.octaves), old.map { Double($0.octaves) })
-        update(38, orbit.hold ? 1 : 0, old.map { $0.hold ? 1 : 0 })
-        update(39, Double(orbit.transpose), old.map { Double($0.transpose) })
-    }
-
     func syncOrbit() {
-        orbitControls()
+        for id in Orbit.controls { send(orbit_control(UInt32(id), orbit[control: id])) }
+        send(orbit_control(34, 0.8))
         for b in orbit.banks.indices { syncOrbitBank(b) }
         send(orbit_bank(UInt32(orbit.bank)))
     }
@@ -72,11 +57,21 @@ extension Studio {
         send(orbit_step(UInt32(b), UInt32(i), UInt32(s.note), Int32(s.octave), s.accent, s.slide, s.gate))
     }
 
+    /// `edit` can run twice, so keep it to changing the instrument.
     func editOrbit(_ edit: (inout Orbit) -> Void) {
+        let (next, taken) = editing(orbit, 4, edit)
+        restoreOrbit(next, taking: taken)
+    }
+
+    /// Send only what differs from your own settings, and anything you have just taken over.
+    func restoreOrbit(_ next: Orbit, taking taken: Set<Int> = []) {
         let old = orbit
-        edit(&orbit)
+        orbit = next
         if orbit.keyTranspose != old.keyTranspose { releaseOrbit() }
-        orbitControls(since: old)
+        for id in Orbit.controls where old[control: id] != orbit[control: id] || taken.contains(id) {
+            send(orbit_control(UInt32(id), orbit[control: id]))
+            follow.touched(4, id)
+        }
         for b in orbit.banks.indices where orbit.banks[b] != old.banks[b] { syncOrbitBank(b) }
         if orbit.bank != old.bank { send(orbit_bank(UInt32(orbit.bank))) }
         orbitEditor.step = min(orbitEditor.step, orbit.current.length-1)

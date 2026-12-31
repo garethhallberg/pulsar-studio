@@ -13,7 +13,8 @@ While a take plays, only the sound moves and the controls stay where you left th
 - [ ] **Follow the take.** Knobs, faders, switches and mutes show the take’s settings in every open window.
   - [x] The Mixer, Squelch-03, and every level and mute.
   - [x] Decide whether it feels right before doing the rest.
-  - [ ] Pulsar-16 and Vector-9 voices, Nova-6, Orbit-1, Modular and the bank keys.
+  - [ ] Pulsar-16 and Vector-9 voices, Nova-6, Orbit-1 and Modular’s knobs.
+  - [x] The bank keys already mark the bank a take is playing. Modular’s leads and note bank stay as you patched them.
 - [x] **Go round with the song.** In Song mode the take starts again each time the song does.
 - [x] **Your hand wins.** A control you grab is yours until Stop, and the take stops moving it. While recording, it goes back after about a beat.
 - [x] **Stop puts everything back** to your own settings, as it does now.

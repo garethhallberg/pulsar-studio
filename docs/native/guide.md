@@ -446,7 +446,7 @@ Try bringing the bass in halfway through a beat. Start with a drum and bass patt
 
 **Take over.** Grab a moving control and it’s yours until you press Stop, even when the song goes round again. The take carries on moving the rest. Where you leave it becomes your own setting. While you’re recording another pass, a control you let go of returns to the take’s moves after about a beat.
 
-**What moves?** The whole Mixer, Squelch-03’s knobs and wave switch, and the levels and mutes on every instrument. The other instruments’ sound controls still replay, but their panels stay in place for now.
+**What moves?** The Mixer and every instrument’s knobs, faders, switches and mutes. Turning one knob of a drum voice takes over all three, because they travel together. The bank a take is playing is marked on the bank keys while your own choice stays lit. Modular’s leads and its note bank stay as you patched them, though you’ll hear any changes in the take.
 
 **What gets recorded?** The take remembers the opening mix and the timing of fader and knob moves, effects switches, mutes, solos, bank and section changes, drum taps and live Nova-6 and Orbit-1 notes. Editing a pattern or replacing a sample changes the song underneath the take. The microphone is never used.
 
