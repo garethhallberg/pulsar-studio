@@ -117,30 +117,45 @@ struct Mix: Sendable, Equatable {
 
 extension Studio {
     func editMix(_ edit: (inout Mix) -> Void) {
-        let old = mixer
-        edit(&mixer)
-        guard mixer != old else { return }
-        syncMix(old)
+        // Edit what you see. While a take plays, a switch has to flip from where the take
+        // has it, and only the controls you change become yours.
+        let seen = shownMixer
+        var next = seen
+        edit(&next)
+        guard next != seen else { return }
+        if follow.active {
+            var own = mixer
+            edit(&own)
+            next.changes(since: seen) { own.set($0, $1, $2) }
+            mixer = own
+        } else { mixer = next }
+        next.changes(since: seen) { channel, id, value in
+            send(mixer_control(UInt32(channel), UInt32(id), value))
+            follow.touched(channel, id)
+        }
         changed()
     }
 
-    func syncMix(_ old: Mix? = nil) {
-        func push(_ channel: Int, _ base: Int, _ values: [Double], _ previous: [Double]?) {
-            for (i,v) in values.enumerated() where previous?[i] != v {
-                let value = channel == 255 && base+i == 11 ? Mix.times[Int(v)] : v
-                send(mixer_control(UInt32(channel), UInt32(base+i), value))
-            }
+    /// Works from your own settings, not the ones a take is showing, so undoing one change
+    /// takes over nothing else.
+    func restoreMixer(_ next: Mix) {
+        let old = mixer
+        mixer = next
+        next.changes(since: old) { channel, id, value in
+            send(mixer_control(UInt32(channel), UInt32(id), value))
+            follow.touched(channel, id)
         }
-        for (i,x) in mixer.strips.enumerated() where old?.strips[i] != x {
-            push(i, 40, x.controls, old?.strips[i].controls)
-            push(i, 400, x.inserts, old?.strips[i].inserts)
-        }
-        for (i,effect) in Mix.effects.enumerated() {
-            push(255, effect.base, mixer.fx[i], old?.fx[i])
-        }
+        changed()
     }
 
-    func mixLevel(_ i: Int) -> Double {
+    func syncMix() {
+        mixer.changes(since: nil) { send(mixer_control(UInt32($0), UInt32($1), $2)) }
+    }
+
+    /// What a fader shows, which is the take's level while one plays. `ownLevel` is yours.
+    func mixLevel(_ i: Int) -> Double { follow.value(i < 7 ? i : 255, i < 7 ? 0 : 2) ?? ownLevel(i) }
+
+    func ownLevel(_ i: Int) -> Double {
         switch i {
         case 0: kit.level
         case 1: vectorKit.level
@@ -159,32 +174,50 @@ extension Studio {
         case 0: drumLevel(v)
         case 1: drumLevel(v, machine: .vector)
         case 2: set(.level, v)
-        case 3: editNova { $0.volume = v }
-        case 4: editOrbit { $0.volume = v }
+        // Send these even when they match your own setting, because a take may have them elsewhere.
+        case 3: nova.volume = v; send(nova_control(0, v)); changed()
+        case 4: orbit.volume = v; send(orbit_control(0, v)); changed()
         case 5: adjust(.one,v)
         case 6: adjust(.two,v)
         default: setMaster(v)
         }
+        follow.touched(i < 7 ? i : 255, i < 7 ? 0 : 2)
     }
 
-    func mixMuted(_ i: Int) -> Bool {
+    func mixMuted(_ i: Int) -> Bool { follow.value(i, 1).map { $0 >= 0.5 } ?? ownMute(i) }
+
+    func ownMute(_ i: Int) -> Bool {
         [drumMuted, vectorMuted, muted, nova.muted, orbit.muted, rack.muted, rack.secondMuted ?? rack.muted][i]
     }
 
-    func toggleMixMute(_ i: Int) {
+    func toggleMixMute(_ i: Int) { setMixMute(i, !mixMuted(i)) }
+
+    func setMixMute(_ i: Int, _ on: Bool) {
+        let v = on ? 1.0 : 0
         switch i {
-        case 0: muteDrums()
-        case 1: muteDrums(machine: .vector)
-        case 2: mute()
-        case 3: editNova { $0.muted.toggle() }
-        case 4: editOrbit { $0.muted.toggle() }
+        case 0: drumMuted = on; send(studio_control(15, v)); changed()
+        case 1: vectorMuted = on; send(studio_control(22, v)); changed()
+        case 2: setMuted(on)
+        case 3: nova.muted = on; send(nova_control(1, v)); changed()
+        case 4: orbit.muted = on; send(orbit_control(1, v)); changed()
         default:
             // The rack button links both outputs until one is muted separately.
             let second = rack.secondMuted ?? rack.muted
-            rack.secondMuted = i == 6 ? !second : second
-            if i == 5 { rack.muted.toggle() }
-            sendRackMute()
+            rack.secondMuted = i == 6 ? on : second
+            if i == 5 { rack.muted = on }
+            send(studio_control(i == 5 ? 19 : 20, v))
             changed()
         }
+        follow.touched(i, 1)
+    }
+
+    /// Modular's own mute key works both outputs together.
+    var modularMuted: Bool { mixMuted(5) && mixMuted(6) }
+    func toggleModularMute() {
+        let on = !modularMuted
+        setMixMute(5, on)
+        setMixMute(6, on)
+        rack.secondMuted = nil
+        changed()
     }
 }

@@ -275,18 +275,22 @@ extension Studio {
         if vectorMuted != b.vectorMuted && a.vectorMuted != b.vectorMuted { muteDrums(machine: .vector) }
         if was.nova != next.nova {
             let bank = a.nova.banks == b.nova.banks ? nova.bank : b.nova.bank
-            editNova { $0 = b.nova; $0.bank = bank }
+            var target = b.nova
+            target.bank = bank
+            restoreNova(target)
         }
         if was.orbit != next.orbit {
             let bank = a.orbit.banks == b.orbit.banks ? orbit.bank : b.orbit.bank
-            editOrbit { $0 = b.orbit; $0.bank = bank }
+            var target = b.orbit
+            target.bank = bank
+            restoreOrbit(target)
         }
         if was.rack != next.rack {
             var target = b.rack
             if Rack.notes.allSatisfy({ a.rack.setting($0) == b.rack.setting($0) }) { target.bank = rack.bank }
             restoreRack(target)
         }
-        if was.mixer != next.mixer { editMix { $0 = b.mixer } }
+        if was.mixer != next.mixer { restoreMixer(b.mixer) }
         if was.master != next.master { setMaster(b.master) }
     }
 

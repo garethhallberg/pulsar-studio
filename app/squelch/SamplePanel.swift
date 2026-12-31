@@ -81,7 +81,7 @@ struct SamplePanel: View {
                 Button("CUT") { studio.send(rack_setting(fire, 0)) }
                     .buttonStyle(ModuleButton(colours: plain, ink: ink, font: Lettering.futuraBold(14)))
                     .help("Stop the recording").place(columns[1], play, 62, 44)
-                Button("LOOP") { studio.setRack(loop, 1 - studio.rack.setting(loop)) }
+                Button("LOOP") { studio.setRack(loop, 1 - studio.shownRack(loop)) }
                     .buttonStyle(ModuleButton(colours: looping ? [tone(0xFFD58C), tone(0xE2962A)] : plain,
                                               ink: looping ? Metal.darkInk : ink, font: Lettering.futuraBold(14)))
                     .accessibilityAddTraits(looping ? .isSelected : []).place(columns[2], play, 62, 44)
@@ -109,7 +109,7 @@ struct SamplePanel: View {
         } message: { Text(problem ?? "") }
     }
 
-    private var looping: Bool { studio.rack.setting(loop) == 1 }
+    private var looping: Bool { studio.shownRack(loop) == 1 }
     private var plain: [Color] { tape ? [tone(0xE9EBEE), tone(0xB9BDC3)] : [tone(0x3A3C41), tone(0x17181B)] }
     private var ink: Color { tape ? tone(0x1C1E21) : .white }
 

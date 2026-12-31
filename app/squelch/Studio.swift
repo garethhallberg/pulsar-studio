@@ -8,6 +8,7 @@ import SwiftUI
     let playback = Playback()
     let files = StudioFiles()
     let history = EditHistory()
+    let follow = Follower()
     let squelch = SquelchEditor()
     private let testRate: UInt32
     var offline: Bool { testRate != 0 }
@@ -36,6 +37,7 @@ import SwiftUI
         self.testRate = testRate
         if !offline { install(SongState.local(from: .standard)) }
         history.reset(edits)
+        playback.onFrame = { [weak self] in self?.follow.tick() }
     }
 
     // Connect once, after SwiftUI has established the app's model identity.

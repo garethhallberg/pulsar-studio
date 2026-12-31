@@ -16,6 +16,8 @@ enum DrumMachine {
     }
 
     var levelControl: UInt32 { self == .vector ? 21 : 14 }
+    /// The engine's number for it.
+    var unit: Int { self == .vector ? 1 : 0 }
 }
 
 struct Rhythm: Codable, Equatable {
@@ -88,8 +90,12 @@ extension Studio {
 
     func voice(_ row: Int, _ field: WritableKeyPath<Voice, Double>, _ value: Double, machine: DrumMachine = .pulsar) {
         guard value.isFinite else { return }
-        self[machine].settings[row][keyPath: field] = min(1, max(0, value))
+        // A voice sends its three knobs together, so holding one while a take plays takes all three.
+        var next = shownVoice(row, machine)
+        next[keyPath: field] = min(1, max(0, value))
+        self[machine].settings[row] = next
         sendVoice(row, machine: machine)
+        follow.touched(row == 11 ? Follower.key(machine.unit, 3) : Follower.voice(machine.unit, row))
         changed()
     }
 

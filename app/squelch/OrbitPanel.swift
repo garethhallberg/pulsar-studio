@@ -89,29 +89,30 @@ struct OrbitPanel: View {
 
     // MARK: Sound
 
+    private func value(_ i: Int) -> Double { studio.shownOrbit(10 + i) }
+
     private var shape: SoundShape {
-        let v = orbit.values
         // The engine narrows the pulse a little further than Nova-6 does.
-        return SoundShape(saw: v[8], pulse: v[7], sub: v[9], noise: v[11], width: v[5] * 1.28, cutoff: v[12],
-                          resonance: v[13], attack: v[17], decay: v[18], sustain: v[19], release: v[20])
+        SoundShape(saw: value(8), pulse: value(7), sub: value(9), noise: value(11), width: value(5) * 1.28, cutoff: value(12),
+                   resonance: value(13), attack: value(17), decay: value(18), sustain: value(19), release: value(20))
     }
 
     @ViewBuilder private var sound: some View {
         EnamelTitle(name: "ORBIT-1", subtitle: "MONO SYNTH, 64 STEPS")
             .frame(width: 250, alignment: .leading).place(70, 24, 250, 76)
-        PaperWindow { SoundDrawing(sound: shape) }.place(330, 40, 366, 102)
+        PaperWindow { Following { SoundDrawing(sound: shape) } }.place(330, 40, 366, 102)
         ForEach(Orbit.patches.indices, id: \.self) { i in
             bakeKey(Orbit.patches[i], lit: orbit.patch == i) {
                 studio.editOrbit { $0.patch = i; $0.values = Orbit.sounds[i] }
                 studio.previewOrbit(Step(gate: true))
             }.place(722 + CGFloat(i % 3) * 104, 42 + CGFloat(i / 3) * 50, 98, 40)
         }
-        FaderWall(groups: Self.groups, pitch: 50, values: orbit.values) { i, next in
+        FaderWall(groups: Self.groups, pitch: 50, value: { value($0) }) { i, next in
             studio.editOrbit { $0.values[i] = next }
         }
         ForEach(Self.switches.indices, id: \.self) { i in
             let item = Self.switches[i]
-            BakeliteSwitch(title: item.title, options: item.options, index: Int(orbit.values[item.id])) { choice in
+            BakeliteSwitch(title: item.title, options: item.options, index: Int(value(item.id))) { choice in
                 studio.editOrbit { $0.values[item.id] = Double(choice) }
             }.place(61 + CGFloat(i) * 163, 384, 158, 54)
         }
@@ -185,41 +186,43 @@ struct OrbitPanel: View {
     }
 
     @ViewBuilder private var arpeggiator: some View {
+        let mode = Int(studio.shownOrbit(35)), rate = Int(studio.shownOrbit(36)), octaves = Int(studio.shownOrbit(37))
+        let transpose = Int(studio.shownOrbit(39))
         Group {
             LabelTape("ARP", size: 13).place(62, 776, 44, 24)
             bakeKey("◀", size: 13) { arp(-1) }.accessibilityLabel("Previous arpeggio").place(112, 769, 32, 38)
-            NeonText(text: Self.modes[orbit.mode], size: 20).padding(.horizontal, 4).modifier(NeonWindow())
-                .accessibilityLabel("Arpeggio " + Self.modes[orbit.mode].lowercased()).place(152, 769, 96, 38)
+            NeonText(text: Self.modes[mode], size: 20).padding(.horizontal, 4).modifier(NeonWindow())
+                .accessibilityLabel("Arpeggio " + Self.modes[mode].lowercased()).place(152, 769, 96, 38)
             bakeKey("▶", size: 13) { arp(1) }.accessibilityLabel("Next arpeggio").place(256, 769, 32, 38)
         }
         Group {
             LabelTape("RATE", size: 13).place(304, 776, 56, 24)
             ForEach(0..<4) { i in
                 let name = ["1/4", "1/8", "1/16", "1/32"][i]
-                bakeKey(name, lit: orbit.rate == i) { studio.editOrbit { $0.rate = i } }
+                bakeKey(name, lit: rate == i) { studio.editOrbit { $0.rate = i } }
                     .accessibilityLabel("Arpeggio rate " + name).place(366 + CGFloat(i) * 50, 769, 44, 38)
             }
             LabelTape("RANGE", size: 13).place(576, 776, 68, 24)
             ForEach(1..<4) { n in
-                bakeKey(String(n), lit: orbit.octaves == n, size: 17) { studio.editOrbit { $0.octaves = n } }
+                bakeKey(String(n), lit: octaves == n, size: 17) { studio.editOrbit { $0.octaves = n } }
                     .accessibilityLabel("Arpeggio range, octaves: \(n)").place(610 + CGFloat(n) * 42, 769, 36, 38)
             }
-            bakeKey("HOLD", lit: orbit.hold) {
+            bakeKey("HOLD", lit: studio.shownOrbit(38) == 1) {
                 studio.editOrbit { $0.hold.toggle() }
                 focused = true
             }.help("Keep live notes going after you let go").place(784, 769, 62, 38)
         }
         Group {
             bakeKey("−", size: 19) { studio.editOrbit { $0.transpose = max(-24, $0.transpose - 1) } }
-                .disabled(orbit.transpose <= -24).accessibilityLabel("Transpose down").place(856, 769, 34, 38)
+                .disabled(transpose <= -24).accessibilityLabel("Transpose down").place(856, 769, 34, 38)
             Button { studio.editOrbit { $0.transpose = 0 } } label: {
-                NeonText(text: String(format: "TRANS %+d", orbit.transpose), size: 18, spacing: 1)
+                NeonText(text: String(format: "TRANS %+d", transpose), size: 18, spacing: 1)
                     .padding(.horizontal, 4).modifier(NeonWindow()).contentShape(Rectangle())
             }.buttonStyle(.plain).help("Click to return to the original key")
-                .accessibilityLabel("Transpose").accessibilityValue(String(format: "%+d semitones", orbit.transpose))
+                .accessibilityLabel("Transpose").accessibilityValue(String(format: "%+d semitones", transpose))
                 .place(898, 769, 90, 38)
             bakeKey("+", size: 19) { studio.editOrbit { $0.transpose = min(24, $0.transpose + 1) } }
-                .disabled(orbit.transpose >= 24).accessibilityLabel("Transpose up").place(996, 769, 34, 38)
+                .disabled(transpose >= 24).accessibilityLabel("Transpose up").place(996, 769, 34, 38)
         }
     }
 
@@ -277,17 +280,17 @@ struct OrbitPanel: View {
 
     @ViewBuilder private var rightColumn: some View {
         NeonTempo(studio: studio).place(1060, 36, 160, 98)
-        BakeliteDial(title: "LEVEL", fraction: orbit.volume, reading: percent(orbit.volume), radius: 38, tilt: -0.5,
-                     reset: { studio.editOrbit { $0.volume = Self.fresh.volume } },
-                     turn: { next in studio.editOrbit { $0.volume = next } }).position(x: 1140, y: 208)
-        BakeliteDial(title: "GATE", fraction: (orbit.gate - 0.05) / 0.95, reading: percent(orbit.gate), radius: 30, tilt: 0.5,
+        Following { BakeliteDial(title: "LEVEL", fraction: studio.mixLevel(4), reading: percent(studio.mixLevel(4)), radius: 38, tilt: -0.5,
+                     reset: { studio.setMixLevel(4, Self.fresh.volume) },
+                     turn: { next in studio.setMixLevel(4, next) }) }.position(x: 1140, y: 208)
+        Following { BakeliteDial(title: "GATE", fraction: (studio.shownOrbit(4) - 0.05) / 0.95, reading: percent(studio.shownOrbit(4)), radius: 30, tilt: 0.5,
                      reset: { studio.editOrbit { $0.gate = Self.fresh.gate } },
-                     turn: { next in studio.editOrbit { $0.gate = 0.05 + next * 0.95 } }).position(x: 1140, y: 362)
-        BakeliteDial(title: "TUNE", fraction: (orbit.values[1] + 12) / 24,
-                     reading: String(format: "%+d st", Int(orbit.values[1])), radius: 30, tilt: -0.4, increment: 1 / 24,
+                     turn: { next in studio.editOrbit { $0.gate = 0.05 + next * 0.95 } }) }.position(x: 1140, y: 362)
+        Following { BakeliteDial(title: "TUNE", fraction: (value(1) + 12) / 24,
+                     reading: String(format: "%+d st", Int(value(1))), radius: 30, tilt: -0.4, increment: 1 / 24,
                      reset: { studio.editOrbit { $0.values[1] = 0 } },
-                     turn: { next in studio.editOrbit { $0.values[1] = (next * 24 - 12).rounded() } }).position(x: 1140, y: 506)
-        bakeKey(orbit.muted ? "MUTED" : "MUTE", lit: orbit.muted, size: 19) { studio.editOrbit { $0.muted.toggle() } }
+                     turn: { next in studio.editOrbit { $0.values[1] = (next * 24 - 12).rounded() } }) }.position(x: 1140, y: 506)
+        bakeKey(studio.mixMuted(4) ? "MUTED" : "MUTE", lit: studio.mixMuted(4), size: 19) { studio.toggleMixMute(4) }
             .accessibilityLabel("Mute").place(1080, 606, 120, 46)
         BigStart(studio: studio).position(x: 1140, y: 752)
     }

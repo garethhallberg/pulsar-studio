@@ -23,24 +23,24 @@ struct RackControls: View {
 
     private func knob(_ s: RackSetting, _ title: String, _ x: CGFloat, _ y: CGFloat, _ radius: CGFloat,
                       _ face: Color, _ mark: Color, _ rim: Color, ticks: Color? = nil, look: ModuleKnob.Look = .plain,
-                      _ reading: (Double) -> String = Reading.percent) -> some View {
-        ModuleKnob(title: module.rawValue + " " + title, value: value(s), reading: reading(value(s)), radius: radius,
+                      _ reading: @escaping (Double) -> String = Reading.percent) -> some View {
+        Following { ModuleKnob(title: module.rawValue + " " + title, value: value(s), reading: reading(value(s)), radius: radius,
                    face: face, mark: mark, rim: rim, ticks: ticks, look: look,
-                   reset: { studio.setRackValue(s, studio.rackInitial(s)) }, turn: { studio.setRackValue(s, $0) })
+                   reset: { studio.setRackValue(s, studio.rackInitial(s)) }, turn: { studio.setRackValue(s, $0) }) }
             .position(x: x, y: y)
     }
 
     private func deckKnob(_ s: RackSetting, _ title: String, _ x: CGFloat, _ y: CGFloat, _ radius: CGFloat) -> some View {
-        DeckDial(title: title, fraction: value(s), reading: Reading.percent(value(s)), radius: radius, tint: tone(0xC9561F),
-                 caption: false, reset: { studio.setRackValue(s, studio.rackInitial(s)) }, turn: { studio.setRackValue(s, $0) })
+        Following { DeckDial(title: title, fraction: value(s), reading: Reading.percent(value(s)), radius: radius, tint: tone(0xC9561F),
+                 caption: false, reset: { studio.setRackValue(s, studio.rackInitial(s)) }, turn: { studio.setRackValue(s, $0) }) }
             .position(x: x, y: y)
     }
 
     private func slider(_ s: RackSetting, _ title: String, vertical: Bool, cap: ModuleSlider.Cap, track: Color = .black,
-                        _ reading: (Double) -> String = Reading.percent) -> some View {
-        ModuleSlider(title: module.rawValue + " " + title, value: value(s), reading: reading(value(s)), vertical: vertical,
+                        _ reading: @escaping (Double) -> String = Reading.percent) -> some View {
+        Following { ModuleSlider(title: module.rawValue + " " + title, value: value(s), reading: reading(value(s)), vertical: vertical,
                      cap: cap, track: track, reset: { studio.setRackValue(s, studio.rackInitial(s)) },
-                     update: { studio.setRackValue(s, $0) })
+                     update: { studio.setRackValue(s, $0) }) }
     }
 
     private func envelope(_ ids: [RackSetting]) -> [Double] { ids.map(value) }
@@ -67,13 +67,13 @@ struct RackControls: View {
         case .studio: deckKnob(.dial(.rate), "LFO rate", 120, 104, 40)
         case .oscillator: knob(.dial(.tune), "tune", 120, 122, 44, tone(0xE8761E), .white, tone(0x0C0D0F), ticks: .white, Reading.tune)
         case .filter:
-            CutoffDial(value: value(.dial(.cutoff))).place(20, 48, 200, 112)
+            Following { CutoffDial(value: value(.dial(.cutoff))) }.place(20, 48, 200, 112)
             knob(.dial(.cutoff), "cutoff", 120, 152, 25, tone(0xEFDFB4), Bake.brown, tone(0xB99A5E), look: .pointer)
-            FilterLine(cutoff: value(.dial(.cutoff)), resonance: value(.dial(.resonance)), colour: Bake.print, fill: false).place(24, 334, 192, 84)
+            Following { FilterLine(cutoff: value(.dial(.cutoff)), resonance: value(.dial(.resonance)), colour: Bake.print, fill: false) }.place(24, 334, 192, 84)
             knob(.dial(.resonance), "resonance", 200, 198, 17, tone(0xEFDFB4), Bake.brown, tone(0xB99A5E), ticks: Bake.print, look: .pointer)
         case .amp:
             let stages: [RackDial] = [.attack, .decay, .sustain, .release]
-            EnvelopeShape(values: stages.map { value(.dial($0)) }).place(20, 46, 200, 52)
+            Following { EnvelopeShape(values: stages.map { value(.dial($0)) }) }.place(20, 46, 200, 52)
             ForEach(0..<4) { i in
                 knob(.dial(stages[i]), ["attack", "decay", "sustain", "release"][i], 36 + CGFloat(i) * 56, 140, 20,
                      i == 0 || i == 3 ? tone(0xC9321A) : tone(0x2A2C30), .white, tone(0x17181B), ticks: tone(0x22201C))
@@ -129,9 +129,9 @@ struct RackControls: View {
     private func stepped(_ id: UInt32, _ title: String, count: Int, _ x: CGFloat, _ y: CGFloat, _ radius: CGFloat,
                          _ face: Color, _ mark: Color, _ rim: Color, ticks: Color, _ reading: String) -> some View {
         let top = Double(count - 1)
-        return ModuleKnob(title: module.rawValue + " " + title, value: value(.id(id)) / top, reading: reading, radius: radius,
+        return Following { ModuleKnob(title: module.rawValue + " " + title, value: value(.id(id)) / top, reading: reading, radius: radius,
                           face: face, mark: mark, rim: rim, ticks: ticks, increment: 1 / top,
-                          reset: { studio.setRack(id, Rack.defaults[id] ?? 0) }, turn: { studio.setRack(id, ($0 * top).rounded()) })
+                          reset: { studio.setRack(id, Rack.defaults[id] ?? 0) }, turn: { studio.setRack(id, ($0 * top).rounded()) }) }
             .position(x: x, y: y)
     }
 
@@ -139,7 +139,7 @@ struct RackControls: View {
         switch module {
         case .vcoB: knob(.id(10), "tune", 120, 126, 42, tone(0xF4F7FB), tone(0x1D4F9C), tone(0xDFE7F2), Reading.tune)
         case .vcoC:
-            TuningGlass(value: value(.id(21))).place(14, 46, 212, 110)
+            Following { TuningGlass(value: value(.id(21))) }.place(14, 46, 212, 110)
             knob(.id(21), "tune", 120, 164, 34, tone(0xE8CF96), tone(0x5A2508), tone(0xC49A45), Reading.tune)
         case .vcoD: knob(.id(33), "tune", 120, 122, 34, tone(0x2F66C9), .white, tone(0x1B3F86), Reading.tune)
         case .noise: knob(.id(18), "range", 66, 300, 34, tone(0xE6E8EB), tone(0xC22A15), tone(0x34373C), ticks: tone(0x1C1E21), Reading.noise)
@@ -153,9 +153,9 @@ struct RackControls: View {
                 slider(.id(UInt32(22 + i)), Self.stages[i], vertical: true, cap: .ball(Self.sweets[i]))
                     .place(17 + CGFloat(i) * 58, 50, 32, 128)
             }
-            BlobEnvelope(values: envelope([.id(22), .id(23), .id(24), .id(25)]), dots: Self.sweets).place(20, 364, 200, 62)
+            Following { BlobEnvelope(values: envelope([.id(22), .id(23), .id(24), .id(25)]), dots: Self.sweets) }.place(20, 364, 200, 62)
         case .ampD:
-            VectorEnvelope(values: envelope([.id(34), .id(35), .id(36), .id(37)])).place(18, 44, 204, 86)
+            Following { VectorEnvelope(values: envelope([.id(34), .id(35), .id(36), .id(37)])) }.place(18, 44, 204, 86)
             ForEach(0..<4) { i in
                 slider(.id(UInt32(34 + i)), Self.stages[i], vertical: false, cap: .block([tone(0xFF9BE2), tone(0xC83F9E)]))
                     .place(42, 143 + CGFloat(i) * 17, 132, 14)
@@ -165,7 +165,7 @@ struct RackControls: View {
         case .filterB:
             knob(.id(27), "cutoff", 92, 118, 48, tone(0x2B2D31), tone(0xFFCFA6), tone(0x111214))
             knob(.id(28), "resonance", 190, 158, 23, tone(0x2B2D31), tone(0xFFCFA6), tone(0x111214))
-            FilterLine(cutoff: value(.id(27)), resonance: value(.id(28)), colour: tone(0x2C1206)).place(20, 346, 200, 84)
+            Following { FilterLine(cutoff: value(.id(27)), resonance: value(.id(28)), colour: tone(0x2C1206)) }.place(20, 346, 200, 84)
         default:
             knob(.id(39), "cutoff", 120, 122, 52, tone(0x15160F), tone(0xFFD814), tone(0x15160F))
             knob(.id(40), "resonance", 198, 190, 19, tone(0xE8271C), .white, tone(0x15160F))
@@ -200,14 +200,14 @@ struct RackControls: View {
         case .slewB: pair(31, 32, ("rise", "fall"), 336, 30, tone(0xF3F1E4), tone(0x24493A), tone(0xC9A06A))
         case .slewC: pair(43, 44, ("rise", "fall"), 340, 30, tone(0xD9B25C), tone(0x14110C), tone(0x7C5A1C), ticks: tone(0xD9B25C))
         case .voltageA:
-            VoltNeedle(value: value(.id(46))).place(24, 44, 192, 120)
+            Following { VoltNeedle(value: value(.id(46))) }.place(24, 44, 192, 120)
             Text(Reading.amount(value(.id(45))) + "  " + Reading.offset(value(.id(46)))).font(Lettering.menlo(13))
                 .foregroundStyle(tone(0xC3C7CD)).position(x: 120, y: 186)
             knob(.id(45), "amount", 66, 334, 32, tone(0xC22A15), .white, tone(0x0C0D0F), ticks: tone(0xF2EDE2), Reading.amount)
             knob(.id(46), "offset", 174, 334, 32, tone(0x25272B), .white, tone(0x0C0D0F), ticks: tone(0xF2EDE2), Reading.offset)
         default:
             let red: [Color] = [tone(0xFF8A72), tone(0xC9321A)]
-            VoltDisplay(value: value(.id(48))).place(18, 48, 204, 114)
+            Following { VoltDisplay(value: value(.id(48))) }.place(18, 48, 204, 114)
             slider(.id(47), "amount", vertical: false, cap: .block(red), track: tone(0x8D9299), Reading.amount).place(20, 324, 200, 24)
             slider(.id(48), "offset", vertical: false, cap: .block(red), track: tone(0x8D9299), Reading.offset).place(20, 386, 200, 24)
             Text(Reading.amount(value(.id(47)))).font(Lettering.menlo(13)).foregroundStyle(tone(0xC22A15)).position(x: 194, y: 309)
@@ -585,7 +585,7 @@ private struct ConductorControls: View {
     private func id(_ p: Parameter) -> UInt32 { p.name == "Seed" ? 251 : UInt32(170 + 10 * (first + channel)) + p.offset }
 
     var body: some View {
-        let p = Self.parameters[chosen], value = studio.rack.setting(id(p))
+        let p = Self.parameters[chosen], value = studio.shownRack(id(p))
         let low = p.range.lowerBound, span = p.range.upperBound - low
         let ink = amber ? tone(0xE9EBEE) : tone(0x3A2F63), accent = amber ? tone(0xFFCF7A) : tone(0xC22A63)
         ZStack(alignment: .topLeading) {
@@ -639,9 +639,9 @@ private struct ConductorControls: View {
             ForEach(0..<4) { i in
                 let base = UInt32(170 + 10 * (first + i)), on = i == channel
                 HStack {
-                    Text("\(first + i + 1)  " + clockRates[Int(studio.rack.setting(base))])
+                    Text("\(first + i + 1)  " + clockRates[Int(studio.shownRack(base))])
                     Spacer()
-                    Text(clockShapes[Int(studio.rack.setting(base + 1))].uppercased())
+                    Text(clockShapes[Int(studio.shownRack(base + 1))].uppercased())
                 }.font(Lettering.menlo(14)).foregroundStyle(on ? back : front).lineLimit(1).padding(.horizontal, 7).frame(height: 22)
                     .background(on ? front : .clear).contentShape(Rectangle()).onTapGesture { channel = i }
             }
@@ -739,7 +739,7 @@ private struct StudioFeed: View {
         Canvas { ctx, _ in
             let p = Pen(ctx: ctx)
             for (i, id) in [8, 9, 12, 13, 14].enumerated() {
-                let x = 40 + CGFloat(i) * 40, y = 82 + CGFloat(1 - min(1, max(0, studio.orbit.values[id]))) * 87
+                let x = 40 + CGFloat(i) * 40, y = 82 + CGFloat(1 - min(1, max(0, studio.shownOrbit(id + 10)))) * 87
                 p.box(x - 3, 82, 6, 104, .black, 3)
                 p.box(x - 15, y + 3, 30, 17, tone(0xA58A58), 4)
                 p.box(x - 15, y, 30, 17, [tone(0xFBF0D3), tone(0xE3CF9F)], 4)

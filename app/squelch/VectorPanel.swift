@@ -15,7 +15,7 @@ struct VectorPanel: View {
     private var kit: Kit { studio.vectorKit }
     private var line: Rhythm { kit.current }
     private var playhead: Int { studio.playingVector == kit.bank ? studio.globalStep % line.length : -1 }
-    private var voice: Voice { kit.settings[selected] }
+    private func voice(_ row: Int) -> Voice { studio.shownVoice(row, .vector) }
 
     private func percent(_ v: Double) -> String { "\(Int((v * 100).rounded()))%" }
     private func semitones(_ v: Double) -> String { String(format: "%+d st", Int(((v * 2 - 1) * 7).rounded())) }
@@ -65,17 +65,22 @@ struct VectorPanel: View {
         }.frame(width: 86, height: 58).position(x: x, y: y)
     }
 
+    private func readings(_ row: Int) -> String {
+        if row == 11 { return "LIFTS EVERY HIT ON ITS STEP" }
+        let v = voice(row)
+        return "level \(percent(v.level))   tune \(semitones(v.tune))   \(row == 1 ? "snappy" : "decay") \(percent(v.decay))"
+    }
+
     private var traceWindow: some View {
-        PaperWindow {
+        let row = selected
+        return PaperWindow {
             VStack(spacing: 0) {
                 HStack {
-                    Text(machine.voices[selected].uppercased()).font(condensed(19)).tracking(2)
+                    Text(machine.voices[row].uppercased()).font(condensed(19)).tracking(2)
                     Spacer()
-                    Text(selected == 11 ? "LIFTS EVERY HIT ON ITS STEP"
-                         : "level \(percent(voice.level))   tune \(semitones(voice.tune))   \(selected == 1 ? "snappy" : "decay") \(percent(voice.decay))")
-                        .font(condensed(15))
+                    Following { Text(readings(row)).font(condensed(15)) }
                 }.lineLimit(1).foregroundStyle(Bake.brown).padding(.horizontal, 16).padding(.top, 9)
-                VoiceTrace(row: selected, voice: voice)
+                Following { VoiceTrace(row: row, voice: voice(row)) }
             }
         }.accessibilityElement(children: .combine)
     }
@@ -89,11 +94,11 @@ struct VectorPanel: View {
     }
 
     private func dial(_ title: String, _ field: WritableKeyPath<Voice, Double>, _ x: CGFloat, tilt: Double = 0) -> some View {
-        let row = selected, value = voice[keyPath: field]
-        return BakeliteDial(title: title, fraction: value,
-                            reading: field == \.tune ? semitones(value) : percent(value), radius: 33, tilt: tilt,
+        let row = selected
+        return Following { BakeliteDial(title: title, fraction: voice(row)[keyPath: field],
+                            reading: field == \.tune ? semitones(voice(row)[keyPath: field]) : percent(voice(row)[keyPath: field]), radius: 33, tilt: tilt,
                             reset: { studio.voice(row, field, Self.fresh.settings[row][keyPath: field], machine: .vector) },
-                            turn: { next in studio.voice(row, field, next, machine: .vector) })
+                            turn: { next in studio.voice(row, field, next, machine: .vector) }) }
             .position(x: x, y: 248)
     }
 
@@ -165,10 +170,10 @@ struct VectorPanel: View {
     @ViewBuilder private var rightColumn: some View {
         NeonTempo(studio: studio).place(1060, 36, 160, 98)
         JewelLamp(on: studio.running && studio.globalStep >= 0 && studio.globalStep % 4 == 0).place(1126, 152, 28, 28)
-        BakeliteDial(title: "KIT LEVEL", fraction: kit.level, reading: percent(kit.level), radius: 46,
-                     reset: { studio.drumLevel(Self.fresh.level, machine: .vector) },
-                     turn: { studio.drumLevel($0, machine: .vector) }).position(x: 1140, y: 288)
-        bakeKey(studio.vectorMuted ? "MUTED" : "MUTE", lit: studio.vectorMuted, size: 19) { studio.muteDrums(machine: .vector) }
+        Following { BakeliteDial(title: "KIT LEVEL", fraction: studio.mixLevel(1), reading: percent(studio.mixLevel(1)), radius: 46,
+                     reset: { studio.setMixLevel(1, Self.fresh.level) },
+                     turn: { studio.setMixLevel(1, $0) }) }.position(x: 1140, y: 288)
+        bakeKey(studio.mixMuted(1) ? "MUTED" : "MUTE", lit: studio.mixMuted(1), size: 19) { studio.toggleMixMute(1) }
             .accessibilityLabel("Mute").place(1080, 440, 120, 50)
         BigStart(studio: studio).position(x: 1140, y: 640)
     }

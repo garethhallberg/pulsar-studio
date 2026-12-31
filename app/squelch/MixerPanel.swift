@@ -28,14 +28,14 @@ struct MixerPanel: View {
     @State private var slot = 0
     private let bay: CGFloat = 628
     init(selection: Int = 0) { _selected = State(initialValue: selection) }
-    private var anySolo: Bool { s.mixer.strips.contains { $0.solo } }
+    private var anySolo: Bool { (0..<7).contains { s.soloed($0) } }
 
     var body: some View {
         ZStack(alignment: .topLeading) {
             DeckChassis(bay: bay)
             header
             ForEach(0..<7) { i in
-                MixStripView(i: i, selected: selected == i, dim: anySolo && !s.mixer.strips[i].solo) {
+                MixStripView(i: i, selected: selected == i, dim: anySolo && !s.soloed(i)) {
                     selected = i
                     slot = 0
                 }.place(44 + CGFloat(i) * 132, 104, 124, 506)
@@ -283,28 +283,37 @@ private struct MixStripView: View {
     let dim: Bool
     let select: () -> Void
 
+    private var pan: some View {
+        let value = s.shown(strip: i, 40, \.pan), side = Int(((value - 0.5) * 200).rounded())
+        return StripDial(label: "PAN", title: channels[i].name + " pan", value: value,
+                         reading: side == 0 ? "C" : "\(side < 0 ? "L" : "R")\(abs(side))", tint: channels[i].tint, initial: 0.5) { v in
+            s.editMix { $0.strips[i].pan = v }
+        }
+    }
+
+    private func send(_ label: String, _ id: Int, _ path: WritableKeyPath<MixStrip, Double>) -> some View {
+        let value = s.shown(strip: i, id, path)
+        return StripDial(label: label, title: channels[i].name + " " + label.lowercased(), value: value, reading: percent(value),
+                         tint: channels[i].tint, initial: 0) { v in s.editMix { $0.strips[i][keyPath: path] = v } }
+    }
+
     var body: some View {
-        let x = s.mixer.strips[i], channel = channels[i]
-        let pan = Int(((x.pan - 0.5) * 200).rounded())
+        let channel = channels[i], solo = s.soloed(i)
         ZStack(alignment: .topLeading) {
             StripFrame(selected: selected).onTapGesture(perform: select)
             Group {
-                StripDial(label: "PAN", title: channel.name + " pan", value: x.pan,
-                          reading: pan == 0 ? "C" : "\(pan < 0 ? "L" : "R")\(abs(pan))", tint: channel.tint, initial: 0.5) { v in
-                    s.editMix { $0.strips[i].pan = v }
-                }.place(0, 7, 124, 66)
-                StripDial(label: "ECHO", title: channel.name + " echo", value: x.echo, reading: percent(x.echo),
-                          tint: channel.tint, initial: 0) { v in s.editMix { $0.strips[i].echo = v } }.place(0, 77, 124, 66)
-                StripDial(label: "HALL", title: channel.name + " hall", value: x.hall, reading: percent(x.hall),
-                          tint: channel.tint, initial: 0) { v in s.editMix { $0.strips[i].hall = v } }.place(0, 147, 124, 66)
-                ChannelFader(title: channel.name + " level", value: s.mixLevel(i), tint: channel.tint) { s.setMixLevel(i, $0) }
-                    .place(10, 230, 56, 186)
+                Following { pan }.place(0, 7, 124, 66)
+                Following { send("ECHO", 44, \.echo) }.place(0, 77, 124, 66)
+                Following { send("HALL", 45, \.hall) }.place(0, 147, 124, 66)
+                Following {
+                    ChannelFader(title: channel.name + " level", value: s.mixLevel(i), tint: channel.tint) { s.setMixLevel(i, $0) }
+                }.place(10, 230, 56, 186)
                 LevelLadder(channel: i).place(80, 230, 27, 186)
             }.opacity(dim ? 0.45 : 1)
             Button("M") { s.toggleMixMute(i) }.buttonStyle(DeckKey(lit: s.mixMuted(i), size: 14, alarm: true))
                 .accessibilityLabel("Mute " + channel.name).accessibilityAddTraits(s.mixMuted(i) ? .isSelected : [])
                 .place(8, 428, 50, 32)
-            deckKey("S", lit: x.solo, size: 14) { s.editMix { $0.strips[i].solo.toggle() } }
+            deckKey("S", lit: solo, size: 14) { s.editMix { $0.strips[i].solo.toggle() } }
                 .accessibilityLabel("Solo " + channel.name).place(66, 428, 50, 32)
             Button(channel.name, action: select).buttonStyle(PlateKey(top: channel.top, bottom: channel.bottom))
                 .help("Show its equaliser, ducking and inserts")
@@ -323,11 +332,11 @@ private struct MasterStrip: View {
             StripFrame(selected: selected).onTapGesture(perform: select)
             VUMeter(channel: 7).scaleEffect(0.77, anchor: .topLeading)
                 .frame(width: 240, height: 137, alignment: .topLeading).place(10, 10, 240, 137)
-            ChannelFader(title: "Master level", value: s.mixLevel(7), tint: tone(0xC9561F)) { s.setMixLevel(7, $0) }
+            Following { ChannelFader(title: "Master level", value: s.mixLevel(7), tint: tone(0xC9561F)) { s.setMixLevel(7, $0) } }
                 .place(20, 166, 56, 250)
             LevelLadder(channel: 7).place(96, 166, 27, 250)
             ForEach(0..<4) { e in
-                let on = s.mixer.fx[e][0] == 1, name = Mix.effects[e].name
+                let on = s.shownEffect(e, 0) == 1, name = Mix.effects[e].name
                 Button { s.editMix { $0.fx[e][0] = 1 - $0.fx[e][0] } } label: {
                     HStack(spacing: 12) {
                         DeckLamp(colour: on ? Metal.lamp : nil, size: 13)
@@ -352,7 +361,8 @@ private struct ChannelBay: View {
     let i: Int
     @Binding var slot: Int
     @State private var choosing = false
-    private var x: MixStrip { s.mixer.strips[i] }
+    /// Everything except the pan, sends and solo, which are on the strip above.
+    private var x: MixStrip { s.shownStrip(i) { $0 != 40 && !(44...46).contains($0) } }
     private var id: Int { x.order[slot] }
     private var keyIndex: Int { MixStrip.keys.firstIndex { $0.0 == x.key } ?? 0 }
 
@@ -647,8 +657,8 @@ private struct SqueezeUnit: View {
 @MainActor private struct EffectValues {
     let studio: Studio
     let i: Int
-    var on: Bool { studio.mixer.fx[i][0] == 1 }
-    func callAsFunction(_ j: Int) -> Double { studio.mixer.fx[i][j] }
+    var on: Bool { studio.shownEffect(i, 0) == 1 }
+    func callAsFunction(_ j: Int) -> Double { studio.shownEffect(i, j) }
     func initial(_ j: Int) -> Double { Mix.effects[i].settings[j].1 }
     func set(_ j: Int, _ v: Double) { studio.editMix { $0.fx[i][j] = v } }
     func flip(_ j: Int) { studio.editMix { $0.fx[i][j] = 1 - $0.fx[i][j] } }

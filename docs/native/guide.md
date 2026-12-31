@@ -1,6 +1,6 @@
 # Pulsar Native tutorials
 
-For **Pulsar Native 0.6.0** on Mac. Start with a beat and a bass line, then use them to play a second synth and trigger a recording. Each lesson tells you what to listen for. Go straight to [your first Modular patch](#modular-1-hear-one-cable) or [playing a sample](#play-a-recording).
+For **Pulsar Native 0.7.0** on Mac. Start with a beat and a bass line, then use them to play a second synth and trigger a recording. Each lesson tells you what to listen for. Go straight to [your first Modular patch](#modular-1-hear-one-cable) or [playing a sample](#play-a-recording).
 
 Open this guide from **Help → Pulsar Native Tutorials**. Keep it beside the instrument you’re playing. Click back into a Pulsar window before using keyboard shortcuts.
 
@@ -79,7 +79,7 @@ Start with a Modular patch you can hear in Pattern mode. For a ready-made patch,
 5. Drag the last block onto the middle block. Select one Roadside block and click **Remove**. The remaining two parts last 12 bars. **Delete** removes a section and every occurrence after confirmation.
 6. Try both **Cue** buttons, return to **Song** and save with **⌘S**. Reopen your copy to check the order.
 
-**Keyboard.** Select a block and use **⌘←** or **⌘→** to move it, **⌘D** to repeat it or **⌘Delete** to remove it. Changing the order during Song playback stops the transport. Deleting a section also stops playback. You can keep playing while changing banks, fills, mutes, Echo and Hall.
+**Keyboard.** Select a block and use **⌘←** or **⌘→** to move it, **⌘D** to repeat it or **⌘Delete** to remove it. Changing the order during Song playback stops the transport. So does changing a section’s bars while a take is playing. Deleting a section also stops playback. You can keep playing while changing banks, fills, mutes, Echo and Hall.
 
 Each song holds up to 16 sections and 64 order entries. The local session remembers its arrangement on this Mac. Use **Save** to create a song file you can share.
 
@@ -440,9 +440,13 @@ Try bringing the bass in halfway through a beat. Start with a drum and bass patt
 1. Stop playback. Open **Mixer** (**⌘7**), turn the Squelch-03 fader down and leave the drum fader up. Put Studio (**⌘0**) beside Mixer.
 2. Click **Record** in Studio. Playback starts immediately from the first beat. Let the drums play for a bar, then slowly bring up the bass. Try a mute or a filter sweep.
 3. Press **Space** or click **Stop**. Studio shows how many moves you made. **Play Take** lights up.
-4. Press **Space** again. Listen for the drums alone, then the bass coming in. The take plays in whichever mode is lit, so choose **Song** to hear it over your arrangement or **Pattern** to hear it over a loop. The engine replays the moves while the controls stay in place. Playback continues after the last move. Stop to return to the panel settings.
+4. Press **Space** again. Listen for the drums alone, then the bass coming in. The take plays in whichever mode is lit, so choose **Song** to hear it over your arrangement or **Pattern** to hear it over a loop. Watch the Mixer: the faders, knobs and mutes you moved now move by themselves. The instruments do the same, so open Squelch-03 if you swept its filter. In **Song** the take starts again each time the song does. In **Pattern** and **Live** it plays once and the music carries on. Stop and everything goes back to your own settings.
 5. With playback stopped, switch **Play Take** off and press **Space** to compare the mix with the faders where you left them. Stop, switch **Play Take** on again and save with **⌘S**.
 6. To keep the performance as audio, press **⇧⌘E**, select **Take** and click **Export WAV…**. The file runs to the end of the last recorded bar, plus the optional effects tail.
+
+**Take over.** Grab a moving control and it’s yours until you press Stop, even when the song goes round again. The take carries on moving the rest. Where you leave it becomes your own setting. While you’re recording another pass, a control you let go of returns to the take’s moves after about a beat.
+
+**What moves?** The Mixer and every instrument’s knobs, faders, switches and mutes. Turning one knob of a drum voice takes over all three, because they travel together. The bank a take is playing is marked on the bank keys while your own choice stays lit. Modular’s leads and its note bank stay as you patched them, though you’ll hear any changes in the take.
 
 **What gets recorded?** The take remembers the opening mix and the timing of fader and knob moves, effects switches, mutes, solos, bank and section changes, drum taps and live Nova-6 and Orbit-1 notes. Editing a pattern or replacing a sample changes the song underneath the take. The microphone is never used.
 

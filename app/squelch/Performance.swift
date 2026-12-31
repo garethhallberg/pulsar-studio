@@ -83,6 +83,10 @@ struct Performance: Sendable {
     let initial: [TakeRow]
     let events: [TakeRow]
     let end: Double
+    /// Steps between repeats when a song plays round again, or 0 to play once.
+    private(set) var period = 0.0
+    /// What puts the moved controls back for each repeat.
+    private(set) var home: [TakeRow] = []
     var bars: Int { max(1, Int(ceil(end / 16))) }
 
     init(initial: [TakeRow], events: [TakeRow], end: Double) {
@@ -163,7 +167,40 @@ struct Performance: Sendable {
         if song.mode == .live && !song.sections.isEmpty {
             opening.append(TakeRow(at: 0, kind: 9, args: (Double(song.cue), 0, 0, 0, 0)))
         }
-        return Performance(initial: opening, events: events, end: end)
+        var result = Performance(initial: opening, events: events, end: end)
+        if song.mode == .song && song.bars > 0 { result.repeatEvery(Double(song.bars * 16)) }
+        return result
+    }
+
+    /// Start again with the song. A take recorded over several times round repeats after the last.
+    private mutating func repeatEvery(_ steps: Double) {
+        let moved = Set(events.compactMap(\.control))
+        var held = [ControlKey: Double]()
+        for move in events {
+            if let note = move.note { held[note.key] = note.down ? move.args.0 : nil }
+        }
+        let releases = held.sorted { ($0.key.kind, $0.value) < ($1.key.kind, $1.value) }
+        home = initial.filter { $0.control.map(moved.contains) ?? false }
+            + releases.map { TakeRow(at: 0, kind: $0.key.kind + 1, args: ($0.value, 0, 0, 0, 0)) }
+        // The engine takes no more moves than this, so a take that full plays once.
+        guard home.count + events.count <= 100_000 else { home = []; return }
+        period = max(1, ((events.last?.at ?? 0) / steps).rounded(.up)) * steps
+    }
+
+    /// The same moves from different starting settings.
+    func opening(with rows: [TakeRow]) -> Performance {
+        var result = Performance(initial: rows, events: events, end: end)
+        result.period = period
+        result.home = home
+        return result
+    }
+
+    /// While recording, the earlier passes play once, because that is how the new one joins them.
+    var once: Performance {
+        var result = self
+        result.period = 0
+        result.home = []
+        return result
     }
 
     /// The earlier moves to play while `recorded` rows are being recorded. Rows without
@@ -232,8 +269,9 @@ struct Performance: Sendable {
 
     func play(exporting: Bool, entry: Int32 = -1) -> Bool {
         initial.withUnsafeBufferPointer { start in
-            events.withUnsafeBufferPointer { moves in
-                take_play(start.baseAddress, start.count, moves.baseAddress, moves.count, exporting, entry)
+            (exporting ? events : home + events).withUnsafeBufferPointer { moves in
+                take_play(start.baseAddress, start.count, moves.baseAddress, moves.count, exporting, entry,
+                          exporting ? 0 : period)
             }
         }
     }
@@ -370,7 +408,7 @@ extension Studio {
         send(studio_control(0, value(.tempo)))
         syncMode()
         let backing = deck.backing
-        let plan = cued.map { arrangement.startPlan(at: $0, tempo: value(.tempo), take: backing) }
+        let plan = cued.map { arrangement.startPlan(at: $0, tempo: value(.tempo), take: backing).once }
         let start = cued.map { arrangement.downbeat(at: $0, tempo: value(.tempo), take: backing).step } ?? 0
         guard deck.begin(at: start, { syncSession(samples: false) }) else { return }
         let started: Bool
@@ -378,6 +416,8 @@ extension Studio {
         else if let backing { started = backing.play(exporting: false) }
         else { started = studio_play(true) }
         guard started else { deck.discardRecording(); send(false); return }
+        // The earlier passes move the panels too, except on the rows being replaced.
+        if backing != nil, let playing = plan ?? backing { startFollowing(playing) }
         // Playing back leaves the engine on recorded settings. Stop puts the panels back.
         deck.playing = backing != nil || plan != nil
         playback.reset(running: true, offline: offline)
@@ -519,8 +559,9 @@ extension Arrangement {
     // drum hits or note-ons here would make them all sound at once.
     func startPlan(at entry: Int, tempo: Double, take: Performance?) -> Performance {
         let start = downbeat(at: entry, tempo: tempo, take: take)
-        var opening = take?.starting(in: self).initial ?? []
-        let events = take?.events ?? []
+        let playing = take?.starting(in: self)
+        var opening = playing?.initial ?? []
+        let events = playing?.events ?? []
         let split = events.firstIndex { $0.at >= start.step } ?? events.endIndex
         var latest = [ControlKey: Int]()
         for i in 0..<split {
@@ -528,6 +569,7 @@ extension Arrangement {
         }
         opening += latest.values.sorted().map { events[$0] }
         opening.append(TakeRow(at: 0, kind: 0, args: (255, 0, start.bpm, 0, 0)))
-        return Performance(initial: opening, events: Array(events[split...]), end: take?.end ?? 0)
+        // The player skips the moves before the entry the first time round.
+        return (playing ?? Performance(initial: [], events: [], end: 0)).opening(with: opening)
     }
 }
