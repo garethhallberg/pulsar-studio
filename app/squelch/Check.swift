@@ -326,6 +326,56 @@ extension Studio {
 }
 
 
+/// The pedals reach the engine, change the sound and travel with songs and takes.
+@MainActor func checkPedals() throws {
+    var mix = Mix()
+    mix.strips[2].pedals[1] = Pedal(.scorch)
+    mix.strips[2].pedals[1].knobs = [0.8, 0.3, 0.9, 0.6]
+    mix.strips[3].pedals[0] = Pedal(.swirl)
+    mix.strips[3].pedals[0].follow = false
+    mix.strips[3].pedals[0].on = false
+    mix.strips[4].slots[2].present = true
+    try requireCheck(Mix.restore(mix.data) == mix, "Pedals changed on the way through a song")
+    try requireCheck(mix.strips[2].inserts.count == 2 + 4 * 6 + 4 * MixStrip.pedalWidth)
+    try requireCheck(400 + 2 + 4 * 6 == MixStrip.pedalBase)
+    try requireCheck(mix.strips[2].pedal(1)?.name == "Scorch" && mix.strips[2].pedal(0) == nil && mix.strips[4].pedal(2)?.name == "Squeeze")
+    // An older version sees an empty slot where a new pedal is, and its own Squeeze where that is.
+    func slot(_ strip: String, _ i: Int) -> [String: Any]? {
+        (((mix.fields["strips"] as? [String: Any])?[strip] as? [String: Any])?["slots"] as? [[String: Any]])?[i]
+    }
+    try requireCheck(slot("sq", 1)?["present"] as? Bool == false && slot("ob", 2)?["present"] as? Bool == true)
+    let odd = Mix(["strips": ["sq": ["slots": [["pedal": ["kind": "scorch", "drive": 7, "tone": "loud"]], ["pedal": ["kind": "unknown"]],
+                                               ["present": true, "pedal": ["kind": "swirl"]]]]]])
+    try requireCheck(odd.strips[2].pedals[0].knobs == [1, 0.5, 1, 0.5])
+    try requireCheck(odd.strips[2].pedals[1].kind == .none && odd.strips[2].pedals[2].kind == .none && odd.strips[2].slots[2].present)
+    var speed = Pedal(.swirl)
+    try requireCheck(speed.rate == "1 BAR")
+    speed.follow = false
+    speed.knobs[0] = 0
+    try requireCheck(speed.rate == "0.05 Hz")
+
+    let s = Studio(testRate: 48000)
+    s.connect()
+    defer { s.shutdown() }
+    s.bypassSendsForTest()
+    s.muteDrums()
+    try requireCheck(mixer_control(2, 426, 0.5) && mixer_control(2, 453, 0) && !mixer_control(2, 454, 0))
+    s.editMix { $0.strips[2].pedals[1] = Pedal(.scorch) }
+    s.recordTake()
+    _ = studio_test_rms(96000)
+    try requireCheck(mixer_meter(18 + 2 * 4 + 1) > 0.05, "The valves are cold")
+    s.editMix { $0.strips[2].pedals[1].knobs[0] = 0.9 }
+    _ = studio_test_rms(12000)
+    s.transport()
+    _ = studio_test_rms(512)
+    guard let take = s.deck.take else { throw CheckFailure("No pedal moves recorded") }
+    try requireCheck(take.events.contains { $0.args.1 == Double(MixStrip.pedalBase + MixStrip.pedalWidth) && $0.lane == .mixer })
+    let rows = take.fields["initial"] as? [[Any]] ?? []
+    let mentions = rows.filter { ($0[0] as? String) == "set_param" && (($0[2] as? Double) ?? 0) >= 426 }
+    try requireCheck(mentions.count == MixStrip.pedalWidth, "Empty slots were saved in the take")
+    try requireCheck(Performance(take.fields)?.events.count == take.events.count)
+}
+
 @MainActor func checkSnapshots(_ url: URL) throws {
     let s = Studio(testRate: 48000)
     s.connect()
@@ -358,6 +408,16 @@ extension Studio {
     _ = studio_test_rms(96000)
     try draw(MixerPanel(), to: url.deletingLastPathComponent().appendingPathComponent("mixer-panel.png"))
     try draw(MixerPanel(selection: 7), to: url.deletingLastPathComponent().appendingPathComponent("effects-panel.png"))
+    // One picture for each pedal lesson.
+    s.editMix {
+        $0.strips[2].pedals[0] = Pedal(.scorch)
+        $0.strips[2].pedals[0].knobs[0] = 0.62
+        $0.strips[3].pedals[0] = Pedal(.swirl)
+    }
+    _ = studio_test_rms(96000)
+    try draw(MixerPanel(selection: 2), to: url.deletingLastPathComponent().appendingPathComponent("scorch-panel.png"))
+    try draw(MixerPanel(selection: 3), to: url.deletingLastPathComponent().appendingPathComponent("swirl-panel.png"))
+    try draw(MixerPanel(selection: 4), to: url.deletingLastPathComponent().appendingPathComponent("pedal-shelf.png"))
     s.transport()
     s.editMix { $0 = Mix() }
     s.bypassSendsForTest()

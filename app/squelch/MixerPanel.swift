@@ -436,26 +436,36 @@ private struct ChannelBay: View {
         s.editMix { change(&$0.strips[i].slots[index]) }
     }
 
+    private func editPedal(_ change: (inout Pedal) -> Void) {
+        let index = id
+        s.editMix { change(&$0.strips[i].pedals[index]) }
+    }
+
+    private func add(_ choice: PedalChoice) {
+        switch choice {
+        case .squeeze: edit { $0.present = true; $0.on = true }
+        case .scorch: editPedal { $0 = Pedal(.scorch) }
+        case .swirl: editPedal { $0 = Pedal(.swirl) }
+        }
+    }
+
     @ViewBuilder private var inserts: some View {
         ForEach(0..<4) { j in
-            let item = x.slots[x.order[j]]
-            deckKey("\(j + 1) " + (item.present ? (item.on ? "SQUEEZE" : "OFF") : "EMPTY"), lit: j == slot) { slot = j }
-                .accessibilityLabel("Insert \(j + 1), " + (item.present ? (item.on ? "Squeeze" : "Squeeze, off") : "empty"))
+            let item = x.pedal(x.order[j])
+            deckKey("\(j + 1) " + (item.map { $0.on ? $0.name.uppercased() : "OFF" } ?? "EMPTY"), lit: j == slot) { slot = j }
+                .accessibilityLabel("Insert \(j + 1), " + (item.map { $0.name + ($0.on ? "" : ", off") } ?? "empty"))
                 .place(716 + CGFloat(j) * 104, 14, 96, 32)
         }
         deckKey("◀") { move(-1) }.disabled(slot == 0).accessibilityLabel("Move insert left").place(1140, 14, 44, 32)
         deckKey("▶") { move(1) }.disabled(slot == 3).accessibilityLabel("Move insert right").place(1192, 14, 44, 32)
         if x.slots[id].present {
             SqueezeUnit(p: x.slots[id], meter: 18 + i * 4 + id, edit: edit).place(716, 62, 520, 176)
+        } else if x.pedals[id].kind == .scorch {
+            ScorchUnit(p: x.pedals[id], meter: 18 + i * 4 + id, edit: editPedal).place(716, 62, 520, 176)
+        } else if x.pedals[id].kind == .swirl {
+            SwirlUnit(p: x.pedals[id], meter: 18 + i * 4 + id, edit: editPedal).place(716, 62, 520, 176)
         } else {
-            ZStack {
-                RoundedRectangle(cornerRadius: 8).fill(.black.opacity(0.28))
-                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.white.opacity(0.18), style: StrokeStyle(dash: [6, 5])))
-                VStack(spacing: 16) {
-                    deckKey("+ SQUEEZE", size: 15) { edit { $0.present = true; $0.on = true } }.frame(width: 170, height: 42)
-                    Text("Add a 4:1 compressor to slot \(slot + 1)").font(mono(13)).foregroundStyle(Metal.dimText)
-                }
-            }.place(716, 62, 520, 176)
+            PedalShelf(slot: slot, choose: add).place(716, 62, 520, 176)
         }
     }
 }
@@ -501,7 +511,7 @@ private struct UnitCase: View {
 }
 
 /// The lamp is the switch.
-private struct UnitLamp: View {
+struct UnitLamp: View {
     let name: String
     let on: Bool
     let colour: Color

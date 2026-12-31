@@ -25,6 +25,7 @@ pub mod math;
 pub mod noise;
 pub mod orbit;
 pub mod osc;
+pub mod pedals;
 pub mod smooth;
 pub mod voice303;
 

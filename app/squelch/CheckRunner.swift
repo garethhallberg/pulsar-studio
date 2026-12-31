@@ -39,6 +39,7 @@ func requireCheck(_ passed: Bool, _ message: String = #function,
         ("nova", { try checkNova() }),
         ("orbit", { try checkOrbit() }),
         ("mixer", { try checkMixer() }),
+        ("pedals", { try checkPedals() }),
         ("squelch", { try checkSquelch() }),
         ("songs", { try await checkSongs(directory) }),
         ("glass-harbour", { try checkGlassHarbour(directory.appendingPathComponent("Glass Harbour.pulsar.json")) })

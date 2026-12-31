@@ -35,7 +35,7 @@ pub extern "C" fn mixer_control(channel: u32, id: u32, value: f64) -> bool {
             | param::GLUE_ON..=param::GLUE_AUTO | param::WALL_ON..=param::WALL_CEILING)
     } else {
         channel < mixer::STRIPS as u32
-            && matches!(id, param::PAN..=param::DUCK_KEY | param::DRIVE..=param::INSERT_LAST)
+            && matches!(id, param::PAN..=param::DUCK_KEY | param::DRIVE..=param::PEDAL_LAST)
     };
     valid && value.is_finite() && send("set_param", &[channel as f64, id as f64, value])
 }

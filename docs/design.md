@@ -48,7 +48,7 @@ Pulsar-16 has every voice's controls on the panel, so nothing needs selecting be
 
 `TempoMap` turns steps into seconds from section tempos and recorded tempo moves. The track length, elapsed time and part start times all use it.
 
-**Pulsar Native 0.4.1.** `app/squelch` builds the SwiftUI app for macOS 14 and later. A single application delegate owns the observable Studio model. Each window receives it through the environment. The Studio model owns the Rust host connection, transport, the instrument banks and the shared audio controls. A window can close without stopping the host. The drum voice selection is local to its panel. The bass, chord and lead editors each own their selection and clipboard.
+**Pulsar Native 0.5.0.** `app/squelch` builds the SwiftUI app for macOS 14 and later. A single application delegate owns the observable Studio model. Each window receives it through the environment. The Studio model owns the Rust host connection, transport, the instrument banks and the shared audio controls. A window can close without stopping the host. The drum voice selection is local to its panel. The bass, chord and lead editors each own their selection and clipboard.
 
 **Session ownership.** The app delegate `Session` creates one `Studio` for every window to share. `Studio.swift` coordinates the Rust connection, song snapshots and switching sessions. Keep new behaviour with its owner.
 
@@ -62,6 +62,7 @@ Pulsar-16 has every voice's controls on the panel, so nothing needs selecting be
 | `Deck.swift` | Studio Deck surfaces, keys, knobs and meters shared by redrawn panels |
 | `Bakelite.swift` | Enamel case, label tape, neon, pointer knobs, faders and keys for Vector-9, Nova-6 and Orbit-1 |
 | `Modular.swift` | The case: header, footer, leads, sockets you can click and moving modules |
+| `PedalUnits.swift` | Scorch, Swirl and the shelf for an empty insert slot |
 | `ModuleKit.swift` | What the modules share: the drawing pen, lettering, sockets, knobs and sliders |
 | `ModuleArt.swift` | The painted front of each module |
 | `RackControls.swift` | The working controls of each module and the drawings that follow them |
@@ -177,7 +178,11 @@ Recordings and exports should be measured, not guessed. The plan is in [masterin
 
 Built 16 December 2026: the meter (Mixer master strip, export summary), Wall as a look-ahead true-peak limiter (−1 dBTP default), the export loudness target, and the new Glue (stepped attack and ratio, soft knee, auto release, Kick-safe detector high-pass, parallel Mix). Tutorial 32 is the routine. Duck (kick-keyed, Depth and Time on every strip) followed the same evening. Duck now also accepts case gates. See [Dynamics and mastering](mastering.md).
 
-**Strip routing.** Drive → four Squeeze slots → EQ → Duck, fader and pan → sends and master. Parameter 49 selects the Duck source. Drive uses 400 and 401 packs the slot order in two-bit pairs, first slot in the low bits. Each processor keeps six ids from 402 onwards (enabled, sustain, attack, release, mix, level) wherever it moves. The meter report adds four reductions per strip after Wall and before the case. Old songs default to empty boards, zero drive and kick keys.
+**Strip routing.** Drive → four insert slots → EQ → Duck, fader and pan → sends and master. Parameter 49 selects the Duck source. Drive uses 400 and 401 packs the slot order in two-bit pairs, first slot in the low bits. Each Squeeze keeps six ids from 402 onwards (enabled, sustain, attack, release, mix, level) wherever it moves. The meter report adds four displays per strip after Wall and before the case. Old songs default to empty boards, zero drive and kick keys.
+
+**Pedals (0.5.0).** A slot holds Squeeze, Scorch or Swirl. Squeeze keeps parameters 402–425. The newer pedals share a second block from 426, seven to a slot: four knobs, follow tempo, on, and last the kind, so the knobs are in place before the pedal is heard. Swapping or switching fades over about 3 ms. An empty slot passes the signal through untouched. Scorch clips with x/√(1+x²) and averages that curve between samples, which keeps false high notes about 35 dB down at full drive and 60 dB down at a quarter. Its output is held within 6 dB of the input. Swirl has eight all-pass stages, swept in octaves around 650 Hz with the right side a quarter turn ahead. With the tempo, its phase comes from the song position. It leans towards that over 50 ms, so changing speed doesn’t jump. Start puts a free sweep back to the beginning, so exports repeat what you heard. The meter report carries Squeeze’s reduction, how hard Scorch is working or Swirl’s phase in the same four places per strip.
+
+In songs each slot gains a `pedal` object. `present` still means a Squeeze, so older versions show a new pedal’s slot as empty and keep its settings when they save. A take leaves out empty slots, because versions before 0.5.0 refuse parameters they don’t know. `PedalUnits.swift` draws the pedals.
 
 **Export.** Dry and mastered stems render in strip order to a fresh folder. The engine keeps playing all the parts for Studio In and Duck. Dry stems bypass Wall and need no latency trim. A render exceeding one hour fails before writing a shortened WAV.
 

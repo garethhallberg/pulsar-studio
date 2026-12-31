@@ -27,7 +27,7 @@ impl TakeRow {
         let allowed = match call {
             Call::SetParam { unit: u, id, .. } => {
                 (index(a, unit::MOD2) || a == 255.)
-                    && index(b, param::INSERT_LAST)
+                    && index(b, param::PEDAL_LAST)
                     && !(u == unit::MOD && (param::MOD_STEP..param::MOD_STEP + 64).contains(&id))
                     && (if u == unit::GLOBAL && id == param::TEMPO {
                         (20.0..=300.).contains(&c)

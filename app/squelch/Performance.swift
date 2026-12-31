@@ -131,7 +131,18 @@ struct Performance: Sendable {
             let (a,b,c,d,e) = move.args
             return [name as Any] + [a,b,c,d,e].prefix(count).map { $0 as Any }
         }
-        return ["on": enabled, "initial": initial.map(row), "end": end, "passes": passes,
+        // Versions before 0.5.0 refuse a take that mentions the new pedals, so leave out empty slots.
+        func pedal(_ move: TakeRow) -> Int? {
+            let id = Int(move.args.1) - MixStrip.pedalBase
+            guard move.kind == 0, move.args.0 <= 6, (0..<4 * MixStrip.pedalWidth).contains(id) else { return nil }
+            return Int(move.args.0) * 4 + id / MixStrip.pedalWidth
+        }
+        var used = Set(events.compactMap(pedal))
+        for move in initial where Int(move.args.1) >= MixStrip.pedalBase && move.args.2 != 0 {
+            if let slot = pedal(move), (Int(move.args.1) - MixStrip.pedalBase) % MixStrip.pedalWidth == MixStrip.pedalWidth - 1 { used.insert(slot) }
+        }
+        let opening = initial.filter { move in pedal(move).map(used.contains) ?? true }
+        return ["on": enabled, "initial": opening.map(row), "end": end, "passes": passes,
                 "off": Lane.allCases.filter { off.contains($0) }.map(\.key),
                 "events": events.map { [$0.at as Any] + row($0) }]
     }

@@ -1,6 +1,6 @@
 # Pulsar Native tutorials
 
-For **Pulsar Native 0.4.1** on Mac. Start with a beat and a bass line, then use them to play a second synth and trigger a recording. Each lesson tells you what to listen for. Go straight to [your first Modular patch](#modular-1-hear-one-cable) or [playing a sample](#play-a-recording).
+For **Pulsar Native 0.5.0** on Mac. Start with a beat and a bass line, then use them to play a second synth and trigger a recording. Each lesson tells you what to listen for. Go straight to [your first Modular patch](#modular-1-hear-one-cable) or [playing a sample](#play-a-recording).
 
 Open this guide from **Help → Pulsar Native Tutorials**. Keep it beside the instrument you’re playing. Click back into a Pulsar window before using keyboard shortcuts.
 
@@ -166,7 +166,7 @@ Press **⌘7** or click **Mixer** in Studio. Start a pattern with Pulsar-16 and 
 1. Click **S** on Pulsar-16 to solo the beat. Drag **Pan** left and watch the right meter fall. Double-click Pan to centre it. Click **Clear Solo** to bring the bass back.
 2. Drag the Squelch fader. Check its Level in **⌘3**. The fader and the instrument control move together. **M** mutes a channel. **Mod 1** and **Mod 2** mute separately here. The Modular window’s Mute button acts on both.
 3. Click the **SQUELCH-03** plate at the foot of its strip. Leave **Key** on Kicks and raise **Duck** until you hear the bass dip beneath each kick. Adjust **Time** to hear it recover faster or slower. Return Duck to zero to stop the effect. Click the Key display to choose another source.
-4. Each strip has four insert slots for **Squeeze**, a compressor. [Even out a part with Squeeze](#even-out-a-part-with-squeeze) shows how to use it.
+4. Each strip has four insert slots. Click an empty one to pick a pedal: [Squeeze](#even-out-a-part-with-squeeze) evens out a part, [Scorch](#set-fire-to-a-bass-line-with-scorch) overdrives it and [Swirl](#make-chords-move-with-swirl) makes it move.
 5. Raise **Echo** on Squelch. Mute the strip and listen for repeats dying away. Unmute it. Click **Effects** beside the master fader and change Echo’s time. A dark lamp means the effect is off. Click it to switch the effect on. Knob names on the strips show the value while you point at the knob. Song sections can also switch off Echo or Hall.
 
 ![Master effects with Echo, Hall, Glue and Wall](effects-panel.png)
@@ -179,7 +179,7 @@ Press **⌘7** or click **Mixer** in Studio. Start a pattern with Pulsar-16 and 
 
 Squeeze is a compressor. It turns down the loudest moments of one channel, so the quieter ones come forward. Try it on a drum pattern with a few accents.
 
-1. Press **⌘7** and click the green **PULSAR-16** plate. Click **1 EMPTY**, then **+ SQUEEZE**. Start the pattern.
+1. Press **⌘7** and click the green **PULSAR-16** plate. Click **1 EMPTY**, then the blue **SQUEEZE**. Start the pattern.
 2. Raise **Sustain** until the **GR** needle swings to about **3 to 6 dB** on the loudest hits. GR means gain reduction, how far Squeeze is turning the sound down. Follow the needle rather than the number, because the right setting depends on how loud the channel is.
 3. Set **Attack** to **10 ms**. The click of each drum gets through before Squeeze reacts. Try **0.3 ms** to hear the hits soften, then go back.
 4. Turn **Release** to about **15**. The needle should fall back before the next hit. A high setting holds the sound down between hits.
@@ -194,7 +194,59 @@ Squeeze is a compressor. It turns down the loudest moments of one channel, so th
 | Squelch acid line | 65 | 10 ms | 20 | 60 |
 | Smooth Nova chords | 40 | 30 ms | 50 | 100 |
 
-**Using more than one.** One is enough for most parts. If a part has sharp peaks and also drifts in level, put a fast Squeeze in slot 1 to catch the peaks and a slow one in slot 2 to steady the rest. The sound runs from slot 1 to slot 4. **◀** and **▶** move the chosen Squeeze and **Remove** clears it.
+**Using more than one.** One is enough for most parts. If a part has sharp peaks and also drifts in level, put a fast Squeeze in slot 1 to catch the peaks and a slow one in slot 2 to steady the rest. The sound runs from slot 1 to slot 4. **◀** and **▶** move the chosen pedal and **Remove** clears it.
+
+
+## Set fire to a bass line with Scorch
+
+![Scorch, a cloth-covered overdrive with three glowing valves, on the Squelch-03 channel](scorch-panel.png)
+
+Scorch is an overdrive. It pushes the sound until it distorts, which adds new, brighter notes on top. A Squelch line through one is the sound of acid house at its rudest.
+
+1. Start a Squelch-03 pattern with a few accents and slides. Press **⌘7**, click the **SQUELCH-03** plate, then **1 EMPTY** and **Scorch**.
+2. Turn **Drive** down to **0**, then bring it up slowly. The valves glow brighter as it bites. Around **30%** the line growls. By **70%** it screams.
+3. Turn **Tone** down until the fizz goes and the growl stays. Try **40%** first.
+4. Open Squelch (**⌘3**) beside the Mixer and move **Cutoff**. The filter now changes how the distortion sounds, as well as how bright it is.
+5. Turn **Mix** down to about **60%** if the low notes have lost their weight. That blends some of the clean sound back in.
+6. Click the lamp to compare with Scorch off. Set **Level** so both sound equally loud.
+
+**A place to start**
+
+| For | Drive | Tone | Mix | Level |
+| --- | --- | --- | --- | --- |
+| Acid line | 60% | 45% | 100% | 0 dB |
+| Warm bass | 25% | 30% | 70% | 0 dB |
+| Dirty drums | 35% | 60% | 40% | 0 dB |
+| Wrecked lead | 90% | 55% | 100% | −3 dB |
+
+**Isn’t there a Drive already?** The **DRIVE** knob on every channel is gentler and comes before all four slots. Use it for a little warmth and Scorch when you want to hear the damage.
+
+**Which goes first?** Squeeze before Scorch keeps the distortion even from note to note. Scorch before Squeeze lets accents distort more, then levels them. Try both with **◀** and **▶**.
+
+## Make chords move with Swirl
+
+![Swirl, a striped phaser with a window showing its sweep, on the Nova-6 channel](swirl-panel.png)
+
+Swirl is a phaser. It cuts four narrow gaps in the sound and slides them up and down. You hear a slow whoosh rather than the gaps themselves. It works best on sounds with plenty in them, such as chords and hats.
+
+1. Start a Nova-6 pattern of held chords. Press **⌘7**, click the **NOVA-6** plate, then **1 EMPTY** and **swirl**. The window shows the gaps moving.
+2. With **TEMPO** lit, one sweep lasts as long as **rate** says. Start at **1 BAR**, then try **4 BARS** for something slower.
+3. Turn **depth** up to widen the sweep, then **feedback** to make it sharper and more vocal. Go gently past **60%**.
+4. Leave **mix** at **50%**, where the effect is strongest. All the way up, the gaps disappear.
+5. Click **FREE**. Swirl now runs at its own speed, so the sweep lands somewhere different on each bar. Click **TEMPO** to join the song again.
+
+**A place to start**
+
+| For | Rate | Depth | Feedback | Mix |
+| --- | --- | --- | --- | --- |
+| Drifting chords | 4 BARS | 80% | 30% | 50% |
+| Swishing hats | 2 BARS | 60% | 45% | 50% |
+| Wobbling lead | 1/4 | 40% | 50% | 45% |
+| Out-of-time wash | FREE, 0.15 Hz | 100% | 20% | 50% |
+
+**Headphones help.** The left and right sides sweep a quarter of a turn apart, so the sound moves between your ears.
+
+With **TEMPO** lit, the sweep follows your place in the song, so it sounds the same every time you play and in an exported WAV.
 
 ## Make seven steps move against sixteen
 

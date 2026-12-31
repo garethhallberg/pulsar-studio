@@ -36,6 +36,11 @@ impl Smoothed {
         self.value
     }
 
+    /// Where it is heading.
+    pub fn target(&self) -> f32 {
+        self.target
+    }
+
     pub fn value(&self) -> f32 {
         self.value
     }

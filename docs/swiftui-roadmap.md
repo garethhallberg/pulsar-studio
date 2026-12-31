@@ -1,21 +1,10 @@
 # Pulsar Studio — SwiftUI roadmap
 
-**Now: 0.4.0**, released 30 December 2026. Every window has been redrawn as hardware. The [design notes](design.md#where-it-stands) describe each one, and the [tutorials](native/guide.md) are in the app under **Help → Pulsar Native Tutorials**.
-
-**In progress: 0.4.1**, fixes from the [0.4.0 review](review-0.4.0.md).
+**Now: 0.4.1**, 30 December 2026. Every window is drawn as hardware. The [design notes](design.md#where-it-stands) describe each one, and the [tutorials](native/guide.md) are in the app under **Help → Pulsar Native Tutorials**. 0.4.1 fixed the findings of the [0.4.0 review](review-0.4.0.md).
 
 **Next: 0.5.0**, new pedals and a shelf for Modular patches.
 
 Keep the lessons and screenshots in step with every change to a window. Each stage is built, tried by hand and then committed.
-
-## 0.4.1 — review fixes
-
-- [x] Replace lets go of notes that cross the start or end of a pass.
-- [x] Replace wipes an armed instrument’s own level and mute moves, so an old fade can’t undo a new one.
-- [x] Song asks before recording over every row, as Studio does. Opening another song goes back to Add.
-- [x] Every part on the Song timeline is wide enough to click and drag.
-- [x] Panels stop shrinking before their labels are too small to read.
-- [x] Try each one by hand.
 
 ## 0.5.0 — pedals and My Patches
 
@@ -23,14 +12,14 @@ Keep the lessons and screenshots in step with every change to a window. Each sta
 
 Every mixer channel has four insert slots and Squeeze is the only pedal that fits them. Add two more, so a slot can hold any of the three.
 
-- [ ] **Let a slot hold any pedal.** Give each slot a kind in the engine, the bridge and song files. Songs saved before 0.5.0 must open with their Squeezes in the same order and sound the same.
-- [ ] **Overdrive.** Drive, Tone, Level and Mix. The Drive already on each channel is a gentle warmth. This one clips harder and has a tone control to tame the fizz. Try it on Squelch-03.
-- [ ] **Phaser.** Rate, Depth, Feedback and Mix. Try it on Nova-6 and the hats.
-- [ ] **Choose and arrange.** Pick a pedal when adding to an empty slot. Give each its own look in the Mixer. Moving, bypassing and removing work as they do for Squeeze.
+- [x] **Let a slot hold any pedal.** Give each slot a kind in the engine, the bridge and song files. Songs saved before 0.5.0 must open with their Squeezes in the same order and sound the same.
+- [x] **Scorch**, an overdrive. Drive, Tone, Mix and Level. The Drive already on each channel is a gentle warmth. This one clips harder and has a tone control to tame the fizz. Try it on Squelch-03.
+- [x] **Swirl**, a phaser. Rate, Depth, Feedback and Mix. Try it on Nova-6 and the hats.
+- [x] **Choose and arrange.** Pick a pedal when adding to an empty slot. Give each its own look in the Mixer. Moving, bypassing and removing work as they do for Squeeze.
 - [ ] **Check the sound.** Switching a pedal on or off mustn’t click, extreme settings must stay bounded, and a WAV must match what you heard. Record a pedal’s knobs in a take and play them back.
-- [ ] **Lessons.** One for each pedal, with settings to start from.
+- [x] **Lessons.** One for each pedal, with settings to start from.
 
-To decide: whether the phaser’s rate can follow the tempo, and what an older version of the app should do with a song that uses the new pedals.
+Decided: the phaser follows the tempo, with a free-running setting too. A song that uses the new pedals still opens and plays in an older version, without them. A take recorded while a new pedal is in a slot needs 0.5.0.
 
 ### My Patches
 
@@ -43,7 +32,7 @@ The previous app could keep Modular patches and load them into any song. Bring t
 - [ ] **Check** that a damaged or unfamiliar patch file is refused without touching the case.
 - [ ] **Lesson.** Save the patch from [Modular 4](native/guide.md#modular-4--soften-the-edges) and load it into a new song.
 
-To decide: whether a patch keeps the recordings in Sample A and B. They can make a patch very large.
+Decided: a patch remembers the names of the recordings in Sample A and B and leaves the recordings out, because they can be very large.
 
 ## Later
 
@@ -58,7 +47,7 @@ In no fixed order. More ideas are in [Future development](future-dev.md).
 
 ## Checks to do by hand
 
-The build runs 18 groups of checks without a sound card. These need a person, a Mac and some speakers.
+The build runs 19 groups of checks without a sound card. These need a person, a Mac and some speakers.
 
 **Sound and performance**
 
