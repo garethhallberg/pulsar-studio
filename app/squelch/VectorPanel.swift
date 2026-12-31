@@ -165,9 +165,9 @@ struct VectorPanel: View {
     @ViewBuilder private var rightColumn: some View {
         NeonTempo(studio: studio).place(1060, 36, 160, 98)
         JewelLamp(on: studio.running && studio.globalStep >= 0 && studio.globalStep % 4 == 0).place(1126, 152, 28, 28)
-        BakeliteDial(title: "KIT LEVEL", fraction: studio.mixLevel(1), reading: percent(studio.mixLevel(1)), radius: 46,
+        Following { BakeliteDial(title: "KIT LEVEL", fraction: studio.mixLevel(1), reading: percent(studio.mixLevel(1)), radius: 46,
                      reset: { studio.setMixLevel(1, Self.fresh.level) },
-                     turn: { studio.setMixLevel(1, $0) }).position(x: 1140, y: 288)
+                     turn: { studio.setMixLevel(1, $0) }) }.position(x: 1140, y: 288)
         bakeKey(studio.mixMuted(1) ? "MUTED" : "MUTE", lit: studio.mixMuted(1), size: 19) { studio.toggleMixMute(1) }
             .accessibilityLabel("Mute").place(1080, 440, 120, 50)
         BigStart(studio: studio).position(x: 1140, y: 640)

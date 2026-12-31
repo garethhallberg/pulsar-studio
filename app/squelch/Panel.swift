@@ -31,10 +31,10 @@ struct Panel: View {
 
     private func dial(_ c: Control, _ x: CGFloat, _ y: CGFloat, radius: CGFloat = 42) -> some View {
         let span = c.range.upperBound - c.range.lowerBound
-        return DeckDial(title: c.name.uppercased(), fraction: (synth.shown(c) - c.range.lowerBound) / span,
+        return Following { DeckDial(title: c.name.uppercased(), fraction: (synth.shown(c) - c.range.lowerBound) / span,
                         reading: c.display(synth.shown(c)), radius: radius, tint: teal,
                         increment: c.increment / span, reset: { synth.set(c, c.initial) },
-                        turn: { next in synth.set(c, c.range.lowerBound + next * span) })
+                        turn: { next in synth.set(c, c.range.lowerBound + next * span) }) }
             .position(x: x, y: y)
     }
 
@@ -53,7 +53,7 @@ struct Panel: View {
         waveSwitch.place(790, 88, 116, 150)
         VUMeter(channel: 2).place(924, 40, 312, 178)
         counter(.tempo, String(format: "%03d", synth.currentBPM), "BPM").place(924, 252, 95, 84)
-        counter(.swing, String(format: "%02d", Int((synth.shown(.swing) * 100).rounded())), "SWING")
+        Following { counter(.swing, String(format: "%02d", Int((synth.shown(.swing) * 100).rounded())), "SWING") }
             .place(1036, 252, 76, 84)
         dial(.level, 1180, 290)
     }

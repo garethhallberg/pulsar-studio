@@ -1,4 +1,4 @@
-import Observation
+import SwiftUI
 
 /// What the panels show while a take plays. The take moves the engine by itself, so this reads
 /// the same moves and works out where each control has got to. Your own settings stay as they
@@ -80,9 +80,9 @@ import Observation
         active ? readings[Self.key(unit, id)]?.value : nil
     }
 
-    func strip(_ unit: Int) -> [(id: Int, value: Double)] {
+    func strip(_ unit: Int, reading wanted: (Int) -> Bool = { _ in true }) -> [(id: Int, value: Double)] {
         guard active else { return [] }
-        return (strips[unit] ?? []).compactMap { item in item.reading.value.map { (item.id, $0) } }
+        return (strips[unit] ?? []).filter { wanted($0.id) }.compactMap { item in item.reading.value.map { (item.id, $0) } }
     }
 
     private func update(_ key: ControlKey, _ position: Double) {
@@ -104,6 +104,14 @@ import Observation
         }
         if reading.value != value { reading.value = value }
     }
+}
+
+/// Keeps a moving control's redraws to itself. SwiftUI redraws the view that read a value, so
+/// without this one knob would redraw its whole panel 30 times a second. Read the value
+/// inside the braces.
+struct Following<Content: View>: View {
+    @ViewBuilder let content: () -> Content
+    var body: some View { content() }
 }
 
 extension Control {
@@ -212,9 +220,15 @@ extension Studio {
     func shown(_ c: Control) -> Double { follow.value(c.address.unit, c.address.id) ?? value(c) }
     var shownSquare: Bool { follow.value(2, 17).map { $0 >= 0.5 } ?? patch.square }
 
-    func shownStrip(_ i: Int) -> MixStrip {
+    /// One knob on a strip.
+    func shown(strip i: Int, _ id: Int, _ own: KeyPath<MixStrip, Double>) -> Double {
+        follow.value(i, id) ?? mixer.strips[i][keyPath: own]
+    }
+
+    /// A whole strip. `reading` picks out settings, so a view isn't redrawn by ones it doesn't show.
+    func shownStrip(_ i: Int, reading wanted: (Int) -> Bool = { _ in true }) -> MixStrip {
         var strip = mixer.strips[i]
-        for (id, value) in follow.strip(i) { strip.set(id, value) }
+        for (id, value) in follow.strip(i, reading: wanted) { strip.set(id, value) }
         return strip
     }
 

@@ -36,11 +36,11 @@ struct Launcher: View {
         }.place(372, 36, 214, 34)
         VUMeter(channel: 7).place(34, 92, 312, 178)
         counter(.tempo, String(format: "%03d", studio.currentBPM), "BPM").place(368, 92, 100, 84)
-        counter(.swing, String(format: "%02d", Int((studio.shown(.swing) * 100).rounded())), "SWING")
+        Following { counter(.swing, String(format: "%02d", Int((studio.shown(.swing) * 100).rounded())), "SWING") }
             .place(368, 184, 100, 84)
-        DeckDial(title: "MASTER", fraction: studio.mixLevel(7), reading: "\(Int((studio.mixLevel(7) * 100).rounded()))%",
+        Following { DeckDial(title: "MASTER", fraction: studio.mixLevel(7), reading: "\(Int((studio.mixLevel(7) * 100).rounded()))%",
                  radius: 44, tint: tone(0xC9561F), reset: { studio.setMixLevel(7, 0.75) },
-                 turn: { next in studio.setMixLevel(7, next) }).position(x: 528, y: 170)
+                 turn: { next in studio.setMixLevel(7, next) }) }.position(x: 528, y: 170)
     }
 
     private func counter(_ c: Control, _ text: String, _ label: String) -> some View {

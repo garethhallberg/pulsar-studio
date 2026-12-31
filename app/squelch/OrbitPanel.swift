@@ -277,9 +277,9 @@ struct OrbitPanel: View {
 
     @ViewBuilder private var rightColumn: some View {
         NeonTempo(studio: studio).place(1060, 36, 160, 98)
-        BakeliteDial(title: "LEVEL", fraction: studio.mixLevel(4), reading: percent(studio.mixLevel(4)), radius: 38, tilt: -0.5,
+        Following { BakeliteDial(title: "LEVEL", fraction: studio.mixLevel(4), reading: percent(studio.mixLevel(4)), radius: 38, tilt: -0.5,
                      reset: { studio.setMixLevel(4, Self.fresh.volume) },
-                     turn: { next in studio.setMixLevel(4, next) }).position(x: 1140, y: 208)
+                     turn: { next in studio.setMixLevel(4, next) }) }.position(x: 1140, y: 208)
         BakeliteDial(title: "GATE", fraction: (orbit.gate - 0.05) / 0.95, reading: percent(orbit.gate), radius: 30, tilt: 0.5,
                      reset: { studio.editOrbit { $0.gate = Self.fresh.gate } },
                      turn: { next in studio.editOrbit { $0.gate = 0.05 + next * 0.95 } }).position(x: 1140, y: 362)
