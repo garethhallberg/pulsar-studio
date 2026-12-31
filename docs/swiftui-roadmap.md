@@ -21,6 +21,14 @@ Every mixer channel has four insert slots and Squeeze is the only pedal that fit
 
 Decided: the phaser follows the tempo, with a free-running setting too. A song that uses the new pedals still opens and plays in an older version, without them. A take recorded while a new pedal is in a slot needs 0.5.0.
 
+### Idle use
+
+- [x] **One clock for the meters.** Each display had its own timer and kept redrawing in silence, using most of a processor core. Now only a display that has changed redraws.
+- [x] **Leave the sound running after a late buffer.** The app closed and reopened the audio output whenever one buffer was late, leaving a gap. Now it reopens only when the output is lost or its format changes.
+- [x] **Lighter Nova-6 and Orbit-1.** They repeated the same slow sums for every sample. The sound is identical.
+- [x] **Measure it** on the Mac with Studio and Mixer open. It uses about 6% of a core stopped and 34% playing. Before this work it used 60–94% while idle.
+- [x] **Switch the sound output** while playing. The music carries on between headphones and a Bluetooth speaker.
+
 ### My Patches
 
 The previous app could keep Modular patches and load them into any song. Bring that back as a shelf in the Modular window.
@@ -47,7 +55,7 @@ In no fixed order. More ideas are in [Future development](future-dev.md).
 
 ## Checks to do by hand
 
-The build runs 19 groups of checks without a sound card. These need a person, a Mac and some speakers.
+The build runs 20 groups of checks without a sound card. These need a person, a Mac and some speakers.
 
 **Sound and performance**
 

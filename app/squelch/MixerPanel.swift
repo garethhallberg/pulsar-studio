@@ -73,59 +73,58 @@ struct MixerPanel: View {
 
 // MARK: - Meters
 
-/// Limit redraws to the meters. The audio host keeps measuring with this window closed.
+/// Two columns of lamps. The audio host keeps measuring with this window closed.
 private struct LevelLadder: View {
     let channel: Int
-    private let count = 16
-
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 1 / 30)) { _ in
-            let sides = [height(0), height(1)]
-            Canvas { ctx, size in
-                let pitch = (size.height - 8) / CGFloat(count)
-                for side in 0..<2 {
-                    for i in 0..<count {
-                        // Counted from the bottom: -60 dB up to +3, with red from 1 dB below full scale.
-                        let at = Double(i) / Double(count)
-                        let colour = at > 0.93 ? Metal.hot : at > 0.8 ? Metal.lamp : tone(0x7FD06A)
-                        let box = CGRect(x: 4 + CGFloat(side) * 11, y: size.height - 4 - CGFloat(i + 1) * pitch,
-                                         width: 8, height: pitch - 2)
-                        ctx.fill(Path(roundedRect: box, cornerRadius: 1.5), with: .color(colour.opacity(sides[side] > at ? 1 : 0.16)))
-                    }
-                }
-            }
+        HStack(spacing: 3) {
+            ForEach(0..<2) { side in Live { LadderSide(channel: channel, side: side) }.frame(width: 8) }
         }
+        .padding(4)
         .frame(width: 27)
         .background(RoundedRectangle(cornerRadius: 4).fill(tone(0x0A0B0C)).shadow(color: .white.opacity(0.7), radius: 0, y: 1))
         .allowsHitTesting(false).accessibilityHidden(true)
     }
+}
 
-    private func height(_ side: Int) -> Double {
-        let peak = Double(mixer_meter(UInt32(2 * channel + side)))
-        guard peak.isFinite, peak > 0 else { return 0 }
-        return min(1, max(0, (20 * log10(peak) + 60) / 63))
+private struct LadderSide: View {
+    let channel: Int
+    let side: Int
+    var body: some View {
+        let lit = Int(Meters.shared(.ladder(channel: channel, side: side)))
+        Canvas { ctx, size in
+            let pitch = size.height / 16
+            for i in 0..<16 {
+                // Counted from the bottom, with red from 1 dB below full scale.
+                let colour = i > 14 ? Metal.hot : i > 12 ? Metal.lamp : tone(0x7FD06A)
+                let box = CGRect(x: 0, y: size.height - CGFloat(i + 1) * pitch, width: size.width, height: pitch - 2)
+                ctx.fill(Path(roundedRect: box, cornerRadius: 1.5), with: .color(colour.opacity(i < lit ? 1 : 0.16)))
+            }
+        }
     }
 }
 
 private struct Loudness: View {
+    var body: some View {
+        HStack(spacing: 0) { ForEach(0..<5) { i in Live { LoudnessNumber(i: i) } } }
+            .frame(maxWidth: .infinity, maxHeight: .infinity).modifier(SmokedGlass())
+    }
+}
+
+private struct LoudnessNumber: View {
+    let i: Int
     private static let titles = ["MOMENT", "SHORT", "OVERALL", "TRUE PK", "RANGE"]
     private static let help = ["Momentary loudness, LUFS", "Short-term loudness, LUFS", "Loudness since Start, LUFS",
                                "True peak, dBTP", "Loudness range, LU"]
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 0.2)) { _ in
-            HStack(spacing: 0) {
-                ForEach(0..<5) { i in
-                    let v = mixer_meter(UInt32(46 + i))
-                    let quiet = v <= -199 || (i == 4 && mixer_meter(48) <= -199)
-                    VStack(spacing: 2) {
-                        Text(Self.titles[i]).font(mono(12)).foregroundStyle(tone(0xC9A878))
-                        Text(quiet ? "––" : String(format: "%.1f", v)).font(mono(21))
-                            .foregroundStyle(i == 3 && !quiet && v > -1 ? tone(0xFF9A80) : tone(0xFFCF7A))
-                    }.lineLimit(1).frame(maxWidth: .infinity).help(Self.help[i])
-                        .accessibilityElement(children: .combine)
-                }
-            }
-        }.frame(maxWidth: .infinity, maxHeight: .infinity).modifier(SmokedGlass())
+        let v = Meters.shared(.loudness(i))
+        let quiet = v <= -199 || (i == 4 && Meters.shared(.loudness(2)) <= -199)
+        VStack(spacing: 2) {
+            Text(Self.titles[i]).font(mono(12)).foregroundStyle(tone(0xC9A878))
+            Text(quiet ? "––" : String(format: "%.1f", v)).font(mono(21))
+                .foregroundStyle(i == 3 && !quiet && v > -1 ? tone(0xFF9A80) : tone(0xFFCF7A))
+        }.lineLimit(1).frame(maxWidth: .infinity, maxHeight: .infinity).help(Self.help[i])
+            .accessibilityElement(children: .combine)
     }
 }
 
@@ -133,36 +132,40 @@ private struct Loudness: View {
 private struct ReductionMeter: View {
     let index: Int
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 0.1)) { _ in
-            let raw = Double(mixer_meter(UInt32(index)))
-            let amount = raw.isFinite ? max(0, raw) : 0
-            Canvas { ctx, size in
-                let pivot = CGPoint(x: size.width / 2, y: size.height * 1.2)
-                func at(_ share: Double, _ radius: CGFloat) -> CGPoint {
-                    let a = (-50 - 80 * share) * Double.pi / 180
-                    return CGPoint(x: pivot.x + radius * CGFloat(cos(a)), y: pivot.y + radius * CGFloat(sin(a)))
-                }
-                let reach = size.height * 0.82
-                for i in 0...8 {
-                    var tick = Path()
-                    tick.move(to: at(Double(i) / 8, reach))
-                    tick.addLine(to: at(Double(i) / 8, reach + (i % 2 == 0 ? 8 : 5)))
-                    ctx.stroke(tick, with: .color(tone(0x29211A)), lineWidth: 1.5)
-                }
-                ctx.draw(Text(String(format: "GR %.1f dB", amount)).font(condensed(13)).foregroundStyle(tone(0x29211A)),
-                         at: CGPoint(x: size.width / 2, y: size.height - 11))
-                var needle = Path()
-                // Sixteen decibels is the whole scale.
-                needle.move(to: at(min(1, amount / 16), size.height * 0.52))
-                needle.addLine(to: at(min(1, amount / 16), reach + 4))
-                ctx.stroke(needle, with: .color(Bake.trace), lineWidth: 2)
-            }
-            .accessibilityLabel(String(format: "Gain reduction %.1f decibels", amount))
-        }
+        Live { ReductionNeedle(index: index) }
         .background(RadialGradient(colors: [tone(0xFFF2C9), tone(0xE6D094)], center: .bottom, startRadius: 0, endRadius: 90))
         .clipShape(RoundedRectangle(cornerRadius: 5))
         .background(RoundedRectangle(cornerRadius: 7).fill(tone(0x17181B)).padding(-3))
         .allowsHitTesting(false)
+    }
+}
+
+private struct ReductionNeedle: View {
+    let index: Int
+    var body: some View {
+        let amount = Meters.shared(.reduction(index))
+        Canvas { ctx, size in
+            let pivot = CGPoint(x: size.width / 2, y: size.height * 1.2)
+            func at(_ share: Double, _ radius: CGFloat) -> CGPoint {
+                let a = (-50 - 80 * share) * Double.pi / 180
+                return CGPoint(x: pivot.x + radius * CGFloat(cos(a)), y: pivot.y + radius * CGFloat(sin(a)))
+            }
+            let reach = size.height * 0.82
+            for i in 0...8 {
+                var tick = Path()
+                tick.move(to: at(Double(i) / 8, reach))
+                tick.addLine(to: at(Double(i) / 8, reach + (i % 2 == 0 ? 8 : 5)))
+                ctx.stroke(tick, with: .color(tone(0x29211A)), lineWidth: 1.5)
+            }
+            ctx.draw(Text(String(format: "GR %.1f dB", amount)).font(condensed(13)).foregroundStyle(tone(0x29211A)),
+                     at: CGPoint(x: size.width / 2, y: size.height - 11))
+            var needle = Path()
+            // Sixteen decibels is the whole scale.
+            needle.move(to: at(min(1, amount / 16), size.height * 0.52))
+            needle.addLine(to: at(min(1, amount / 16), reach + 4))
+            ctx.stroke(needle, with: .color(Bake.trace), lineWidth: 2)
+        }
+        .accessibilityLabel(String(format: "Gain reduction %.1f decibels", amount))
     }
 }
 
@@ -759,14 +762,6 @@ private struct GlueUnit: View {
 private struct WallUnit: View {
     @Environment(Studio.self) private var s
 
-    private func window(_ value: String, _ unit: String, _ colour: Color) -> some View {
-        VStack(spacing: 2) {
-            Text(value).font(mono(18)).foregroundStyle(colour)
-            Text(unit).font(mono(11)).foregroundStyle(tone(0xC9A878))
-        }.lineLimit(1).frame(maxWidth: .infinity, maxHeight: .infinity).modifier(SmokedGlass())
-            .accessibilityElement(children: .combine)
-    }
-
     var body: some View {
         let fx = EffectValues(studio: s, i: 3)
         let ceiling = fx(1)
@@ -780,10 +775,27 @@ private struct WallUnit: View {
                      turn: { next in fx.set(1, 12 * next - 12) }).position(x: 92, y: 122)
             Text("CEILING").font(mono(13)).tracking(2).foregroundStyle(.white).lineLimit(1)
                 .accessibilityHidden(true).place(32, 190, 120, 20)
-            window(String(format: "%.1f", ceiling), "dBTP", tone(0xFFCF7A)).place(170, 66, 94, 52)
-            TimelineView(.periodic(from: .now, by: 0.1)) { _ in
-                window(String(format: "%.1f", max(0, mixer_meter(17))), "GR dB", tone(0xFF9A80))
-            }.place(170, 142, 94, 52)
+            WallWindow(value: String(format: "%.1f", ceiling), unit: "dBTP", colour: tone(0xFFCF7A)).place(170, 66, 94, 52)
+            Live { WallReduction() }.place(170, 142, 94, 52)
         }
+    }
+}
+
+private struct WallReduction: View {
+    var body: some View {
+        WallWindow(value: String(format: "%.1f", Meters.shared(.reduction(17))), unit: "GR dB", colour: tone(0xFF9A80))
+    }
+}
+
+private struct WallWindow: View {
+    let value: String
+    let unit: String
+    let colour: Color
+    var body: some View {
+        VStack(spacing: 2) {
+            Text(value).font(mono(18)).foregroundStyle(colour)
+            Text(unit).font(mono(11)).foregroundStyle(tone(0xC9A878))
+        }.lineLimit(1).frame(maxWidth: .infinity, maxHeight: .infinity).modifier(SmokedGlass())
+            .accessibilityElement(children: .combine)
     }
 }

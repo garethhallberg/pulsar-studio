@@ -574,33 +574,27 @@ private struct VUFace: View {
     }
 }
 
-private struct VUNeedle: Shape {
-    var level: Double
-    var animatableData: Double {
-        get { level }
-        set { level = newValue }
-    }
-    func path(in rect: CGRect) -> Path {
-        var p = Path()
-        p.move(to: VU.point(level, 20))
-        p.addLine(to: VU.point(level, 134))
-        return p
+private struct VUNeedle: View {
+    let channel: Int
+    var body: some View {
+        let level = Meters.shared(.needle(channel))
+        Canvas { ctx, _ in
+            var needle = Path()
+            needle.move(to: VU.point(level, 20))
+            needle.addLine(to: VU.point(level, 134))
+            ctx.stroke(needle.offsetBy(dx: 5, dy: 3), with: .color(.black.opacity(0.2)), lineWidth: 2.5)
+            ctx.stroke(needle, with: .color(tone(0x15110D)), lineWidth: 2)
+        }
     }
 }
 
-/// Limit redraws to the needle. The audio host keeps measuring with the window closed.
+/// Only the needle redraws. The audio host keeps measuring with the window closed.
 struct VUMeter: View {
     let channel: Int
     var body: some View {
         ZStack {
             VUFace()
-            TimelineView(.periodic(from: .now, by: 1 / 30)) { _ in
-                let left = mixer_meter(UInt32(2 * channel)), right = mixer_meter(UInt32(2 * channel + 1))
-                let level = VU.travel(peak: Double(max(left, right)))
-                VUNeedle(level: level).stroke(tone(0x15110D), lineWidth: 2)
-                    .shadow(color: .black.opacity(0.25), radius: 0.5, x: 5, y: 3)
-                    .animation(.easeOut(duration: 0.16), value: level)
-            }
+            Live { VUNeedle(channel: channel) }
             Rectangle().fill(tone(0x17181B)).frame(height: 18).frame(maxHeight: .infinity, alignment: .bottom)
             LinearGradient(stops: [.init(color: .white.opacity(0.24), location: 0),
                                    .init(color: .white.opacity(0.18), location: 0.42),

@@ -9,7 +9,7 @@
 use crate::chorus::Chorus;
 use crate::env::Adsr;
 use crate::filter::{Ladder4, Svf, SvfMode};
-use crate::math::{clamp, mtof, powf};
+use crate::math::{clamp, powf, Power};
 use crate::noise::Noise;
 use crate::smooth::Smoothed;
 
@@ -93,6 +93,10 @@ struct Voice {
     gate: Adsr,
     filter: Ladder4,
     noise: Noise,
+    pitch: Power,
+    bend: Power,
+    track: Power,
+    sweep: Power,
 }
 
 impl Voice {
@@ -113,6 +117,10 @@ impl Voice {
             gate: Adsr::new(),
             filter: Ladder4::new(),
             noise: Noise::new(seed),
+            pitch: Power::new(),
+            bend: Power::new(),
+            track: Power::new(),
+            sweep: Power::new(),
         }
     }
 }
@@ -139,6 +147,8 @@ pub struct Juno {
     hpf: Svf,
     chorus: Chorus,
     level: Smoothed,
+    rate: Power,
+    cut: Power,
 }
 
 impl Juno {
@@ -152,6 +162,8 @@ impl Juno {
             hpf: Svf::new(),
             chorus: Chorus::new(),
             level: Smoothed::new(0.8),
+            rate: Power::new(),
+            cut: Power::new(),
         }
     }
 
@@ -243,14 +255,14 @@ impl Juno {
     #[inline]
     pub fn tick(&mut self) -> (f32, f32) {
         let p = self.params;
-        self.lfo_phase += (0.1 * powf(2.0, p.lfo_rate * 6.0)) / self.sr;
+        self.lfo_phase += (0.1 * self.rate.of(2.0, p.lfo_rate * 6.0)) / self.sr;
         if self.lfo_phase >= 1.0 {
             self.lfo_phase -= 1.0;
         }
         let lfo = 4.0 * (self.lfo_phase - 0.5).abs() - 1.0;
         let inv_sr = 1.0 / self.sr;
         let k = p.resonance * 3.8;
-        let base_cut = 30.0 * powf(2.0, p.cutoff * 9.2);
+        let base_cut = 30.0 * self.cut.of(2.0, p.cutoff * 9.2);
 
         let mut sum = 0.0;
         for v in self.voices.iter_mut() {
@@ -262,7 +274,7 @@ impl Juno {
             let amp = if p.vca_gate { g } else { e };
             v.lfo_ramp = (v.lfo_ramp + v.lfo_ramp_step).min(1.0);
             let vib = lfo * v.lfo_ramp;
-            let f = mtof(v.note as f32) * powf(2.0, p.dco_lfo * 0.05 * vib);
+            let f = 440.0 * v.pitch.of(2.0, (v.note as f32 - 69.0) / 12.0) * v.bend.of(2.0, p.dco_lfo * 0.05 * vib);
             let dt = (f * inv_sr).min(0.45);
 
             let t = v.phase;
@@ -305,8 +317,8 @@ impl Juno {
                 x += v.noise.tick() * p.noise * 0.6;
             }
 
-            let track = powf(2.0, p.kybd * (v.note - 60) as f32 / 12.0);
-            let fc = base_cut * track * powf(2.0, p.env * 6.0 * e + p.vcf_lfo * 2.0 * vib);
+            let track = v.track.of(2.0, p.kybd * (v.note - 60) as f32 / 12.0);
+            let fc = base_cut * track * v.sweep.of(2.0, p.env * 6.0 * e + p.vcf_lfo * 2.0 * vib);
             let y = v.filter.tick(x * 0.3, fc, k);
             sum += y * amp * v.vel;
         }

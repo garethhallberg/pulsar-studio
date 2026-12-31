@@ -4,8 +4,14 @@ import SwiftUI
 @Observable @MainActor final class Playback {
     var cuedEntry: Int?
     private(set) var running = false
-    private(set) var position: Int64 = -1
-    private var stepBase = 0
+    /// The engine packs all of this into one number that changes on every step. Each part is
+    /// kept separately, so a view showing the tempo isn't redrawn by the steps.
+    private(set) var globalStep = -1
+    private var banks = -1
+    private var part = 0
+    private(set) var tempo: Int?
+    @ObservationIgnored private(set) var position: Int64 = -1
+    @ObservationIgnored private var stepBase = 0
     @ObservationIgnored private var monitor: Task<Void, Never>?
 
     func reset(running: Bool, offline: Bool) {
@@ -14,6 +20,7 @@ import SwiftUI
         self.running = running
         position = -1
         stepBase = 0
+        unpack()
         guard running && !offline else { return }
         monitor = Task { [weak self] in
             while !Task.isCancelled {
@@ -34,21 +41,32 @@ import SwiftUI
         if next >= 0 && position >= 0 && (position >> 45) - (next >> 45) > 131072 {
             stepBase += 1 << 18
         }
-        if next != position { position = next }
+        guard next != position else { return }
+        position = next
+        unpack()
+    }
+
+    private func unpack() {
+        func set<T: Equatable>(_ path: ReferenceWritableKeyPath<Playback, T>, _ value: T) {
+            if self[keyPath: path] != value { self[keyPath: path] = value }
+        }
+        let playing = position >= 0
+        set(\.globalStep, playing ? stepBase + Int(position >> 45) : -1)
+        set(\.banks, playing ? Int(position & 0xfffff) : -1)
+        set(\.part, playing ? Int(position >> 20) & 0x1ffff : 0)
+        set(\.tempo, playing ? Int(position >> 37) & 255 : nil)
     }
 
     // The bridge packs six base-nine digits, with 8 for a silent part.
     func playingBank(_ divisor: Int) -> Int {
-        guard running && position >= 0 else { return -1 }
-        let bank = Int(position & 0xfffff) / divisor % 9
+        guard running && banks >= 0 else { return -1 }
+        let bank = banks / divisor % 9
         return bank == 8 ? 15 : bank
     }
-    var globalStep: Int { position < 0 ? -1 : stepBase + Int(position >> 45) }
-    var hasPart: Bool { position >= 0 && (position & (1 << 36)) != 0 }
-    var orderIndex: Int { hasPart ? Int(position >> 30) & 63 : 0 }
-    var sectionIndex: Int { hasPart ? Int(position >> 26) & 15 : -1 }
-    var barIndex: Int { hasPart ? Int(position >> 20) & 63 : 0 }
-    var tempo: Int? { position >= 0 ? Int(position >> 37) & 255 : nil }
+    var hasPart: Bool { part & (1 << 16) != 0 }
+    var orderIndex: Int { hasPart ? part >> 10 & 63 : 0 }
+    var sectionIndex: Int { hasPart ? part >> 6 & 15 : -1 }
+    var barIndex: Int { hasPart ? part & 63 : 0 }
 }
 
 extension Studio {

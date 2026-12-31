@@ -171,29 +171,34 @@ private struct Valves: View {
     let drive: Double
     let meter: Int
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 1 / 24)) { _ in
-            let raw = Double(mixer_meter(UInt32(meter)))
-            let heat = raw.isFinite ? min(1, max(0, raw)) : 0
-            let glow = on ? 0.18 + 0.42 * drive + 0.4 * heat : 0
-            Canvas { ctx, size in
-                let pen = Pen(ctx: ctx)
-                for (i, share) in [1.0, 0.85, 1.0].enumerated() {
-                    let x = 24 + CGFloat(i) * 36
-                    ctx.fill(Path(ellipseIn: CGRect(x: x - 27, y: 17, width: 54, height: 54)), with: .radialGradient(
-                        Gradient(colors: [tone(0xFFF2C0), tone(0xFF9A2E), tone(0xFF4A10).opacity(0)].map { $0.opacity(glow * share) }),
-                        center: CGPoint(x: x, y: 44), startRadius: 0, endRadius: 27))
-                    let glass = Path(svg: "M\(x - 11) 60V24C\(x - 11) 10 \(x + 11) 10 \(x + 11) 24V60Z")
-                    ctx.fill(glass, with: .color(tone(0xFFE6C8).opacity(0.13)))
-                    ctx.stroke(glass, with: .color(tone(0xFFF0DC).opacity(0.6)), lineWidth: 1.4)
-                    pen.line("M\(x - 5) 56V32H\(x + 5)V56M\(x) 32V22", glow > 0 ? tone(0xFFCF7A) : tone(0x6A5A48), 1.6)
-                    pen.box(x - 12, 58, 24, 7, tone(0x2A2320))
-                }
-            }
-        }
+        Live { ValveGlow(on: on, drive: drive, meter: meter) }
         .background(LinearGradient(colors: [tone(0x120A07), tone(0x2A120A)], startPoint: .top, endPoint: .bottom))
         .clipShape(RoundedRectangle(cornerRadius: 5))
         .background(RoundedRectangle(cornerRadius: 8).fill(tone(0x1A1412)).padding(-3))
         .allowsHitTesting(false).accessibilityHidden(true)
+    }
+}
+
+private struct ValveGlow: View {
+    let on: Bool
+    let drive: Double
+    let meter: Int
+    var body: some View {
+        let glow = on ? 0.18 + 0.42 * drive + 0.4 * Meters.shared(.heat(meter)) : 0
+        Canvas { ctx, size in
+            let pen = Pen(ctx: ctx)
+            for (i, share) in [1.0, 0.85, 1.0].enumerated() {
+                let x = 24 + CGFloat(i) * 36
+                ctx.fill(Path(ellipseIn: CGRect(x: x - 27, y: 17, width: 54, height: 54)), with: .radialGradient(
+                    Gradient(colors: [tone(0xFFF2C0), tone(0xFF9A2E), tone(0xFF4A10).opacity(0)].map { $0.opacity(glow * share) }),
+                    center: CGPoint(x: x, y: 44), startRadius: 0, endRadius: 27))
+                let glass = Path(svg: "M\(x - 11) 60V24C\(x - 11) 10 \(x + 11) 10 \(x + 11) 24V60Z")
+                ctx.fill(glass, with: .color(tone(0xFFE6C8).opacity(0.13)))
+                ctx.stroke(glass, with: .color(tone(0xFFF0DC).opacity(0.6)), lineWidth: 1.4)
+                pen.line("M\(x - 5) 56V32H\(x + 5)V56M\(x) 32V22", glow > 0 ? tone(0xFFCF7A) : tone(0x6A5A48), 1.6)
+                pen.box(x - 12, 58, 24, 7, tone(0x2A2320))
+            }
+        }
     }
 }
 
@@ -249,6 +254,19 @@ private struct Notches: View {
     let depth: Double
     let mix: Double
     let meter: Int
+    var body: some View {
+        Live { NotchCurves(on: on, depth: depth, mix: mix, meter: meter) }
+        .background(tone(0x1C0A30)).clipShape(RoundedRectangle(cornerRadius: 32))
+        .background(RoundedRectangle(cornerRadius: 35).fill(tone(0x260E40)).padding(-3))
+        .allowsHitTesting(false).accessibilityHidden(true)
+    }
+}
+
+private struct NotchCurves: View {
+    let on: Bool
+    let depth: Double
+    let mix: Double
+    let meter: Int
 
     private func curve(_ size: CGSize, _ phase: Double) -> Path {
         // Octaves either side of the middle, for eight equal stages.
@@ -269,17 +287,11 @@ private struct Notches: View {
     }
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 1 / 24)) { _ in
-            let raw = Double(mixer_meter(UInt32(meter)))
-            let phase = raw.isFinite ? raw : 0
-            Canvas { ctx, size in
-                ctx.stroke(curve(size, phase + 0.25), with: .color(tone(0xF04F78).opacity(on ? 0.9 : 0.25)), lineWidth: 1.4)
-                ctx.stroke(curve(size, phase), with: .color(tone(0xFFC145).opacity(on ? 1 : 0.3)),
-                           style: StrokeStyle(lineWidth: 2.5, lineJoin: .round))
-            }
+        let phase = Meters.shared(.sweep(meter))
+        Canvas { ctx, size in
+            ctx.stroke(curve(size, phase + 0.25), with: .color(tone(0xF04F78).opacity(on ? 0.9 : 0.25)), lineWidth: 1.4)
+            ctx.stroke(curve(size, phase), with: .color(tone(0xFFC145).opacity(on ? 1 : 0.3)),
+                       style: StrokeStyle(lineWidth: 2.5, lineJoin: .round))
         }
-        .background(tone(0x1C0A30)).clipShape(RoundedRectangle(cornerRadius: 32))
-        .background(RoundedRectangle(cornerRadius: 35).fill(tone(0x260E40)).padding(-3))
-        .allowsHitTesting(false).accessibilityHidden(true)
     }
 }

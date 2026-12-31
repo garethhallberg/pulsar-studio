@@ -376,6 +376,42 @@ extension Studio {
     try requireCheck(Performance(take.fields)?.events.count == take.events.count)
 }
 
+/// Displays redraw while there is sound and leave the app idle once it has died away.
+@MainActor func checkMeters() throws {
+    let s = Studio(testRate: 48000)
+    s.connect()
+    defer { s.shutdown(); Meters.shared.forget() }
+    let meters = Meters.shared
+    meters.forget()
+    s.editMix {
+        $0.strips[0].slots[0].present = true
+        $0.strips[2].pedals[0] = Pedal(.scorch)
+        $0.strips[3].pedals[0] = Pedal(.swirl)
+    }
+    // Everything the Mixer and Studio windows show.
+    for channel in 0..<8 {
+        _ = meters(.needle(channel))
+        for side in 0..<2 { _ = meters(.ladder(channel: channel, side: side)) }
+    }
+    for i in 0..<5 { _ = meters(.loudness(i)) }
+    for index in [16, 17, 18] { _ = meters(.reduction(index)) }
+    _ = meters(.heat(26))
+    _ = meters(.sweep(30))
+    func run(_ ticks: Int) -> Int {
+        (0..<ticks).reduce(0) { sum, _ in
+            _ = studio_test_rms(2400)
+            return sum + meters.tick()
+        }
+    }
+    s.transport()
+    try requireCheck(run(40) > 40 && meters(.needle(7)) > 0.05 && meters(.ladder(channel: 0, side: 0)) > 4)
+    s.transport()
+    for _ in 0..<12 { _ = studio_test_rms(192000) } // Echo, hall and the loudness windows run out.
+    _ = run(60)
+    try requireCheck(run(40) == 0, "A silent studio is still redrawing")
+    try requireCheck(meters(.needle(7)) == 0 && meters(.ladder(channel: 7, side: 1)) == 0)
+}
+
 @MainActor func checkSnapshots(_ url: URL) throws {
     let s = Studio(testRate: 48000)
     s.connect()
@@ -384,6 +420,7 @@ extension Studio {
     s.bypassSendsForTest()
     _ = NSApplication.shared
     func draw<V: View>(_ view: V, to file: URL) throws {
+        Meters.shared.forget()
         let renderer = ImageRenderer(content: view.environment(s).preferredColorScheme(.dark))
         guard let image = renderer.cgImage,
               let png = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]) else {

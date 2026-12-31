@@ -163,6 +163,19 @@ struct Launcher: View {
     }
 }
 
+/// Sixteen lamps that follow the beat. Its own view, so a step redraws nothing else.
+private struct BeatLamps: View {
+    @Environment(Studio.self) private var studio
+    var body: some View {
+        let beat = studio.globalStep >= 0 ? studio.globalStep % 16 : -1
+        HStack(spacing: 6) {
+            ForEach(0..<16) { i in
+                RoundedRectangle(cornerRadius: 3).fill(Metal.lamp.opacity(beat == i ? 1 : i % 4 == 0 ? 0.4 : 0.16))
+            }
+        }
+    }
+}
+
 /// Song, take and beat on smoked glass.
 private struct StudioGlass: View {
     @Environment(Studio.self) private var studio
@@ -186,18 +199,11 @@ private struct StudioGlass: View {
                     Text(now.detail).font(mono(13)).foregroundStyle(tone(0xE9CF9F))
                 }
             }.minimumScaleFactor(0.75)
-            HStack(spacing: 6) {
-                ForEach(0..<16) { i in
-                    RoundedRectangle(cornerRadius: 3)
-                        .fill(Metal.lamp.opacity(beat == i ? 1 : i % 4 == 0 ? 0.4 : 0.16)).frame(height: 10)
-                }
-            }.accessibilityHidden(true)
+            Live { BeatLamps() }.frame(height: 10).accessibilityHidden(true)
         }
         .lineLimit(1).padding(.horizontal, 18)
         .frame(maxWidth: .infinity, maxHeight: .infinity).modifier(SmokedGlass())
     }
-
-    private var beat: Int { studio.globalStep >= 0 ? studio.globalStep % 16 : -1 }
 
     private var take: String {
         if studio.deck.recording { return "● Pass \((studio.deck.take?.passes ?? 0) + 1), bar \(max(0, studio.globalStep) / 16 + 1)" }
