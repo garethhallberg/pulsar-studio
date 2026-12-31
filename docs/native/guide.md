@@ -440,7 +440,7 @@ Try bringing the bass in halfway through a beat. Start with a drum and bass patt
 1. Stop playback. Open **Mixer** (**⌘7**), turn the Squelch-03 fader down and leave the drum fader up. Put Studio (**⌘0**) beside Mixer.
 2. Click **Record** in Studio. Playback starts immediately from the first beat. Let the drums play for a bar, then slowly bring up the bass. Try a mute or a filter sweep.
 3. Press **Space** or click **Stop**. Studio shows how many moves you made. **Play Take** lights up.
-4. Press **Space** again. Listen for the drums alone, then the bass coming in. The engine replays the moves while the controls stay in place. Playback continues after the last move. Stop to return to the panel settings.
+4. Press **Space** again. Listen for the drums alone, then the bass coming in. The take plays in whichever mode is lit, so choose **Song** to hear it over your arrangement or **Pattern** to hear it over a loop. The engine replays the moves while the controls stay in place. Playback continues after the last move. Stop to return to the panel settings.
 5. With playback stopped, switch **Play Take** off and press **Space** to compare the mix with the faders where you left them. Stop, switch **Play Take** on again and save with **⌘S**.
 6. To keep the performance as audio, press **⇧⌘E**, select **Take** and click **Export WAV…**. The file runs to the end of the last recorded bar, plus the optional effects tail.
 

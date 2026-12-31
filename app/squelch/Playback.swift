@@ -134,7 +134,7 @@ extension Studio {
                 return
             }
             if let take = activeTake {
-                guard take.play(exporting: false) else { send(false); return }
+                guard take.starting(in: arrangement).play(exporting: false) else { send(false); return }
                 deck.playing = true
                 playback.reset(running: true, offline: offline)
                 return

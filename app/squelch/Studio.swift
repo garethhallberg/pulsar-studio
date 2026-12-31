@@ -116,7 +116,7 @@ import SwiftUI
         copy.install(state)
         guard wav_begin() else { return false }
         copy.syncSession()
-        let ready = state.take?.sounding?.play(exporting: true) ?? true
+        let ready = state.take?.sounding?.starting(in: state.arrangement).play(exporting: true) ?? true
         return wav_finish(copy.error == nil && ready)
     }
 

@@ -155,6 +155,17 @@ struct Performance: Sendable {
         return Performance(initial: initial.filter { !off.contains($0.lane) }, events: kept, end: end)
     }
 
+    /// The moves as Start and an export play them. A take also remembers the mode it was recorded
+    /// in, but the key lit on the panel decides whether you hear the pattern, the song or a cue.
+    func starting(in song: Arrangement) -> Performance {
+        var opening = initial.filter { !$0.setsSection }
+        opening.append(TakeRow(at: 0, kind: 5, args: (Double(song.mode.id), 0, 0, 0, 0)))
+        if song.mode == .live && !song.sections.isEmpty {
+            opening.append(TakeRow(at: 0, kind: 9, args: (Double(song.cue), 0, 0, 0, 0)))
+        }
+        return Performance(initial: opening, events: events, end: end)
+    }
+
     /// The earlier moves to play while `recorded` rows are being recorded. Rows without
     /// moves stay on their panels, so an instrument starts a pass the way it is set up now.
     func backing(recording recorded: Set<Lane>, replacing: Bool) -> Performance? {
@@ -508,7 +519,7 @@ extension Arrangement {
     // drum hits or note-ons here would make them all sound at once.
     func startPlan(at entry: Int, tempo: Double, take: Performance?) -> Performance {
         let start = downbeat(at: entry, tempo: tempo, take: take)
-        var opening = take?.initial ?? []
+        var opening = take?.starting(in: self).initial ?? []
         let events = take?.events ?? []
         let split = events.firstIndex { $0.at >= start.step } ?? events.endIndex
         var latest = [ControlKey: Int]()
