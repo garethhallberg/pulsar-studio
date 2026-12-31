@@ -14,6 +14,8 @@ enum Lettering {
     static func impact(_ size: CGFloat) -> Font { .custom("Impact", size: size) }
     static func rounded(_ size: CGFloat) -> Font { .custom("ArialRoundedMTBold", size: size) }
     static func marker(_ size: CGFloat) -> Font { .custom("MarkerFelt-Wide", size: size) }
+    static func script(_ size: CGFloat) -> Font { .custom("SnellRoundhand-Black", size: size) }
+    static func slab(_ size: CGFloat) -> Font { .custom("Superclarendon-BlackItalic", size: size) }
     static func menlo(_ size: CGFloat) -> Font { .custom("Menlo-Bold", size: size) }
     static func bench(_ size: CGFloat) -> Font { condensed(size, .bold) }
     static func tech(_ size: CGFloat) -> Font { .system(size: size, weight: .bold).width(.expanded) }

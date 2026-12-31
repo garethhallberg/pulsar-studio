@@ -359,32 +359,39 @@ private struct EuclidRing: View {
 
 private struct ScopeScreen: View {
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 1 / 24)) { _ in
-            Canvas { ctx, size in
-                let p = Pen(ctx: ctx)
-                for i in 1..<10 { p.box(CGFloat(i) * 20, 0, 0.7, size.height, tone(0x3F9A63).opacity(0.45)) }
-                for i in 1..<7 { p.box(0, CGFloat(i) * 20, size.width, 0.7, tone(0x3F9A63).opacity(0.45)) }
-                var trace = Path()
-                let middle = size.height / 2
-                for n: UInt32 in 0..<160 {
-                    let x = CGFloat(n) * size.width / 160
-                    trace.move(to: CGPoint(x: x, y: middle - CGFloat(rack_trace(2 * n)) * middle / 6))
-                    trace.addLine(to: CGPoint(x: x, y: middle - CGFloat(rack_trace(2 * n + 1)) * middle / 6 + 0.6))
-                }
-                var glow = ctx
-                glow.addFilter(.shadow(color: tone(0x4DFF88), radius: 4))
-                glow.stroke(trace, with: .color(tone(0x8DFFB0)), lineWidth: 1.8)
+        Live { ScopeTrace() }
+            .onAppear { Meters.shared.watchScope(true) }
+            .onDisappear { Meters.shared.watchScope(false) }
+            .background(RadialGradient(colors: [tone(0x0E3A22), tone(0x03110A)], center: .center, startRadius: 0, endRadius: 120))
+            .overlay {
+                LinearGradient(stops: [.init(color: .white.opacity(0.1), location: 0), .init(color: .white.opacity(0.05), location: 0.4),
+                                       .init(color: .clear, location: 0.402)], startPoint: .topLeading, endPoint: .bottomTrailing)
             }
+            .clipShape(RoundedRectangle(cornerRadius: 26))
+            .background(RoundedRectangle(cornerRadius: 33).fill(tone(0x1A1D1B)).padding(-7))
+            .overlay(RoundedRectangle(cornerRadius: 34).stroke(.white.opacity(0.5)).padding(-7.5))
+            .allowsHitTesting(false).accessibilityLabel("Oscilloscope")
+    }
+}
+
+private struct ScopeTrace: View {
+    var body: some View {
+        let points = Meters.shared.trace
+        Canvas { ctx, size in
+            let p = Pen(ctx: ctx)
+            for i in 1..<10 { p.box(CGFloat(i) * 20, 0, 0.7, size.height, tone(0x3F9A63).opacity(0.45)) }
+            for i in 1..<7 { p.box(0, CGFloat(i) * 20, size.width, 0.7, tone(0x3F9A63).opacity(0.45)) }
+            var trace = Path()
+            let middle = size.height / 2
+            for n in 0..<160 {
+                let x = CGFloat(n) * size.width / 160
+                trace.move(to: CGPoint(x: x, y: middle - CGFloat(points[2 * n]) * middle / 6))
+                trace.addLine(to: CGPoint(x: x, y: middle - CGFloat(points[2 * n + 1]) * middle / 6 + 0.6))
+            }
+            var glow = ctx
+            glow.addFilter(.shadow(color: tone(0x4DFF88), radius: 4))
+            glow.stroke(trace, with: .color(tone(0x8DFFB0)), lineWidth: 1.8)
         }
-        .background(RadialGradient(colors: [tone(0x0E3A22), tone(0x03110A)], center: .center, startRadius: 0, endRadius: 120))
-        .overlay {
-            LinearGradient(stops: [.init(color: .white.opacity(0.1), location: 0), .init(color: .white.opacity(0.05), location: 0.4),
-                                   .init(color: .clear, location: 0.402)], startPoint: .topLeading, endPoint: .bottomTrailing)
-        }
-        .clipShape(RoundedRectangle(cornerRadius: 26))
-        .background(RoundedRectangle(cornerRadius: 33).fill(tone(0x1A1D1B)).padding(-7))
-        .overlay(RoundedRectangle(cornerRadius: 34).stroke(.white.opacity(0.5)).padding(-7.5))
-        .allowsHitTesting(false).accessibilityLabel("Oscilloscope")
     }
 }
 

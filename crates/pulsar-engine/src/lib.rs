@@ -20,6 +20,7 @@ pub mod timed;
 pub mod units;
 
 use mixer::{Mixer, METERS};
+use pulsar_dsp::pedals::Beat;
 use pulsar_dsp::math::clamp;
 use pulsar_dsp::{KIT_808, KIT_909, KIT_VOICES};
 use pulsar_seq::{ArpMode, ChordStep, Clock, NoteStep, CHORD_NOTES, MAX_STEPS};
@@ -64,6 +65,9 @@ pub mod param {
     pub const ORDER: u32 = 401;
     pub const INSERT: u32 = 402;
     pub const INSERT_LAST: u32 = INSERT + crate::inserts::WIDTH * crate::inserts::SLOTS as u32 - 1;
+    /// The second block of insert parameters, for the pedals after Squeeze.
+    pub const PEDAL: u32 = INSERT_LAST + 1;
+    pub const PEDAL_LAST: u32 = PEDAL + crate::inserts::PEDAL_WIDTH * crate::inserts::SLOTS as u32 - 1;
     pub const MOD_KNOB: u32 = 50;
     pub const MOD_INPUT: u32 = 80;
     pub const MOD_STEP: u32 = 100;
@@ -317,7 +321,7 @@ impl Engine {
             return;
         }
         // Mixer strip ids
-        if (u as usize) < mixer::STRIPS && (id < 2 || (param::PAN..=param::DUCK_KEY).contains(&id) || (param::DRIVE..=param::INSERT_LAST).contains(&id)) {
+        if (u as usize) < mixer::STRIPS && (id < 2 || (param::PAN..=param::DUCK_KEY).contains(&id) || (param::DRIVE..=param::PEDAL_LAST).contains(&id)) {
             let st = &mut self.mix.strips[u as usize];
             match id {
                 param::LEVEL => st.level = clamp(v, 0.0, 1.0),
@@ -332,7 +336,7 @@ impl Engine {
                 param::DUCK_DEPTH => st.set_duck_depth(v),
                 param::DUCK_TIME => st.set_duck_time(v),
                 param::DUCK_KEY => st.set_key(v),
-                param::DRIVE..=param::INSERT_LAST => st.board.set(id, v),
+                param::DRIVE..=param::PEDAL_LAST => st.board.set(id, v),
                 _ => {}
             }
             return;
@@ -674,6 +678,7 @@ impl Engine {
     pub fn start(&mut self) {
         // A new play is a new loudness measurement.
         self.mix.loudness.reset();
+        self.mix.restart();
         self.mix.case_keys(None);
         self.timed.clear();
         self.clock.start();
@@ -769,6 +774,7 @@ impl Engine {
                 }
             }
             let beat = self.clock.swung_beats();
+            self.mix.beat = Beat { position: self.clock.position(), step: self.clock.step_samples() };
             let pulse = self.clock.tick();
             if let Some(n) = pulse {
                 if n as i64 == self.stop_at {

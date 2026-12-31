@@ -17,7 +17,7 @@
 
 use crate::env::Adsr;
 use crate::filter::{DcBlock, Ladder4};
-use crate::math::{clamp, mtof, one_pole_coef, powf, tanhf};
+use crate::math::{clamp, one_pole_coef, powf, tanhf, Power};
 use crate::noise::Noise;
 use crate::smooth::Smoothed;
 
@@ -145,6 +145,10 @@ pub struct Orbit {
     glide_coef: f32,
     cutoff: Smoothed,
     vol: Smoothed,
+    rate: Power,
+    tone: Power,
+    base: Power,
+    sweep: Power,
 }
 
 impl Orbit {
@@ -170,6 +174,10 @@ impl Orbit {
             glide_coef: 1.0,
             cutoff: Smoothed::new(0.55),
             vol: Smoothed::new(0.8),
+            rate: Power::new(),
+            tone: Power::new(),
+            base: Power::new(),
+            sweep: Power::new(),
         }
     }
 
@@ -258,7 +266,7 @@ impl Orbit {
         }
 
         // ---- LFO (0.1 to 30 Hz) ----
-        let rate = 0.1 * powf(300.0, clamp(p.lfo_rate, 0.0, 1.0));
+        let rate = 0.1 * self.rate.of(300.0, clamp(p.lfo_rate, 0.0, 1.0));
         self.lfo_phase += rate / self.sr;
         let wrapped = self.lfo_phase >= 1.0;
         if wrapped {
@@ -290,7 +298,7 @@ impl Orbit {
         }
         let octave = (p.range.min(3) as f32 - 1.0) * 12.0;
         let vib = p.vibrato * p.vibrato * 1.5 * lfo;
-        let freq = mtof(self.pitch + octave + p.tune + vib);
+        let freq = 440.0 * self.tone.of(2.0, (self.pitch + octave + p.tune + vib - 69.0) / 12.0);
         let dt = (freq / self.sr).min(0.45);
 
         // ---- oscillator: saw, pulse, sub from one phase ----
@@ -317,9 +325,9 @@ impl Orbit {
         let mix = 0.5 * (p.saw * saw + p.pulse * pul + p.sub * sub + p.noise * noise);
 
         // ---- filter: cutoff 20 Hz to 18 kHz plus modulation in octaves ----
-        let base = 20.0 * powf(900.0, clamp(self.cutoff.tick(), 0.0, 1.0));
+        let base = 20.0 * self.base.of(900.0, clamp(self.cutoff.tick(), 0.0, 1.0));
         let octs = p.env_amt * 7.0 * env + p.vcf_lfo * 3.0 * lfo + p.kybd * (self.pitch + octave - 60.0) / 12.0;
-        let fc = clamp(base * powf(2.0, octs), 20.0, self.sr * 0.45);
+        let fc = clamp(base * self.sweep.of(2.0, octs), 20.0, self.sr * 0.45);
         let k = p.resonance * 4.1;
         let y = self.ladder.tick(mix, fc, k);
 

@@ -465,6 +465,13 @@ fn same_output(info: &OutputInfo) -> bool {
         && device.default_output_config().is_ok_and(|c| c.sample_rate() == info.sample_rate && c.channels() == info.channels)
 }
 
+/// Whether an error means the stream has to be opened again. A late buffer doesn't: the
+/// stream carries on, and reopening it causes a gap and often another late buffer. After a
+/// change of device the stream moves by itself, and `same_output` checks its format.
+fn stream_is_lost(error: cpal::ErrorKind) -> bool {
+    !matches!(error, cpal::ErrorKind::Xrun | cpal::ErrorKind::RealtimeDenied | cpal::ErrorKind::DeviceChanged)
+}
+
 // The channel is used only on stream destruction, never when rendering.
 struct Lease {
     renderer: Option<Renderer>,
@@ -527,7 +534,7 @@ fn open_output(renderer: Option<Renderer>, back: mpsc::Sender<Renderer>, failed:
         .build_output_stream(
             config,
             move |data: &mut [f32], _: &cpal::OutputCallbackInfo| lease.render(data, channels),
-            move |_| failed.store(true, Ordering::Relaxed),
+            move |e| if stream_is_lost(e.kind()) { failed.store(true, Ordering::Relaxed) },
             None,
         )
         .map_err(|e| e.to_string())?;
@@ -667,6 +674,14 @@ mod tests {
             .filter_map(|s| if let Status::Step { n, .. } = s { Some(n) } else { None })
             .last();
         assert_eq!(last_step, Some(-1));
+    }
+
+    #[test]
+    fn only_a_lost_device_reopens_the_stream() {
+        use cpal::ErrorKind;
+        assert!(!stream_is_lost(ErrorKind::Xrun), "a late buffer restarted the audio");
+        assert!(!stream_is_lost(ErrorKind::RealtimeDenied) && !stream_is_lost(ErrorKind::DeviceChanged));
+        assert!(stream_is_lost(ErrorKind::DeviceNotAvailable) && stream_is_lost(ErrorKind::StreamInvalidated));
     }
 
     #[test]

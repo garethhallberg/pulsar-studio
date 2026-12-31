@@ -1,6 +1,6 @@
 # Pulsar Native tutorials
 
-For **Pulsar Native 0.4.1** on Mac. Start with a beat and a bass line, then use them to play a second synth and trigger a recording. Each lesson tells you what to listen for. Go straight to [your first Modular patch](#modular-1-hear-one-cable) or [playing a sample](#play-a-recording).
+For **Pulsar Native 0.5.0** on Mac. Start with a beat and a bass line, then use them to play a second synth and trigger a recording. Each lesson tells you what to listen for. Go straight to [your first Modular patch](#modular-1-hear-one-cable) or [playing a sample](#play-a-recording).
 
 Open this guide from **Help → Pulsar Native Tutorials**. Keep it beside the instrument you’re playing. Click back into a Pulsar window before using keyboard shortcuts.
 
@@ -24,7 +24,7 @@ Open this guide from **Help → Pulsar Native Tutorials**. Keep it beside the in
 
 ![Studio with a level meter, the song display, Record and Start, a strip for each instrument, Mixer and Song](studio-launcher.png)
 
-**Before changing anything**, press **⌘S** to save a copy of your local session as a song. The drum and bass lessons use spare banks. Check yours first. Modular has one current patch. Save the patch as a song before replacing its wiring. Loading another recording into a sample slot replaces the app’s copy. Your original file stays where it was.
+**Before changing anything**, press **⌘S** to save a copy of your local session as a song. The drum and bass lessons use spare banks. Check yours first. Modular has one current patch. [Save it on the shelf](#keep-your-patches) before replacing its wiring. Loading another recording into a sample slot replaces the app’s copy. Your original file stays where it was.
 
 **Coming from Pulsar Studio?** Click an instrument name in Studio to bring its window forward. Closing a window leaves the instrument playing. Use its **Mute** button to silence it. The Studio **Master** knob controls the whole mix. Use **⌘7** to mix. Press **⇧⌘E** to [export a stereo WAV](#export-a-stereo-wav). Click **Record** to [keep a performance](#record-a-performance).
 
@@ -166,7 +166,7 @@ Press **⌘7** or click **Mixer** in Studio. Start a pattern with Pulsar-16 and 
 1. Click **S** on Pulsar-16 to solo the beat. Drag **Pan** left and watch the right meter fall. Double-click Pan to centre it. Click **Clear Solo** to bring the bass back.
 2. Drag the Squelch fader. Check its Level in **⌘3**. The fader and the instrument control move together. **M** mutes a channel. **Mod 1** and **Mod 2** mute separately here. The Modular window’s Mute button acts on both.
 3. Click the **SQUELCH-03** plate at the foot of its strip. Leave **Key** on Kicks and raise **Duck** until you hear the bass dip beneath each kick. Adjust **Time** to hear it recover faster or slower. Return Duck to zero to stop the effect. Click the Key display to choose another source.
-4. Each strip has four insert slots for **Squeeze**, a compressor. [Even out a part with Squeeze](#even-out-a-part-with-squeeze) shows how to use it.
+4. Each strip has four insert slots. Click an empty one to pick a pedal: [Squeeze](#even-out-a-part-with-squeeze) evens out a part, [Scorch](#set-fire-to-a-bass-line-with-scorch) overdrives it and [Swirl](#make-chords-move-with-swirl) makes it move.
 5. Raise **Echo** on Squelch. Mute the strip and listen for repeats dying away. Unmute it. Click **Effects** beside the master fader and change Echo’s time. A dark lamp means the effect is off. Click it to switch the effect on. Knob names on the strips show the value while you point at the knob. Song sections can also switch off Echo or Hall.
 
 ![Master effects with Echo, Hall, Glue and Wall](effects-panel.png)
@@ -179,7 +179,7 @@ Press **⌘7** or click **Mixer** in Studio. Start a pattern with Pulsar-16 and 
 
 Squeeze is a compressor. It turns down the loudest moments of one channel, so the quieter ones come forward. Try it on a drum pattern with a few accents.
 
-1. Press **⌘7** and click the green **PULSAR-16** plate. Click **1 EMPTY**, then **+ SQUEEZE**. Start the pattern.
+1. Press **⌘7** and click the green **PULSAR-16** plate. Click **1 EMPTY**, then the blue **SQUEEZE**. Start the pattern.
 2. Raise **Sustain** until the **GR** needle swings to about **3 to 6 dB** on the loudest hits. GR means gain reduction, how far Squeeze is turning the sound down. Follow the needle rather than the number, because the right setting depends on how loud the channel is.
 3. Set **Attack** to **10 ms**. The click of each drum gets through before Squeeze reacts. Try **0.3 ms** to hear the hits soften, then go back.
 4. Turn **Release** to about **15**. The needle should fall back before the next hit. A high setting holds the sound down between hits.
@@ -194,7 +194,59 @@ Squeeze is a compressor. It turns down the loudest moments of one channel, so th
 | Squelch acid line | 65 | 10 ms | 20 | 60 |
 | Smooth Nova chords | 40 | 30 ms | 50 | 100 |
 
-**Using more than one.** One is enough for most parts. If a part has sharp peaks and also drifts in level, put a fast Squeeze in slot 1 to catch the peaks and a slow one in slot 2 to steady the rest. The sound runs from slot 1 to slot 4. **◀** and **▶** move the chosen Squeeze and **Remove** clears it.
+**Using more than one.** One is enough for most parts. If a part has sharp peaks and also drifts in level, put a fast Squeeze in slot 1 to catch the peaks and a slow one in slot 2 to steady the rest. The sound runs from slot 1 to slot 4. **◀** and **▶** move the chosen pedal and **Remove** clears it.
+
+
+## Set fire to a bass line with Scorch
+
+![Scorch, a cloth-covered overdrive with three glowing valves, on the Squelch-03 channel](scorch-panel.png)
+
+Scorch is an overdrive. It pushes the sound until it distorts, which adds new, brighter notes on top. A Squelch line through one is the sound of acid house at its rudest.
+
+1. Start a Squelch-03 pattern with a few accents and slides. Press **⌘7**, click the **SQUELCH-03** plate, then **1 EMPTY** and **Scorch**.
+2. Turn **Drive** down to **0**, then bring it up slowly. The valves glow brighter as it bites. Around **30%** the line growls. By **70%** it screams.
+3. Turn **Tone** down until the fizz goes and the growl stays. Try **40%** first.
+4. Open Squelch (**⌘3**) beside the Mixer and move **Cutoff**. The filter now changes how the distortion sounds, as well as how bright it is.
+5. Turn **Mix** down to about **60%** if the low notes have lost their weight. That blends some of the clean sound back in.
+6. Click the lamp to compare with Scorch off. Set **Level** so both sound equally loud.
+
+**A place to start**
+
+| For | Drive | Tone | Mix | Level |
+| --- | --- | --- | --- | --- |
+| Acid line | 60% | 45% | 100% | 0 dB |
+| Warm bass | 25% | 30% | 70% | 0 dB |
+| Dirty drums | 35% | 60% | 40% | 0 dB |
+| Wrecked lead | 90% | 55% | 100% | −3 dB |
+
+**Isn’t there a Drive already?** The **DRIVE** knob on every channel is gentler and comes before all four slots. Use it for a little warmth and Scorch when you want to hear the damage.
+
+**Which goes first?** Squeeze before Scorch keeps the distortion even from note to note. Scorch before Squeeze lets accents distort more, then levels them. Try both with **◀** and **▶**.
+
+## Make chords move with Swirl
+
+![Swirl, a striped phaser with a window showing its sweep, on the Nova-6 channel](swirl-panel.png)
+
+Swirl is a phaser. It cuts four narrow gaps in the sound and slides them up and down. You hear a slow whoosh rather than the gaps themselves. It works best on sounds with plenty in them, such as chords and hats.
+
+1. Start a Nova-6 pattern of held chords. Press **⌘7**, click the **NOVA-6** plate, then **1 EMPTY** and **swirl**. The window shows the gaps moving.
+2. With **TEMPO** lit, one sweep lasts as long as **rate** says. Start at **1 BAR**, then try **4 BARS** for something slower.
+3. Turn **depth** up to widen the sweep, then **feedback** to make it sharper and more vocal. Go gently past **60%**.
+4. Leave **mix** at **50%**, where the effect is strongest. All the way up, the gaps disappear.
+5. Click **FREE**. Swirl now runs at its own speed, so the sweep lands somewhere different on each bar. Click **TEMPO** to join the song again.
+
+**A place to start**
+
+| For | Rate | Depth | Feedback | Mix |
+| --- | --- | --- | --- | --- |
+| Drifting chords | 4 BARS | 80% | 30% | 50% |
+| Swishing hats | 2 BARS | 60% | 45% | 50% |
+| Wobbling lead | 1/4 | 40% | 50% | 45% |
+| Out-of-time wash | FREE, 0.15 Hz | 100% | 20% | 50% |
+
+**Headphones help.** The left and right sides sweep a quarter of a turn apart, so the sound moves between your ears.
+
+With **TEMPO** lit, the sweep follows your place in the song, so it sounds the same every time you play and in an exported WAV.
 
 ## Make seven steps move against sixteen
 
@@ -207,7 +259,7 @@ Use the beat and eight-step bass line from the previous lessons. Set Swing to ze
 
 ## Modular 1 — Hear one cable
 
-**Can you make a sound with just one lead?** These six short lessons build on each other. Allow about twenty minutes. Save your current song first. You can stop between lessons and save your practice patch with **⇧⌘S**.
+**Can you make a sound with just one lead?** These six short lessons build on each other. Allow about twenty minutes. Save your current song first. You can stop between lessons and [keep your practice patch](#keep-your-patches).
 
 **Find your way round.** Every module looks as if it came from a different maker, but its name is always at the top, with inputs on the left and outputs on the right. The small coloured bar at the foot shows what kind of module it is. Click **+ Module** for the colour key and the modules you can add. In **Follow SQ**, trace the sound from **VCO A** through the **Filter** and the VCA half of **Env + VCA** to **Output**. The envelope half controls the VCA. To hear the LFO move the filter, connect **Studio CV · Sine → Filter · CV**. Lead colours help you trace individual connections.
 
@@ -266,7 +318,14 @@ Pause Pulsar to compare. The clip adds the pitch lead halfway through.
 3. Turn **Attack** up slowly. Listen for the softer start. Very long attacks can make short notes hard to hear. Return it to about **4%**.
 4. Raise **Release** until the gaps start filling in. Return it to about **8%**. Unplug **Gate** and let the last note fade. Reconnect it to hear the pattern again.
 
-**Save this patch** as “Four notes”. The next experiment replaces its leads.
+**Keep this patch.** The next lesson replaces its leads, so put it on the shelf first.
+
+1. Click **Patches** at the top of Modular. The case makes way for your shelf. Four notes is already there, but this one is yours.
+2. Type **My four notes** beside **This case** and press **Save**. A small copy of your case appears on the shelf.
+3. Click **Patches** again to go back to the case, then click **Clear**. The leads go and the sound stops.
+4. Click **Patches** and double-click **My four notes**. The leads, notes and knobs are back, and so is the tune.
+
+**Try it in another song.** Choose **File → New Song**, turn **Master** down to about **25%** and load My four notes from the shelf. The new song has its own output levels and mute, so turn **Out 1** down to **20%**, unmute Modular and press **Start**.
 
 ## Modular 5 — Make the filter move
 
@@ -296,7 +355,7 @@ You have one rack with two paths to the mixer. Both can share a source or carry 
 
 ![The Modular case with its five starting modules: Studio CV, VCO A, Filter, Env + VCA and Output, joined by the six Follow SQ leads](modular-panel.png)
 
-Press **⌘6**. If you want to keep your current wiring, save a copy with **⇧⌘S**. **Follow SQ** and **Drone** replace all leads. **Clear** removes all leads. These controls leave the knobs alone.
+Press **⌘6**. If you want to keep your current wiring, [save it on the shelf](#keep-your-patches). **Follow SQ** and **Drone** replace all leads. **Clear** removes all leads. These controls leave the knobs alone.
 
 1. Choose **Follow SQ**, check that the lamp on the **Mute** key is off and start playback with a sounding Squelch pattern.
 2. In Studio, mute Squelch. You should still hear the Modular voice following the bass notes. The mute silences the bass audio while its pitch and gate still reach **Studio CV**.
@@ -315,6 +374,24 @@ To build the same voice yourself, click **Clear** and make these six connections
 | Env + VCA · VCA | Output · Out 1 |
 
 If the notes run together, shorten **Release**. To hear a continuous tone instead, choose **Drone**. Keep Master low when trying new patches.
+
+## Keep your patches
+
+The shelf in Modular keeps patches on this Mac, ready to load into any song. It starts with five: **Follow the bass**, **Four notes**, **Filter sweep**, **Two outputs** and **Its own melody**.
+
+![My Patches with the five starter cases on oak shelves, each showing its own modules and leads](patch-shelf.png)
+
+1. Press **⌘6** and click **Patches**. Each case on the shelf shows that patch’s own modules and leads.
+2. To keep what you’re working on, type a name beside **This case** and press **Save**. If a patch already has that name, Pulsar asks before replacing it.
+3. To load a patch, double-click it, or click it once and press **Load patch**. You can do this while playing.
+4. Changed your mind? Click **Patches** and then **↶ Put back my last case**. It returns the case you had before loading, along with any changes you’d made. Press it again to swap back. It works until you quit or open another song.
+5. **Rename** lets you type on the brass plate. Press **Return** to finish or **Esc** to leave it as it was. **Delete** asks first.
+
+**What’s in a patch?** The modules and where they sit, the leads, every knob, the Conductor settings and all eight Sequence banks. The Out 1 and Out 2 levels, the mutes and the song order belong to the song, so loading a patch leaves them alone.
+
+**Patches with recordings.** A patch remembers the names of the recordings in Sample A and Sample B but doesn’t keep the sound. If one is missing, the shelf tells you which file to load. Save the song as well to keep the recordings themselves.
+
+You can’t load a patch while recording a take.
 
 ## Play a recording
 
@@ -399,6 +476,7 @@ Export starts on the first downbeat and uses the current mix, including unsaved 
 | The filter is silent | Patch VCO A Saw to Filter **Signal**. **CV** controls the cutoff. Connect Low to Out 1 and start at low volume for a continuous tone. |
 | A lead is visible but the case is silent | Trace backwards from Out 1 or Out 2. A VCA needs both audio and a control signal at CV. Check that Modular is unmuted. |
 | A recording plays only its first instant | Unplug Trig and click Play. A repeated gate restarts the sample each time. |
+| Load patch is greyed out | Click a patch first. If you’re recording a take, stop. |
 | A module is missing from the + Module list | Look further down or across the rack. The list shows modules you can still add. |
 | A studio signal stays silent | Check the source pattern and the selected banks for both the source and Modular. Use **Orbit + Nova** for pitch and gate, or **Vector-9** for drum triggers. |
 | Space scrolls the guide | Click a Pulsar window first. |

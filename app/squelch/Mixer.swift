@@ -7,12 +7,49 @@ struct Squeeze: Sendable, Equatable {
     var controls: [Double] { [present && on ? 1 : 0, sustain, attack, release, mix, level] }
 }
 
+/// A pedal added after Squeeze. Each slot can hold one of these or a Squeeze.
+struct Pedal: Sendable, Equatable {
+    /// The names are saved in songs and the numbers go to the engine, so never change either.
+    enum Kind: Int, CaseIterable, Sendable {
+        case none, scorch, swirl
+        var key: String { ["none", "scorch", "swirl"][rawValue] }
+        var fields: [String] {
+            switch self {
+            case .none: []
+            case .scorch: ["drive", "tone", "mix", "level"]
+            case .swirl: ["rate", "depth", "feedback", "mix"]
+            }
+        }
+    }
+    var kind = Kind.none, on = true
+    /// In the order of `Kind.fields`.
+    var knobs = [0.5, 0.5, 1, 0.5]
+    /// Swirl keeps time with the song.
+    var follow = true
+
+    init(_ kind: Kind = .none) {
+        self.kind = kind
+        if kind == .swirl { knobs = [3.0 / 7, 0.7, 0.3, 0.5] }
+    }
+
+    // The kind goes last, so the engine has the knobs before the pedal is heard.
+    var controls: [Double] { knobs + [follow ? 1 : 0, on ? 1 : 0, Double(kind.rawValue)] }
+
+    /// Swirl's speeds with the tempo, matching SWIRL_STEPS in pulsar-dsp.
+    static let speeds = ["8 BARS", "4 BARS", "2 BARS", "1 BAR", "1/2", "1/4", "1/8", "1/16"]
+    var rate: String {
+        follow ? Self.speeds[Int((min(1, max(0, knobs[0])) * 7).rounded())]
+            : String(format: "%.2f Hz", 0.05 * pow(160, knobs[0]))
+    }
+}
+
 struct MixStrip: Sendable, Equatable {
     var pan = 0.5, eq = [0.5, 0.5, 0.5]
     var echo: Double, hall: Double
     var solo = false, duck = 0.0, duckTime = 0.35, key = 0, drive = 0.0
     var order = [0,1,2,3]
     var slots = Array(repeating: Squeeze(), count: 4)
+    var pedals = Array(repeating: Pedal(), count: 4)
 
     static let keys: [(Int,String)] = {
         var list = [(0,"Kicks"),(2,"Sequencer"),(3,"Euclidean"),(5,"Orbit gate")]
@@ -30,7 +67,15 @@ struct MixStrip: Sendable, Equatable {
     var controls: [Double] { [pan, eq[0], eq[1], eq[2], echo, hall, solo ? 1 : 0, duck, duckTime, Double(key)] }
     var inserts: [Double] {
         let packed = order.enumerated().reduce(0) { $0 | ($1.element << (2 * $1.offset)) }
-        return [drive, Double(packed)] + slots.flatMap(\.controls)
+        return [drive, Double(packed)] + slots.flatMap(\.controls) + pedals.flatMap(\.controls)
+    }
+    /// The first engine parameter for `pedals`, and how many each slot has.
+    static let pedalBase = 426, pedalWidth = 7
+
+    /// The pedal in a slot, and whether it is switched on.
+    func pedal(_ i: Int) -> (name: String, on: Bool)? {
+        if slots[i].present { return ("Squeeze", slots[i].on) }
+        return pedals[i].kind == .none ? nil : (pedals[i].kind.key.capitalized, pedals[i].on)
     }
 }
 

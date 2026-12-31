@@ -326,6 +326,92 @@ extension Studio {
 }
 
 
+/// The pedals reach the engine, change the sound and travel with songs and takes.
+@MainActor func checkPedals() throws {
+    var mix = Mix()
+    mix.strips[2].pedals[1] = Pedal(.scorch)
+    mix.strips[2].pedals[1].knobs = [0.8, 0.3, 0.9, 0.6]
+    mix.strips[3].pedals[0] = Pedal(.swirl)
+    mix.strips[3].pedals[0].follow = false
+    mix.strips[3].pedals[0].on = false
+    mix.strips[4].slots[2].present = true
+    try requireCheck(Mix.restore(mix.data) == mix, "Pedals changed on the way through a song")
+    try requireCheck(mix.strips[2].inserts.count == 2 + 4 * 6 + 4 * MixStrip.pedalWidth)
+    try requireCheck(400 + 2 + 4 * 6 == MixStrip.pedalBase)
+    try requireCheck(mix.strips[2].pedal(1)?.name == "Scorch" && mix.strips[2].pedal(0) == nil && mix.strips[4].pedal(2)?.name == "Squeeze")
+    // An older version sees an empty slot where a new pedal is, and its own Squeeze where that is.
+    func slot(_ strip: String, _ i: Int) -> [String: Any]? {
+        (((mix.fields["strips"] as? [String: Any])?[strip] as? [String: Any])?["slots"] as? [[String: Any]])?[i]
+    }
+    try requireCheck(slot("sq", 1)?["present"] as? Bool == false && slot("ob", 2)?["present"] as? Bool == true)
+    let odd = Mix(["strips": ["sq": ["slots": [["pedal": ["kind": "scorch", "drive": 7, "tone": "loud"]], ["pedal": ["kind": "unknown"]],
+                                               ["present": true, "pedal": ["kind": "swirl"]]]]]])
+    try requireCheck(odd.strips[2].pedals[0].knobs == [1, 0.5, 1, 0.5])
+    try requireCheck(odd.strips[2].pedals[1].kind == .none && odd.strips[2].pedals[2].kind == .none && odd.strips[2].slots[2].present)
+    var speed = Pedal(.swirl)
+    try requireCheck(speed.rate == "1 BAR")
+    speed.follow = false
+    speed.knobs[0] = 0
+    try requireCheck(speed.rate == "0.05 Hz")
+
+    let s = Studio(testRate: 48000)
+    s.connect()
+    defer { s.shutdown() }
+    s.bypassSendsForTest()
+    s.muteDrums()
+    try requireCheck(mixer_control(2, 426, 0.5) && mixer_control(2, 453, 0) && !mixer_control(2, 454, 0))
+    s.editMix { $0.strips[2].pedals[1] = Pedal(.scorch) }
+    s.recordTake()
+    _ = studio_test_rms(96000)
+    try requireCheck(mixer_meter(18 + 2 * 4 + 1) > 0.05, "The valves are cold")
+    s.editMix { $0.strips[2].pedals[1].knobs[0] = 0.9 }
+    _ = studio_test_rms(12000)
+    s.transport()
+    _ = studio_test_rms(512)
+    guard let take = s.deck.take else { throw CheckFailure("No pedal moves recorded") }
+    try requireCheck(take.events.contains { $0.args.1 == Double(MixStrip.pedalBase + MixStrip.pedalWidth) && $0.lane == .mixer })
+    let rows = take.fields["initial"] as? [[Any]] ?? []
+    let mentions = rows.filter { ($0[0] as? String) == "set_param" && (($0[2] as? Double) ?? 0) >= 426 }
+    try requireCheck(mentions.count == MixStrip.pedalWidth, "Empty slots were saved in the take")
+    try requireCheck(Performance(take.fields)?.events.count == take.events.count)
+}
+
+/// Displays redraw while there is sound and leave the app idle once it has died away.
+@MainActor func checkMeters() throws {
+    let s = Studio(testRate: 48000)
+    s.connect()
+    defer { s.shutdown(); Meters.shared.forget() }
+    let meters = Meters.shared
+    meters.forget()
+    s.editMix {
+        $0.strips[0].slots[0].present = true
+        $0.strips[2].pedals[0] = Pedal(.scorch)
+        $0.strips[3].pedals[0] = Pedal(.swirl)
+    }
+    // Everything the Mixer and Studio windows show.
+    for channel in 0..<8 {
+        _ = meters(.needle(channel))
+        for side in 0..<2 { _ = meters(.ladder(channel: channel, side: side)) }
+    }
+    for i in 0..<5 { _ = meters(.loudness(i)) }
+    for index in [16, 17, 18] { _ = meters(.reduction(index)) }
+    _ = meters(.heat(26))
+    _ = meters(.sweep(30))
+    func run(_ ticks: Int) -> Int {
+        (0..<ticks).reduce(0) { sum, _ in
+            _ = studio_test_rms(2400)
+            return sum + meters.tick()
+        }
+    }
+    s.transport()
+    try requireCheck(run(40) > 40 && meters(.needle(7)) > 0.05 && meters(.ladder(channel: 0, side: 0)) > 4)
+    s.transport()
+    for _ in 0..<12 { _ = studio_test_rms(192000) } // Echo, hall and the loudness windows run out.
+    _ = run(60)
+    try requireCheck(run(40) == 0, "A silent studio is still redrawing")
+    try requireCheck(meters(.needle(7)) == 0 && meters(.ladder(channel: 7, side: 1)) == 0)
+}
+
 @MainActor func checkSnapshots(_ url: URL) throws {
     let s = Studio(testRate: 48000)
     s.connect()
@@ -334,6 +420,7 @@ extension Studio {
     s.bypassSendsForTest()
     _ = NSApplication.shared
     func draw<V: View>(_ view: V, to file: URL) throws {
+        Meters.shared.forget()
         let renderer = ImageRenderer(content: view.environment(s).preferredColorScheme(.dark))
         guard let image = renderer.cgImage,
               let png = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]) else {
@@ -358,6 +445,16 @@ extension Studio {
     _ = studio_test_rms(96000)
     try draw(MixerPanel(), to: url.deletingLastPathComponent().appendingPathComponent("mixer-panel.png"))
     try draw(MixerPanel(selection: 7), to: url.deletingLastPathComponent().appendingPathComponent("effects-panel.png"))
+    // One picture for each pedal lesson.
+    s.editMix {
+        $0.strips[2].pedals[0] = Pedal(.scorch)
+        $0.strips[2].pedals[0].knobs[0] = 0.62
+        $0.strips[3].pedals[0] = Pedal(.swirl)
+    }
+    _ = studio_test_rms(96000)
+    try draw(MixerPanel(selection: 2), to: url.deletingLastPathComponent().appendingPathComponent("scorch-panel.png"))
+    try draw(MixerPanel(selection: 3), to: url.deletingLastPathComponent().appendingPathComponent("swirl-panel.png"))
+    try draw(MixerPanel(selection: 4), to: url.deletingLastPathComponent().appendingPathComponent("pedal-shelf.png"))
     s.transport()
     s.editMix { $0 = Mix() }
     s.bypassSendsForTest()
@@ -375,6 +472,23 @@ extension Studio {
     s.rack = starter
     try draw(ExportPanel(), to: url.deletingLastPathComponent().appendingPathComponent("export-panel.png"))
     try draw(Launcher(), to: url.deletingLastPathComponent().appendingPathComponent("studio-launcher.png"))
+    // ImageRenderer cannot capture AppKit text fields, steppers and scroll views.
+    func capture<V: View>(_ view: V, _ size: CGSize, to name: String) throws {
+        let host = NSHostingView(rootView: view.environment(s).preferredColorScheme(.dark))
+        host.frame = NSRect(origin: .zero, size: size)
+        host.appearance = NSAppearance(named: .darkAqua)
+        host.layoutSubtreeIfNeeded()
+        guard let bitmap = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { throw CheckFailure("Could not capture " + name) }
+        host.cacheDisplay(in: host.bounds, to: bitmap)
+        guard let png = bitmap.representation(using: .png, properties: [:]) else { throw CheckFailure("Could not encode " + name) }
+        try png.write(to: url.deletingLastPathComponent().appendingPathComponent(name))
+    }
+    let folder = FileManager.default.temporaryDirectory.appending(path: "Shelf-" + UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    s.patches = PatchLibrary(folder: folder)
+    try s.patches.open()
+    ModulePictures.paint(s.patches.patches.flatMap(\.rack.order))
+    try capture(ModularPanel(shelf: true), CGSize(width: 1136, height: 700), to: "patch-shelf.png")
     s.arrangement = roadside()
     // Two passes of moves for the picture: a filter sweep, drum mutes and a fade.
     func sweep(_ unit: Double, _ id: Double, _ steps: ClosedRange<Int>, _ value: (Double) -> Double) -> [TakeRow] {
@@ -386,18 +500,6 @@ extension Studio {
     s.deck.take = Performance(initial: [], events: moves.sorted { $0.at < $1.at }, end: 320)
     s.deck.armed = [.orbit]
     defer { s.deck.load(nil) }
-    // ImageRenderer cannot capture AppKit text fields and steppers.
-    let view = NSHostingView(rootView: SongPanel().environment(s).preferredColorScheme(.dark))
-    view.frame = NSRect(x: 0, y: 0, width: Desk.song.canvas.width, height: Desk.song.canvas.height)
-    view.appearance = NSAppearance(named: .darkAqua)
-    view.layoutSubtreeIfNeeded()
-    guard let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) else {
-        throw CheckFailure("Could not capture the arranger")
-    }
-    view.cacheDisplay(in: view.bounds, to: bitmap)
-    guard let png = bitmap.representation(using: .png, properties: [:]) else {
-        throw CheckFailure("Could not encode the arranger")
-    }
-    try png.write(to: url.deletingLastPathComponent().appendingPathComponent("song-panel.png"))
+    try capture(SongPanel(), Desk.song.canvas, to: "song-panel.png")
     s.arrangement = Arrangement()
 }

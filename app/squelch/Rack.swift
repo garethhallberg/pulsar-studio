@@ -183,15 +183,16 @@ struct Rack: Codable {
     var bothMuted: Bool { muted && (secondMuted ?? muted) }
 
     static func restore(_ data: Data?) -> Rack {
-        guard let data, let rack = try? JSONDecoder().decode(Rack.self, from: data),
-              Set(rack.order).count == rack.order.count, Set(starter).isSubset(of: rack.order),
-              (rack.bank ?? 0) < 8,
-              (rack.settings ?? [:]).allSatisfy({ valid($0.key, $0.value) }),
-              (3...8).contains(rack.columns ?? 5),
-              rack.wires.allSatisfy({ rack.order.contains(Jack.input($0.key).details.module)
-                  && rack.order.contains(Jack.output($0.value).details.module) }),
-              RackDial.allCases.allSatisfy({ (0...1).contains(rack.knobs[$0] ?? -1) }) else { return Rack() }
+        guard let data, let rack = try? JSONDecoder().decode(Rack.self, from: data), rack.isSound else { return Rack() }
         return rack
+    }
+
+    /// Whether everything read from a file is in range and every lead has both its modules.
+    var isSound: Bool {
+        Set(order).count == order.count && Set(Self.starter).isSubset(of: order) && (bank ?? 0) < 8
+            && (settings ?? [:]).allSatisfy { Self.valid($0.key, $0.value) } && (3...8).contains(columns ?? 5)
+            && wires.allSatisfy { order.contains(Jack.input($0.key).details.module) && order.contains(Jack.output($0.value).details.module) }
+            && RackDial.allCases.allSatisfy { (0...1).contains(knobs[$0] ?? -1) }
     }
 }
 

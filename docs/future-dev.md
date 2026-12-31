@@ -11,13 +11,13 @@ The meter, Wall, loudness targets and Glue are joined by Drive and four reordera
 - The native renderer now feeds takes independently of animation frames. A Mac recording retained moves either side of minimising the window.
 - The export panel warns if a slow tempo could push a render over one hour. The native exporter rejects an overlong render before writing a shortened file.
 - Checked fonts, the mixer, Open Song, Export Audio and the native Save panel with the shipped content security policy. A test export produced seven equal-length WAVs.
-- **Check on hardware** — switch the default output and unplug headphones during playback. Automatic recovery is implemented and renderer handoff is tested. A change of sample rate can reset effect tails and the case.
+- **Check on hardware** — unplug headphones during playback. Switching between headphones and a Bluetooth speaker works. Automatic recovery is implemented and renderer handoff is tested. A change of sample rate can reset effect tails and the case.
 - **Check from the Dock** — edit a song, choose Quit from the Dock, then Cancel and verify the edit survives. The close event and cancellation are tested in isolation. The native Dock action still needs confirmation.
 
 ## Studio enhancements
 
 - **Sections** — add the agreed per-box restart option. Keep free-running patterns as the default. Explore small independent tempo nudges, longer patterns across the rack, more banks and per-instance section overrides.
-- **Pedalboards** — overdrive and a phaser are planned for [0.5.0](swiftui-roadmap.md#050--pedals-and-my-patches). Later candidates include fuzz, flanger, chorus, tremolo, auto-wah, bitcrusher, ring modulation, spring reverb, tape saturation and a stereo widening chorus.
+- **Pedalboards** — Squeeze, Scorch and Swirl are built. Later candidates include fuzz, flanger, chorus, tremolo, auto-wah, bitcrusher, ring modulation, spring reverb, tape saturation and a stereo widening chorus.
 - **Editing** — studio-wide undo and redo, comparable and restorable song snapshots, take trimming and controls that follow take playback.
 - **Mixdown** — consider mastering EQ, mid/side Glue and Type 1 MIDI file export if needed.
 - **Mac app** — output device selection and bundled fonts. Start and Stop already have a Transport menu.

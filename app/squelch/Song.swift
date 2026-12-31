@@ -604,6 +604,15 @@ extension Mix {
             }
             for j in s.slots.indices {
                 guard let p = raw.item("slots",j) as? Object else { continue }
+                let box = p.object("pedal")
+                // A Squeeze wins, so one added by an older version isn't hidden by the pedal it couldn't see.
+                if !flag(p["present"]), let kind = Pedal.Kind.allCases.first(where: { $0.key == box["kind"] as? String }), kind != .none {
+                    var pedal = Pedal(kind)
+                    pedal.on = boolean(box["on"],true)
+                    pedal.follow = boolean(box["tempo"],true)
+                    for (k,name) in kind.fields.enumerated() { pedal.knobs[k] = number(box[name],pedal.knobs[k]) }
+                    s.pedals[j] = pedal
+                }
                 s.slots[j] = Squeeze(present: flag(p["present"]), on: boolean(p["on"],true),
                     sustain: number(p["sustain"],0.4), attack: number(p["attack"],4,0...5).rounded(),
                     release: number(p["release"],0.4), mix: number(p["mix"],1), level: number(p["level"],0.5))
@@ -627,9 +636,16 @@ extension Mix {
     var fields: [String:Any] {
         var channels = Object()
         for (i,x) in strips.enumerated() {
-            let slots: [Object] = x.slots.map { p in
-                ["present":p.present,"on":p.on,"sustain":p.sustain,"attack":p.attack,
-                 "release":p.release,"mix":p.mix,"level":p.level]
+            let slots: [Object] = zip(x.slots,x.pedals).map { p,extra in
+                // Older versions read "present" as a Squeeze and leave "pedal" alone.
+                var box: Object = ["kind": p.present ? "squeeze" : extra.kind.key]
+                if !p.present && extra.kind != .none {
+                    box["on"] = extra.on
+                    box["tempo"] = extra.follow
+                    for (k,name) in extra.kind.fields.enumerated() { box[name] = extra.knobs[k] }
+                }
+                return ["present":p.present,"on":p.on,"sustain":p.sustain,"attack":p.attack,
+                 "release":p.release,"mix":p.mix,"level":p.level,"pedal":box]
             }
             channels[Self.names[i]] = ["pan":x.pan,"eq":x.eq,"echo":x.echo,"hall":x.hall,
                 "solo":x.solo,"duck":x.duck,"duckTime":x.duckTime,"key":x.key,

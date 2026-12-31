@@ -198,6 +198,8 @@ struct RackLayout {
 struct ModularPanel: View {
     @Environment(Studio.self) private var studio
     var preview = false
+    /// My Patches is out, in place of the case.
+    @State var shelf = false
     @State private var pending: Jack?
     @State private var hover: Jack?
     @State private var loose: CGPoint?
@@ -213,6 +215,26 @@ struct ModularPanel: View {
     var body: some View {
         VStack(spacing: 0) {
             header
+            if shelf {
+                PatchShelf { line in
+                    shelf = false
+                    if let line { message = line }
+                }
+            } else { workbench }
+        }
+        .frame(minWidth: 1030, idealWidth: preview ? layout.width + 60 : 1136, minHeight: preview ? nil : 520, idealHeight: preview ? nil : 640)
+        .background(tone(0x0D0D0F))
+        .background {
+            if !shelf {
+                Button("Cancel patch") { cancel() }
+                    .keyboardShortcut(.cancelAction).opacity(0).accessibilityHidden(true)
+            }
+        }
+        .onDisappear { cancel(); hover = nil }
+    }
+
+    private var workbench: some View {
+        VStack(spacing: 0) {
             Group {
                 if preview {
                     caseView.padding(8).background(tone(0x0B0B0C))
@@ -233,13 +255,6 @@ struct ModularPanel: View {
             .background { HStack(spacing: 0) { cheek; Spacer(minLength: 0); cheek } }
             footer
         }
-        .frame(minWidth: 900, idealWidth: preview ? layout.width + 60 : 1136, minHeight: preview ? nil : 520, idealHeight: preview ? nil : 640)
-        .background(tone(0x0D0D0F))
-        .background {
-            Button("Cancel patch") { cancel() }
-                .keyboardShortcut(.cancelAction).opacity(0).accessibilityHidden(true)
-        }
-        .onDisappear { cancel(); hover = nil }
     }
 
     // MARK: The case
@@ -252,19 +267,23 @@ struct ModularPanel: View {
         HStack(spacing: 8) {
             NamePlate(name: "MODULAR", top: tone(0x4A4D52), bottom: tone(0x1D1E21))
             deckKey("+ MODULE", size: 13) { showingModules = true }.frame(width: 112, height: 40).padding(.leading, 20)
-                .disabled(studio.rack.order.count == Module.allCases.count)
+                .disabled(shelf || studio.rack.order.count == Module.allCases.count)
                 .popover(isPresented: $showingModules) {
                     ModuleLibrary(installed: studio.rack.order) { module in
                         showingModules = false
                         studio.showModule(module)
                     }
                 }
+            deckKey("PATCHES", lit: shelf, size: 13, action: toggleShelf).frame(width: 100, height: 40)
+                .help("My Patches: save this case or load another")
             Spacer(minLength: 8)
-            deckKey("FOLLOW SQ") { preset(Rack.follow) }.frame(width: 94, height: 40)
-                .help("Patch the first voice to play the Squelch-03 pattern")
-            deckKey("DRONE") { preset([.filter: .saw, .first: .low]) }.frame(width: 70, height: 40)
-                .help("Patch one steady note")
-            deckKey("CLEAR") { preset([:]) }.frame(width: 70, height: 40).help("Unplug every lead")
+            Group {
+                deckKey("FOLLOW SQ") { preset(Rack.follow) }.frame(width: 94, height: 40)
+                    .help("Patch the first voice to play the Squelch-03 pattern")
+                deckKey("DRONE") { preset([.filter: .saw, .first: .low]) }.frame(width: 70, height: 40)
+                    .help("Patch one steady note")
+                deckKey("CLEAR") { preset([:]) }.frame(width: 70, height: 40).help("Unplug every lead")
+            }.disabled(shelf)
             DeckTransport(studio: studio, muted: studio.rack.bothMuted, mute: studio.muteRack)
                 .frame(width: 232, height: 46).padding(.leading, 10)
         }
@@ -331,6 +350,15 @@ struct ModularPanel: View {
         }
         if let titled { return titled.rawValue + "   •   " + titled.family.rawValue + "   •   Drag to swap places" }
         return message
+    }
+
+    private func toggleShelf() {
+        guard !shelf else { shelf = false; return }
+        cancel()
+        hover = nil
+        do { try studio.patches.open() } catch { message = "Couldn’t open your patches on this Mac."; return }
+        ModulePictures.paint(studio.patches.patches.flatMap(\.rack.order))
+        shelf = true
     }
 
     // MARK: Patching

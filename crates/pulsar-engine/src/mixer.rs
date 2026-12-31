@@ -5,12 +5,13 @@
 use pulsar_dsp::fx::{Eq3, Glue, Hall, PeakMeter, TapeEcho, Wall};
 use pulsar_dsp::loudness::LoudnessMeter;
 use pulsar_dsp::math::{clamp, sinf, PI};
+use pulsar_dsp::pedals::Beat;
 use pulsar_dsp::smooth::Smoothed;
 use core::f32::consts::{FRAC_1_SQRT_2, SQRT_2};
 
 pub const STRIPS: usize = 7;
 /// Meter slots: L/R per strip, then master L/R, compressor and limiter
-/// gain reduction (dB), then four insert reductions per strip.
+/// gain reduction (dB), then a display for each strip's four inserts.
 pub const AUDIO_METERS: usize = STRIPS * 2 + 4 + STRIPS * crate::inserts::SLOTS;
 /// Loudness of the master, after Wall: momentary, short-term and integrated
 /// LUFS, true peak dBTP and loudness range LU. Last in the report.
@@ -157,9 +158,9 @@ impl Strip {
 
     /// Process one stereo sample. Returns (left, right, send A, send B).
     #[inline]
-    fn tick(&mut self, l: f32, r: f32, audible: bool) -> (f32, f32, f32, f32) {
+    fn tick(&mut self, l: f32, r: f32, audible: bool, beat: Beat) -> (f32, f32, f32, f32) {
         self.gain.set(if audible { fader_gain(self.level) } else { 0.0 });
-        let (l, r) = self.board.tick(l, r);
+        let (l, r) = self.board.tick(l, r, beat);
         let (l, r) = self.eq.tick(l, r);
         let g = self.gain.tick() * self.duck_gain();
         // Equal-power pan is 1/√2 at centre, so rescale to unity there.
@@ -179,6 +180,8 @@ pub struct Stem {
 }
 
 pub struct Mixer {
+    /// Where the song is, for inserts that keep time.
+    pub beat: Beat,
     pub stem: Option<Stem>,
     pub strips: [Strip; STRIPS],
     pub echo: TapeEcho,
@@ -212,6 +215,7 @@ pub struct Mixer {
 impl Mixer {
     pub const fn new() -> Self {
         Self {
+            beat: Beat::STOPPED,
             stem: None,
             strips: [Strip::new(0.8), Strip::new(0.8), Strip::new(0.7), Strip::new(0.6), Strip::new(0.6), Strip::new(0.6), Strip::new(0.6)],
             echo: TapeEcho::new(),
@@ -247,6 +251,7 @@ impl Mixer {
     /// `p` must be valid for writes and properly aligned.
     pub unsafe fn init_at(p: *mut Self) {
         use core::ptr::addr_of_mut;
+        addr_of_mut!((*p).beat).write(Beat::STOPPED);
         addr_of_mut!((*p).stem).write(None);
         TapeEcho::init_at(addr_of_mut!((*p).echo));
         Hall::init_at(addr_of_mut!((*p).hall));
@@ -288,6 +293,13 @@ impl Mixer {
         self.master.prepare(sr, 0.01);
         self.echo_mix.prepare(sr, 0.02);
         self.hall_mix.prepare(sr, 0.02);
+    }
+
+    /// Playback has started, so sweeps begin again with it.
+    pub fn restart(&mut self) {
+        for s in &mut self.strips {
+            s.board.restart();
+        }
     }
 
     pub fn set_hall(&mut self, size: Option<f32>, damp: Option<f32>) {
@@ -340,6 +352,7 @@ impl Mixer {
     /// Mix one sample. `inputs` are each unit's stereo output, pre-fader.
     #[inline]
     pub fn tick(&mut self, inputs: [(f32, f32); STRIPS]) -> (f32, f32) {
+        let beat = self.beat;
         let any_solo = self.strips.iter().any(|s| s.solo);
         let (mut l, mut r, mut a, mut b) = (0.0, 0.0, 0.0, 0.0);
         for (i, (s, (il, ir))) in self.strips.iter_mut().zip(inputs).enumerate() {
@@ -351,7 +364,7 @@ impl Mixer {
             if self.stem.is_some_and(|route| route.dry) {
                 return if audible { (il, ir) } else { (0., 0.) };
             }
-            let (ol, or, sa, sb) = s.tick(il, ir, audible);
+            let (ol, or, sa, sb) = s.tick(il, ir, audible, beat);
             l += ol;
             r += or;
             a += sa;
@@ -386,7 +399,7 @@ impl Mixer {
     pub fn take_meters(&mut self) -> &mut [f32; METERS] {
         for (i, s) in self.strips.iter_mut().enumerate() {
             let start = STRIPS * 2 + 4 + i * crate::inserts::SLOTS;
-            self.meter_out[start..start + crate::inserts::SLOTS].copy_from_slice(&s.board.reductions());
+            self.meter_out[start..start + crate::inserts::SLOTS].copy_from_slice(&s.board.displays());
             self.meter_out[i * 2] = s.meter[0].take();
             self.meter_out[i * 2 + 1] = s.meter[1].take();
         }
