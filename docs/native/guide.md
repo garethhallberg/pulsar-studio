@@ -1,6 +1,6 @@
 # Pulsar Native tutorials
 
-For **Pulsar Native 0.5.0** on Mac. Start with a beat and a bass line, then use them to play a second synth and trigger a recording. Each lesson tells you what to listen for. Go straight to [your first Modular patch](#modular-1-hear-one-cable) or [playing a sample](#play-a-recording).
+For **Pulsar Native 0.6.0** on Mac. Start with a beat and a bass line, then use them to play a second synth and trigger a recording. Each lesson tells you what to listen for. Go straight to [your first Modular patch](#modular-1-hear-one-cable) or [playing a sample](#play-a-recording).
 
 Open this guide from **Help → Pulsar Native Tutorials**. Keep it beside the instrument you’re playing. Click back into a Pulsar window before using keyboard shortcuts.
 
@@ -21,12 +21,28 @@ Open this guide from **Help → Pulsar Native Tutorials**. Keep it beside the in
 | ⌘8 | Song | Arrange sections and cue them live |
 | ⇧⌘E | Export Audio | Save a stereo WAV |
 | Space | Any studio window | Start or stop everything together |
+| ⌘Z | Any studio window | [Undo your last change](#undo-a-mistake). ⇧⌘Z puts it back |
 
 ![Studio with a level meter, the song display, Record and Start, a strip for each instrument, Mixer and Song](studio-launcher.png)
 
 **Before changing anything**, press **⌘S** to save a copy of your local session as a song. The drum and bass lessons use spare banks. Check yours first. Modular has one current patch. [Save it on the shelf](#keep-your-patches) before replacing its wiring. Loading another recording into a sample slot replaces the app’s copy. Your original file stays where it was.
 
 **Coming from Pulsar Studio?** Click an instrument name in Studio to bring its window forward. Closing a window leaves the instrument playing. Use its **Mute** button to silence it. The Studio **Master** knob controls the whole mix. Use **⌘7** to mix. Press **⇧⌘E** to [export a stereo WAV](#export-a-stereo-wav). Click **Record** to [keep a performance](#record-a-performance).
+
+## Undo a mistake
+
+Turn the wrong knob, wipe a pattern or pull out the wrong lead, and you can go back. It works while you’re playing, and in every window.
+
+1. In Pulsar-16 (**⌘1**), click a few steps. Then drag a knob somewhere silly.
+2. Press **⌘Z**. The knob goes back to where you started dragging. Press it again and the last step goes.
+3. Press **⇧⌘Z** to put each one back.
+4. Look at the bottom of Studio (**⌘0**). The **↶ Undo** and **↷ Redo** keys do the same job, and the line beside them says what has just changed. The **Edit** menu names the next one.
+
+**What counts as one step?** One click, one drag of a knob or one slide along the step keys. Pulsar remembers the last 200 until you quit or open another song. Making a new change after undoing clears Redo.
+
+**What it covers.** Patterns, sounds, levels, mutes, the Mixer, Modular leads and modules, loaded patches, song sections and takes. If the notes you bring back are in another bank, Pulsar switches to that bank so you can see them.
+
+**What it leaves alone.** Choosing a bank, a playback mode or a Live cue isn’t a change to the song, so Undo skips it. It doesn’t bring back a recording replaced in Sample A or B, or a patch deleted from the shelf. Undo waits while you’re recording a take. Undoing a take or a change to the song order stops playback.
 
 ## Open a song and save a variation
 
@@ -424,7 +440,7 @@ Try bringing the bass in halfway through a beat. Start with a drum and bass patt
 1. Stop playback. Open **Mixer** (**⌘7**), turn the Squelch-03 fader down and leave the drum fader up. Put Studio (**⌘0**) beside Mixer.
 2. Click **Record** in Studio. Playback starts immediately from the first beat. Let the drums play for a bar, then slowly bring up the bass. Try a mute or a filter sweep.
 3. Press **Space** or click **Stop**. Studio shows how many moves you made. **Play Take** lights up.
-4. Press **Space** again. Listen for the drums alone, then the bass coming in. The engine replays the moves while the controls stay in place. Playback continues after the last move. Stop to return to the panel settings.
+4. Press **Space** again. Listen for the drums alone, then the bass coming in. The take plays in whichever mode is lit, so choose **Song** to hear it over your arrangement or **Pattern** to hear it over a loop. The engine replays the moves while the controls stay in place. Playback continues after the last move. Stop to return to the panel settings.
 5. With playback stopped, switch **Play Take** off and press **Space** to compare the mix with the faders where you left them. Stop, switch **Play Take** on again and save with **⌘S**.
 6. To keep the performance as audio, press **⇧⌘E**, select **Take** and click **Export WAV…**. The file runs to the end of the last recorded bar, plus the optional effects tail.
 
@@ -440,7 +456,7 @@ You only have two hands. Record the Squelch filter on one pass and Nova-6 on the
 2. Open Squelch (**⌘3**) beside Song. Press **REC** in Song and move **Cutoff** as the bass line plays. Press **STOP**. Your moves appear as a line in the Squelch row.
 3. Click Squelch’s **ARM** off and arm **NOVA-6**. Set up its sound, then press **REC**. The bass filter moves by itself while you play Nova-6. Stop when you’re done.
 4. Press **START** to hear both passes. The **PLAY** key beside a row leaves its moves out. That instrument then follows its panel.
-5. If you don’t like a pass, press **UNDO PASS**. Keep pressing to go back further. Undo lasts until you quit or open another song.
+5. If you don’t like a pass, press **UNDO PASS**. Keep pressing to go back further. **⌘Z** removes a pass too, but first it goes back through anything you’ve changed since. Undo lasts until you quit or open another song.
 6. To redo a move, arm its row, choose **REPLACE** and record again. It works like tape: the row is wiped from where you start to where you stop, and the rest stays. A note still sounding from before is let go where you start. Go back to **ADD** afterwards. If no row is armed, Pulsar asks before recording over everything.
 
 **Add or Replace?** **ADD** keeps everything and suits a second knob or a new instrument. A knob you turn takes its new moves for as long as you turn it. You’ll still hear its old moves while recording, so use **REPLACE** to redo the same knob.

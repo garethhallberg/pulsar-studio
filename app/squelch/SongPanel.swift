@@ -79,6 +79,26 @@ struct SongLayout {
     }
 
     func x(step: Double) -> CGFloat { x(bar: step / 16) }
+
+    /// How long one part of the order lasts, including any tempo it inherits.
+    func lasts(_ part: Int) -> String {
+        TempoMap.clock(seconds(part))
+    }
+
+    private func seconds(_ part: Int) -> Double {
+        let end = part + 1 < starts.count ? starts[part + 1] : bars
+        return map.seconds(to: Double(end * 16)) - map.seconds(to: Double(starts[part] * 16))
+    }
+
+    /// How long a section lasts wherever it plays. It can differ from place to place, because a
+    /// section without a tempo carries on at the one before it. Nil if it isn't in the song.
+    func lasts(section: Int, in order: [Int]) -> String? {
+        let lengths = order.indices.filter { order[$0] == section }.map(seconds)
+        guard let least = lengths.min(), let most = lengths.max() else { return nil }
+        let short = TempoMap.clock(least), long = TempoMap.clock(most)
+        return short == long ? short : short + "–" + long
+    }
+
     func time(bar: Int) -> String { TempoMap.clock(map.seconds(to: Double(bar * 16))) }
 }
 
@@ -112,9 +132,9 @@ struct SongPanel: View {
             passes
             Rectangle().fill(.black).overlay(alignment: .bottom) { Rectangle().fill(.white.opacity(0.14)).frame(height: 1) }
                 .place(0, lower, 1280, 2)
-            sections
+            sections(layout)
             if song.sections.indices.contains(selected) {
-                inspector(song.sections[selected], at: selected).id(selected).place(324, lower + 16, 912, 350)
+                inspector(song.sections[selected], at: selected, layout).id(selected).place(324, lower + 16, 912, 350)
             } else {
                 empty.place(324, lower + 16, 912, 350)
             }
@@ -263,8 +283,7 @@ struct SongPanel: View {
         let cued = studio.playback.cuedEntry == i
         let canSeek = song.mode == .song && !deck.recording
         let token = studio.files.sessionID.uuidString + "/"
-        let start = layout.starts[i]
-        let lasts = TempoMap.clock(layout.map.seconds(to: Double((start + part.bars) * 16)) - layout.map.seconds(to: Double(start * 16)))
+        let lasts = layout.lasts(i)
         let ink = playing ? tone(0x140D22) : tone(0xFFF3D6)
         return Button { select(section, at: i) } label: {
             VStack(alignment: .leading, spacing: 3) {
@@ -369,14 +388,14 @@ struct SongPanel: View {
 
     // MARK: Sections
 
-    @ViewBuilder private var sections: some View {
+    @ViewBuilder private func sections(_ layout: SongLayout) -> some View {
         Text("SECTIONS").font(mono(13)).tracking(2).foregroundStyle(Metal.bone).frame(width: 130, alignment: .leading)
             .place(44, lower + 16, 130, 20)
         Text("LIVE").font(mono(12)).tracking(1).foregroundStyle(tone(0xFFCF7A)).place(236, lower + 16, 58, 20)
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(spacing: 6) {
-                    ForEach(song.sections.indices, id: \.self) { i in row(i).id(i) }
+                    ForEach(song.sections.indices, id: \.self) { i in row(i, lasts: length(i, layout)).id(i) }
                 }.padding(.bottom, 5)
             }.scrollIndicators(.never).onChange(of: selected) { _, i in proxy.scrollTo(i) }
         }.place(44, lower + 42, 250, 252)
@@ -387,7 +406,7 @@ struct SongPanel: View {
         }.disabled(song.sections.count >= 16).help("Start with the banks on your panels").place(44, lower + 302, 250, 36)
     }
 
-    private func row(_ i: Int) -> some View {
+    private func row(_ i: Int, lasts: String) -> some View {
         let part = song.sections[i], on = selected == i
         let sounding = studio.running && studio.currentSection == i
         return HStack(spacing: 8) {
@@ -396,20 +415,23 @@ struct SongPanel: View {
                     if sounding { Image(systemName: "play.fill").font(.system(size: 9)) }
                     Text(part.name.uppercased())
                     Spacer(minLength: 4)
-                    Text(length(part)).foregroundStyle(on ? Metal.darkInk : tone(0xFFCF7A))
+                    Text(lasts).foregroundStyle(on ? Metal.darkInk : tone(0xFFCF7A))
                 }.padding(.leading, 18).padding(.trailing, 12)
             }.buttonStyle(DeckKey(lit: on, size: 13))
                 .overlay(alignment: .leading) {
                     RoundedRectangle(cornerRadius: 2).fill(colour(i)).frame(width: 7).offset(y: on ? 3 : 0).allowsHitTesting(false)
                 }
-                .accessibilityLabel("Section \(part.name), \(length(part))").accessibilityAddTraits(on ? .isSelected : [])
+                .accessibilityLabel("Section \(part.name), \(lasts)").accessibilityAddTraits(on ? .isSelected : [])
             deckKey("CUE", lit: song.mode == .live && song.cue == i) { studio.mode(.live, cue: i) }
                 .frame(width: 58).accessibilityLabel("Cue " + part.name)
         }.frame(height: 36)
     }
 
-    private func length(_ part: SongPart) -> String {
-        TempoMap.clock(Double(part.bars) * 240 / max(1, part.tempo > 0 ? part.tempo : studio.value(.tempo)))
+    /// A section that isn't in the song yet has only its own tempo, or the panel's, to go by.
+    private func length(_ i: Int, _ layout: SongLayout) -> String {
+        if let lasts = layout.lasts(section: i, in: song.order) { return lasts }
+        let part = song.sections[i]
+        return TempoMap.clock(Double(part.bars) * 240 / max(1, part.tempo > 0 ? part.tempo : studio.value(.tempo)))
     }
 
     private var empty: some View {
@@ -421,7 +443,7 @@ struct SongPanel: View {
             .background(RoundedRectangle(cornerRadius: 8).fill(.black.opacity(0.26)))
     }
 
-    private func inspector(_ part: SongPart, at i: Int) -> some View {
+    private func inspector(_ part: SongPart, at i: Int, _ layout: SongLayout) -> some View {
         let session = studio.files.sessionID
         let binding = Binding<SongPart>(get: {
             song.sections.indices.contains(i) ? song.sections[i] : part
@@ -449,7 +471,8 @@ struct SongPanel: View {
             HStack(spacing: 18) {
                 HStack(spacing: 8) {
                     Text("LASTS")
-                    Text(length(part)).font(mono(16)).foregroundStyle(tone(0xFFCF7A))
+                    // With one block of the order selected, show that one.
+                    Text(valid && song.order[index] == i ? layout.lasts(index) : length(i, layout)).font(mono(16)).foregroundStyle(tone(0xFFCF7A))
                 }
                 Text(uses == 0 ? "NOT IN THE SONG" : uses == 1 ? "USED ONCE" : uses == 2 ? "USED TWICE" : "USED \(uses) TIMES")
                 Text(part.hasNativePart ? "LAST FILL PLAYS ON THE FINAL BAR" : "EVERYONE SITS OUT")

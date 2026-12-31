@@ -18,7 +18,7 @@ The meter, Wall, loudness targets and Glue are joined by Drive and four reordera
 
 - **Sections** — add the agreed per-box restart option. Keep free-running patterns as the default. Explore small independent tempo nudges, longer patterns across the rack, more banks and per-instance section overrides.
 - **Pedalboards** — Squeeze, Scorch and Swirl are built. Later candidates include fuzz, flanger, chorus, tremolo, auto-wah, bitcrusher, ring modulation, spring reverb, tape saturation and a stereo widening chorus.
-- **Editing** — studio-wide undo and redo, comparable and restorable song snapshots, take trimming and controls that follow take playback.
+- **Editing** — comparable and restorable song snapshots and take trimming. Controls that follow a take are planned for [0.7.0](swiftui-roadmap.md#070--controls-that-follow-a-take).
 - **Mixdown** — consider mastering EQ, mid/side Glue and Type 1 MIDI file export if needed.
 - **Mac app** — output device selection and bundled fonts. Start and Stop already have a Transport menu.
 - **Instruments** — consider a second compact sequenced monosynth, preset rhythm boxes, analogue drums and sample-based Latin percussion.

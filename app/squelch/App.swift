@@ -15,7 +15,19 @@ enum NativeStudio {
 @MainActor final class Session: NSObject, NSApplicationDelegate {
     let studio = Studio()
     var restored = false
-    func applicationDidFinishLaunching(_ notification: Notification) { studio.connect(); studio.offerRecovery() }
+    private var presses: Any?
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        studio.connect()
+        studio.offerRecovery()
+        // Undo treats everything from one press of the mouse or a key as a single step.
+        presses = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .keyDown]) { [studio = self.studio] event in
+            if event.type != .keyDown { studio.history.press() }
+            else if !event.isARepeat {
+                studio.history.press(typing: event.modifierFlags.contains(.command) ? nil : event.timestamp)
+            }
+            return event
+        }
+    }
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         if studio.deck.recording { studio.transport() }
@@ -280,6 +292,12 @@ struct StudioCommands: Commands {
                 .keyboardShortcut("e", modifiers: [.command, .shift])
             Divider()
             Button("Return to Local Session") { Task { await studio.returnToLocal() } }.disabled(studio.files.saving || studio.files.document == nil)
+        }
+        CommandGroup(replacing: .undoRedo) {
+            Button("Undo" + (studio.history.undoName.map { " " + $0 } ?? "")) { studio.undoCommand(back: true) }
+                .keyboardShortcut("z").disabled(studio.deck.recording)
+            Button("Redo" + (studio.history.redoName.map { " " + $0 } ?? "")) { studio.undoCommand(back: false) }
+                .keyboardShortcut("z", modifiers: [.command, .shift]).disabled(studio.deck.recording)
         }
         CommandGroup(replacing: .help) {
             Button("Pulsar Native Tutorials") { openGuide("guide") }

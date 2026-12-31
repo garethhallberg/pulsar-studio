@@ -26,6 +26,7 @@ struct Orbit: Equatable, Sendable {
     var hold = false
     var values = sounds[0]
     var current: OrbitLine { banks[bank] }
+    var arpeggio: [Double] { [Double(mode), Double(rate), Double(octaves), Double(transpose), gate, hold ? 1 : 0, keyTranspose ? 1 : 0] }
 
 }
 
@@ -76,6 +77,7 @@ extension Studio {
         edit(&orbit)
         if orbit.keyTranspose != old.keyTranspose { releaseOrbit() }
         orbitControls(since: old)
+        for b in orbit.banks.indices where orbit.banks[b] != old.banks[b] { syncOrbitBank(b) }
         if orbit.bank != old.bank { send(orbit_bank(UInt32(orbit.bank))) }
         orbitEditor.step = min(orbitEditor.step, orbit.current.length-1)
         changed()

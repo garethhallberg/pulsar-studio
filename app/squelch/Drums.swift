@@ -67,6 +67,19 @@ extension Studio {
         send(drum_bank(machine == .vector, UInt32(self[machine].bank)))
     }
 
+    /// Send only what differs, so a playing beat carries on.
+    func restoreDrums(_ kit: Kit, keepBank: Bool, machine: DrumMachine) {
+        let old = self[machine]
+        var next = kit
+        if keepBank { next.bank = old.bank }
+        self[machine] = next
+        if old.level != next.level { send(studio_control(machine.levelControl, next.level)) }
+        for r in next.settings.indices where old.settings[r] != next.settings[r] { sendVoice(r, machine: machine) }
+        for b in next.banks.indices where old.banks[b] != next.banks[b] { sendRhythm(b, machine: machine) }
+        if old.bank != next.bank { send(drum_bank(machine == .vector, UInt32(next.bank))) }
+        changed()
+    }
+
     private func sendVoice(_ row: Int, machine: DrumMachine) {
         let v = self[machine].settings[row]
         if row == 11 { send(studio_control(machine.levelControl + 2, v.level)) }

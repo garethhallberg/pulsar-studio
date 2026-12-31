@@ -185,6 +185,13 @@ import Foundation
     try requireCheck(abs(map.seconds(to: 32) - 4) < 0.0001 && abs(map.seconds(to: 48) - 8) < 0.0001)
     try requireCheck(abs(map.seconds(to: 80) - 16) < 0.0001 && TempoMap.clock(75.2) == "1:15")
 
+    // The section list agrees with the timeline. Section 1 plays at 120 and then at the 60 it inherits.
+    let lengths = SongLayout(song: studio.arrangement, map: map, reach: 0)
+    try requireCheck((0..<3).map { lengths.lasts($0) } == ["0:04", "0:04", "0:08"])
+    try requireCheck(lengths.lasts(section: 0, in: studio.arrangement.order) == "0:04–0:08")
+    try requireCheck(lengths.lasts(section: 1, in: studio.arrangement.order) == "0:04")
+    try requireCheck(lengths.lasts(section: 2, in: studio.arrangement.order) == nil)
+
     // A control being moved takes its new moves. Before and after, the old ones stay.
     func turn(_ at: Double, _ value: Double) -> TakeRow { TakeRow(at: at, kind: 0, args: (2, 10, value, 0, 0)) }
     let old = Performance(initial: [], events: [2, 5, 7, 20].map { turn($0, 0.1) }, end: 32)
@@ -265,4 +272,76 @@ import Foundation
     let edges = (0...layout.bars).map { layout.x(bar: Double($0)) }
     try requireCheck(zip(edges, edges.dropFirst()).allSatisfy { $0 < $1 } && abs((edges.last ?? 0) - layout.width) < 0.01)
     try requireCheck(abs(layout.x(step: 512 * 16 + 8) - layout.x(bar: 512) - layout.width(of: 8) / 2) < 0.01)
+}
+
+/// A take plays in the mode lit on the panel, not the one it was recorded in.
+@MainActor func checkTakeMode() async throws {
+    let s = Studio(testRate: 48000)
+    s.connect()
+    defer { s.shutdown() }
+    s.set(.tempo, 120) // A bar is 96,000 frames.
+    s.bypassSendsForTest()
+    func pass() {
+        s.recordTake()
+        _ = studio_test_rms(126_000)
+        s.setMaster(s.master == 0.7 ? 0.6 : 0.7)
+        s.transport()
+        _ = studio_test_rms(512)
+    }
+    func listen(_ frames: UInt32) {
+        _ = studio_test_rms(frames)
+        s.poll()
+    }
+    pass()
+    try requireCheck(s.deck.take?.bars == 2 && s.arrangement.mode == .pattern)
+
+    // The second section is slower and silent.
+    s.arrange {
+        $0.add(banks: [0,0,0,0,0,0])
+        $0.add(banks: [-1,-1,-1,-1,-1,-1])
+        $0.sections[0].bars = 1
+        $0.sections[1].bars = 1
+        $0.sections[1].tempo = 60
+        $0.order = [0, 1]
+    }
+    s.mode(.song)
+    s.transport()
+    listen(48000)
+    try requireCheck(s.deck.playing && s.hasPart && s.sectionIndex == 0 && s.currentBPM == 120, "The take ignored Song mode")
+    listen(96000)
+    try requireCheck(s.sectionIndex == 1 && s.currentBPM == 60, "The take ignored the section's tempo")
+    s.transport()
+    _ = studio_test_rms(512)
+    s.mode(.live, cue: 1)
+    s.transport()
+    listen(12000)
+    try requireCheck(s.deck.playing && s.sectionIndex == 1)
+    s.transport()
+    _ = studio_test_rms(512)
+
+    // The WAV follows the lit mode too, so its second bar is silent.
+    s.mode(.song)
+    s.arrange { $0.sections[1].tempo = 0 }
+    let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".wav")
+    defer { try? FileManager.default.removeItem(at: url) }
+    let job = s.audioExport
+    job.start(s.snapshot, options: ExportOptions(source: .take, tail: false), url: url)
+    await job.worker?.value
+    guard case .complete = job.outcome else { throw CheckFailure("Take export failed") }
+    let audio = [UInt8](try Data(contentsOf: url).dropFirst(44))
+    try requireCheck(audio.count == 2 * 96000 * 6)
+    // The top byte of a quiet 24-bit sample is all zeros or all ones.
+    func quiet(_ frames: Range<Int>) -> Bool {
+        stride(from: frames.lowerBound * 6 + 2, to: frames.upperBound * 6, by: 3).allSatisfy { audio[$0] == 0 || audio[$0] == 255 }
+    }
+    try requireCheck(!quiet(0..<48000) && quiet(168_000..<192_000), "The WAV ignored Song mode")
+
+    // A pass recorded in Song mode plays over the pattern when Pattern is lit.
+    s.clearTake()
+    pass()
+    s.mode(.pattern)
+    s.transport()
+    listen(48000)
+    try requireCheck(s.deck.playing && !s.hasPart && s.currentBPM == 120)
+    s.transport()
 }

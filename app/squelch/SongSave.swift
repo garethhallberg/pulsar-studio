@@ -40,6 +40,7 @@ extension Studio {
                 arrangement = saved.initial.arrangement
                 if !offline { files.clearRecovery() }
             }
+            history.rebase(onto: state.arrangement.sections, now: edits)
         }
         files.pendingWrite = operation
         return operation

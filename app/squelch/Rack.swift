@@ -168,7 +168,7 @@ enum RackDial: UInt32, Codable, CaseIterable {
     }
 }
 
-struct Rack: Codable {
+struct Rack: Codable, Equatable {
     static let follow: [Inlet: Outlet] = [.pitch: .note, .filter: .saw, .audio: .low, .gate: .gate,
                                           .gain: .envelope, .first: .amp]
     var wires = follow
@@ -225,6 +225,18 @@ extension Studio {
         send(studio_control(20, (rack.secondMuted ?? rack.muted) ? 1 : 0))
     }
 
+    /// Send only what differs, so a playing patch carries on.
+    func restoreRack(_ next: Rack) {
+        let old = rack
+        rack = next
+        for dial in RackDial.allCases where old.knobs[dial] != next.knobs[dial] { sendDial(dial) }
+        for id in Rack.defaults.keys where old.setting(id) != next.setting(id) { sendSetting(id) }
+        for input in Inlet.allCases where old.wires[input] != next.wires[input] { sendWire(input) }
+        if old.bank != next.bank { send(rack_bank(next.bank ?? 0)) }
+        if old.muted != next.muted || old.secondMuted != next.secondMuted { sendRackMute() }
+        changed()
+    }
+
     func muteRack() {
         rack.muted = !rack.bothMuted
         rack.secondMuted = nil
@@ -254,6 +266,8 @@ extension Studio {
 }
 
 extension Rack {
+    /// The Sequence module's notes, eight to a bank.
+    static let notes: ClosedRange<UInt32> = 100...163
     // Below 49 these are knob indices. Above that they are engine parameter IDs.
     static let defaults: [UInt32: Double] = {
         var d: [UInt32: Double] = [5: 0.02, 6: 0.1, 7: 0.08, 8: 0.06, 10: 0.502,

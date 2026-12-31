@@ -4,7 +4,7 @@ Pulsar Native is a SwiftUI Mac app with a Rust engine running on Core Audio. The
 
 ## Where it stands
 
-**25 December 2026.** SwiftUI is the sole interface. The previous JavaScript UI and Tauri shell remain in Git history at `65afebe`. The [SwiftUI roadmap](swiftui-roadmap.md) tracks outstanding work, including separate stems. The build checks version 1 files directly in Swift, including fields that the app preserves without playing.
+**0.6.0, 31 December 2026.** SwiftUI has been the sole interface since 25 December 2026. The previous JavaScript UI and Tauri shell remain in Git history at `65afebe`. The [SwiftUI roadmap](swiftui-roadmap.md) tracks outstanding work, including separate stems. The build checks version 1 files directly in Swift, including fields that the app preserves without playing.
 
 **0.1.3 stability and reliability.** Synth controls are bounded at restore and in the engine. Calls reject values that overflow when narrowed to an audio parameter. Tape echo reserves space for stereo spread and modulation. Flat EQ clears its history and unpatched voice controls keep smoothing. Stopping Live turns the last queued pad into the starting cue. The retired app staged stem exports beside the chosen folder and reported loudness only for mix exports.
 
@@ -18,7 +18,7 @@ Whole song follows the order once. Patterns uses the panel banks. Current mode p
 
 **0.3.1 performance recording.** Record starts playback from the first beat. Studio captures the opening controls with the same sync used for the host, then collects accepted performance calls. Each move uses the latest audio block’s fractional position in sixteenth notes. The renderer publishes the position atomically. The control thread allocates and validates the take. A single queued message restores the starting controls, starts the clock and hands over the timed events. Old buffers return to the control thread for disposal.
 
-A song holds one take with the version 1 named rows. The bridge accepts up to 2,048 starting calls and 100,000 moves. Unsupported take data stays in the original document. Pattern edits and sample changes belong to the song. Replay leaves the panels alone and Stop restores their settings. Export Audio has a dedicated Take source, rounded up to a whole bar. Studio has separate Mixer and Song window buttons beneath the instruments.
+A song holds one take with the version 1 named rows. The bridge accepts up to 2,048 starting calls and 100,000 moves. Unsupported take data stays in the original document. Pattern edits and sample changes belong to the song. Replay leaves the panels alone and Stop restores their settings. A take stores the mode it was recorded in, but `Performance.starting` swaps in the one lit on the panel for both playback and export. Export Audio has a dedicated Take source, rounded up to a whole bar. Studio has separate Mixer and Song window buttons beneath the instruments.
 
 **Song timeline navigation.** The large amber bar counter shows progress within the playing section. A double-click in Song mode addresses an occurrence in the order. While stopped it cues the next Start without editing the song. During playback the renderer restarts on the selected downbeat with the absolute song step so patterns keep their phase. It restores inherited tempo and earlier take settings, skips earlier note triggers and schedules the remaining moves. Recording stays linear and can start at a cued part.
 
@@ -46,9 +46,9 @@ Pulsar-16 has every voice's controls on the panel, so nothing needs selecting be
 
 **Recording in passes.** The bridge captures only calls from the panels, and a take reaches the renderer by a separate route, so the app can play old moves and record new ones together without an engine change. `Lane` puts each call in one of seven rows. Levels and mutes belong to the Mixer row because the Mixer and the instrument panels send the same call. During a pass, rows with moves start from the settings saved with the take and other rows start from their panels. Replace drops the recorded rows between the start and stop of the pass. Add drops an old move only where the same control was moved again, with gaps of up to a beat counted as one movement. Song files gain two optional fields in the take: `off` lists rows left out of playback and `passes` counts them. Earlier versions ignore both. Undo holds 30 takes in memory and is cleared when the session changes.
 
-`TempoMap` turns steps into seconds from section tempos and recorded tempo moves. The track length, elapsed time and part start times all use it.
+`TempoMap` turns steps into seconds from section tempos and recorded tempo moves. The track length, elapsed time, part start times and section lengths all use it. A section that lasts longer in one place than another shows both lengths.
 
-**Pulsar Native 0.5.0.** `app/squelch` builds the SwiftUI app for macOS 14 and later. A single application delegate owns the observable Studio model. Each window receives it through the environment. The Studio model owns the Rust host connection, transport, the instrument banks and the shared audio controls. A window can close without stopping the host. The drum voice selection is local to its panel. The bass, chord and lead editors each own their selection and clipboard.
+**Pulsar Native 0.6.0.** `app/squelch` builds the SwiftUI app for macOS 14 and later. A single application delegate owns the observable Studio model. Each window receives it through the environment. The Studio model owns the Rust host connection, transport, the instrument banks and the shared audio controls. A window can close without stopping the host. The drum voice selection is local to its panel. The bass, chord and lead editors each own their selection and clipboard.
 
 **Session ownership.** The app delegate `Session` creates one `Studio` for every window to share. `Studio.swift` coordinates the Rust connection, song snapshots and switching sessions. Keep new behaviour with its owner.
 
@@ -56,6 +56,7 @@ Pulsar-16 has every voice's controls on the panel, so nothing needs selecting be
 | --- | --- |
 | `Playback.swift` | Start and stop, poll the engine and decode the playhead and bank positions |
 | `StudioFiles.swift` | Document identity, unsaved edits, outstanding imports and delayed save and recovery tasks |
+| `Undo.swift` | What Undo covers, how edits join into steps, their names and putting them back |
 | `LocalSession.swift` | Read and write the existing preference keys for local patterns and route edits to local storage or recovery |
 | `ArrangementEditing.swift` | Apply section changes, synchronise the order and handle Live cues |
 | `Instrument.swift`, `Nova.swift`, `Orbit.swift` | Instrument controls and temporary editor state, including held keys and preview tasks where applicable |
@@ -71,6 +72,8 @@ Pulsar-16 has every voice's controls on the panel, so nothing needs selecting be
 | `RackControls.swift` | The working controls of each module and the drawings that follow them |
 
 Opening a song and restoring the local session use the same code to install instrument settings. Song files contain musical state. Selection, clipboards and held keys stay out of the saved snapshot.
+
+**Undo (0.6.0).** Every edit already ends in `Studio.changed`, so that is where `EditHistory` compares the session with how it was. A new control needs no undo code of its own, as long as it calls `changed`. Values are shared until they change, so 200 steps cost little. A monitor counts presses of the mouse and keys, and changes with the same name from one press join into one step. Bank, playback mode and cue are left out of the comparison, so using them neither adds a step nor clears Redo. Going back sends the engine only what differs, so playback carries on, except for takes and song structure, which stop it. Recordings in Sample A and B are left out because of their size. ⌘Z in a text box undoes typing only when that is more recent than the last step. Saving renumbers sections, so `rebase` updates the ones in older steps.
 
 **Vector-9 (⌘2).** The two drum windows share their editing code and send edits to separate Rust units. Each has its own panel. `StepSlide.swift` lets a press slide along a row on either machine and toggles each step it crosses once. While stopped, only the pressed step plays. Each kit owns eight patterns, its own clipboard, voice settings, level and mute. Import and export use each kit’s voice IDs in engine order. New Vector-9 banks start empty to keep existing local sessions unchanged. The Song editor enables Vector-9 in sections, fills and Live cues. Modular receives its triggers through Vector-9 and Song + V9.
 

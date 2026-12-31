@@ -47,7 +47,7 @@ enum Control: Int, CaseIterable {
     }
 }
 
-struct Patch: Codable {
+struct Patch: Codable, Equatable {
     var banks = [Pattern.lesson] + Array(repeating: Pattern(), count: 7)
     var bank = 0
     var values = Control.allCases.map(\.initial)
@@ -96,6 +96,18 @@ extension Studio {
         send(studio_control(12, 0.8))
         for b in patch.banks.indices { sync(b) }
         send(sq_bank(UInt32(bank)))
+    }
+
+    /// Send only what differs, so a playing line carries on.
+    func restoreSquelch(_ next: Patch) {
+        let old = patch
+        squelch.patch = next
+        squelch.selected = min(selected, pattern.length - 1)
+        for c in Control.allCases where old.values[c.rawValue] != value(c) { send(studio_control(UInt32(c.rawValue), value(c))) }
+        if old.square != next.square { send(studio_control(10, next.square ? 1 : 0)) }
+        for b in next.banks.indices where old.banks[b] != next.banks[b] { sync(b) }
+        if old.bank != next.bank { send(sq_bank(UInt32(bank))) }
+        changed()
     }
 
     func value(_ c: Control) -> Double { patch.values[c.rawValue] }
