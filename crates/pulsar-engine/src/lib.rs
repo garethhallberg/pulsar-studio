@@ -10,6 +10,7 @@
 #![no_std]
 
 pub mod calls;
+pub mod hands;
 mod inserts;
 pub mod mixer;
 pub mod modular;
@@ -209,6 +210,8 @@ pub struct Engine {
     stop_at: i64,
     /// Calls waiting for a position in the song (take playback).
     timed: timed::Queue,
+    /// Controls the player has taken over from the take.
+    hands: hands::Hands,
 }
 
 impl Engine {
@@ -227,6 +230,7 @@ impl Engine {
             current_step: -1,
             stop_at: -1,
             timed: timed::Queue::new(),
+            hands: hands::Hands::new(),
         }
     }
 
@@ -250,6 +254,8 @@ impl Engine {
         addr_of_mut!((*p).current_step).write(-1);
         addr_of_mut!((*p).stop_at).write(-1);
         timed::Queue::init_at(addr_of_mut!((*p).timed));
+        // Zeroes are what `Hands::new` holds.
+        addr_of_mut!((*p).hands).write_bytes(0, 1);
     }
 
     pub fn prepare(&mut self, sample_rate: f32) {
@@ -681,6 +687,7 @@ impl Engine {
         self.mix.restart();
         self.mix.case_keys(None);
         self.timed.clear();
+        self.hands.clear();
         self.clock.start();
         self.case.reset();
         self.song.start();
@@ -700,6 +707,7 @@ impl Engine {
 
     pub fn stop(&mut self) {
         self.timed.clear();
+        self.hands.clear();
         self.clock.stop();
         self.song.stop();
         self.sq.stop();
@@ -737,6 +745,15 @@ impl Engine {
         self.timed.push(at, call)
     }
 
+    /// Skip scheduled moves of one control (see `hands`), for a number of steps or, with
+    /// 0, until the next start or stop.
+    pub fn hold(&mut self, control: usize, steps: f32) {
+        if self.clock.is_playing() {
+            let until = if steps > 0.0 { self.clock.position() + steps as f64 } else { f64::INFINITY };
+            self.hands.take(control, until);
+        }
+    }
+
     /// Scheduled calls still waiting.
     pub fn scheduled(&self) -> usize {
         self.timed.waiting()
@@ -770,7 +787,9 @@ impl Engine {
             if self.timed.waiting() > 0 {
                 let pos = self.clock.position();
                 while let Some(c) = self.timed.due(pos) {
-                    c.apply(self);
+                    if !self.hands.holds(&c, pos) {
+                        c.apply(self);
+                    }
                 }
             }
             let beat = self.clock.swung_beats();

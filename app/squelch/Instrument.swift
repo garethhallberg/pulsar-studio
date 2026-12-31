@@ -113,15 +113,22 @@ extension Studio {
     func value(_ c: Control) -> Double { patch.values[c.rawValue] }
     func set(_ c: Control, _ v: Double) {
         let x = c.bounded(v)
-        guard x != value(c) else { return }
+        guard x != shown(c) else { return }
         squelch.patch.values[c.rawValue] = x
         send(studio_control(UInt32(c.rawValue), x))
+        follow.touched(c.address.unit, c.address.id)
         changed()
     }
 
     func wave(_ square: Bool) {
         squelch.patch.square = square
         send(studio_control(10, square ? 1 : 0))
+        follow.touched(2, 17)
+        changed()
+    }
+    func setMuted(_ on: Bool) {
+        squelch.muted = on
+        send(studio_control(11, on ? 1 : 0))
         changed()
     }
     func mute() { squelch.muted.toggle(); send(studio_control(11, muted ? 1 : 0)); changed() }

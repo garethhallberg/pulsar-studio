@@ -11,7 +11,7 @@ struct Adjust: ViewModifier {
     func body(content: Content) -> some View {
         content.contentShape(Rectangle())
             .gesture(DragGesture(minimumDistance: 1).onChanged { drag in
-                let start = origin ?? synth.value(c)
+                let start = origin ?? synth.shown(c)
                 origin = start
                 let span = c.range.upperBound - c.range.lowerBound
                 synth.set(c, start - Double(drag.translation.height) * span / 170)
@@ -20,9 +20,9 @@ struct Adjust: ViewModifier {
             .help("Drag up or down to adjust \(c.name.lowercased()). Double-click to reset.")
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(c.name)
-            .accessibilityValue(c.display(synth.value(c)))
+            .accessibilityValue(c.display(synth.shown(c)))
             .accessibilityAdjustableAction { direction in
-                synth.set(c, synth.value(c) + (direction == .increment ? c.increment : -c.increment))
+                synth.set(c, synth.shown(c) + (direction == .increment ? c.increment : -c.increment))
             }
     }
 }

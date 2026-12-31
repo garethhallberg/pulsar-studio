@@ -28,14 +28,14 @@ struct MixerPanel: View {
     @State private var slot = 0
     private let bay: CGFloat = 628
     init(selection: Int = 0) { _selected = State(initialValue: selection) }
-    private var anySolo: Bool { s.mixer.strips.contains { $0.solo } }
+    private var anySolo: Bool { (0..<7).contains { s.soloed($0) } }
 
     var body: some View {
         ZStack(alignment: .topLeading) {
             DeckChassis(bay: bay)
             header
             ForEach(0..<7) { i in
-                MixStripView(i: i, selected: selected == i, dim: anySolo && !s.mixer.strips[i].solo) {
+                MixStripView(i: i, selected: selected == i, dim: anySolo && !s.soloed(i)) {
                     selected = i
                     slot = 0
                 }.place(44 + CGFloat(i) * 132, 104, 124, 506)
@@ -284,7 +284,7 @@ private struct MixStripView: View {
     let select: () -> Void
 
     var body: some View {
-        let x = s.mixer.strips[i], channel = channels[i]
+        let x = s.shownStrip(i), channel = channels[i]
         let pan = Int(((x.pan - 0.5) * 200).rounded())
         ZStack(alignment: .topLeading) {
             StripFrame(selected: selected).onTapGesture(perform: select)
@@ -327,7 +327,7 @@ private struct MasterStrip: View {
                 .place(20, 166, 56, 250)
             LevelLadder(channel: 7).place(96, 166, 27, 250)
             ForEach(0..<4) { e in
-                let on = s.mixer.fx[e][0] == 1, name = Mix.effects[e].name
+                let on = s.shownEffect(e, 0) == 1, name = Mix.effects[e].name
                 Button { s.editMix { $0.fx[e][0] = 1 - $0.fx[e][0] } } label: {
                     HStack(spacing: 12) {
                         DeckLamp(colour: on ? Metal.lamp : nil, size: 13)
@@ -352,7 +352,7 @@ private struct ChannelBay: View {
     let i: Int
     @Binding var slot: Int
     @State private var choosing = false
-    private var x: MixStrip { s.mixer.strips[i] }
+    private var x: MixStrip { s.shownStrip(i) }
     private var id: Int { x.order[slot] }
     private var keyIndex: Int { MixStrip.keys.firstIndex { $0.0 == x.key } ?? 0 }
 
@@ -647,8 +647,8 @@ private struct SqueezeUnit: View {
 @MainActor private struct EffectValues {
     let studio: Studio
     let i: Int
-    var on: Bool { studio.mixer.fx[i][0] == 1 }
-    func callAsFunction(_ j: Int) -> Double { studio.mixer.fx[i][j] }
+    var on: Bool { studio.shownEffect(i, 0) == 1 }
+    func callAsFunction(_ j: Int) -> Double { studio.shownEffect(i, j) }
     func initial(_ j: Int) -> Double { Mix.effects[i].settings[j].1 }
     func set(_ j: Int, _ v: Double) { studio.editMix { $0.fx[i][j] = v } }
     func flip(_ j: Int) { studio.editMix { $0.fx[i][j] = 1 - $0.fx[i][j] } }

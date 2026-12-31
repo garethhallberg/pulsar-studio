@@ -54,9 +54,9 @@ struct PulsarPanel: View {
             steps
             Text("KIT LEVEL").font(mono(12)).tracking(2).foregroundStyle(Metal.dimText)
                 .place(40, bay + 358, 100, 36)
-            DeckFader(title: "Kit level", value: kit.level) { studio.drumLevel($0) }
+            DeckFader(title: "Kit level", value: studio.mixLevel(0)) { studio.setMixLevel(0, $0) }
                 .place(150, bay + 358, 300, 36)
-            DeckTransport(studio: studio, muted: studio.drumMuted, mute: { studio.muteDrums() }, muteWidth: 120)
+            DeckTransport(studio: studio, muted: studio.mixMuted(0), mute: { studio.toggleMixMute(0) }, muteWidth: 120)
                 .place(836, bay + 350, 400, 50)
         }
         .frame(width: Desk.drums.canvas.width, height: Desk.drums.canvas.height)

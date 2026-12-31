@@ -123,6 +123,13 @@ pub extern "C" fn studio_close() {
     }
 }
 
+fn push(host: &mut Host, name: &str, args: &[f64]) -> bool {
+    match host {
+        Host::Live(native) => native.call(name, args).is_ok(),
+        Host::Offline(pair) => Msg::parse(name, args).is_some_and(|m| pair.1.calls.push(m).is_ok()),
+    }
+}
+
 fn send(name: &str, args: &[f64]) -> bool {
     if let Some(ok) = export::capture_call(name, args) {
         return ok;
@@ -132,10 +139,11 @@ fn send(name: &str, args: &[f64]) -> bool {
     }
     let Ok(mut host) = HOST.lock() else { return false };
     let Some(host) = host.as_mut() else { return false };
-    let ok = match host {
-        Host::Live(native) => native.call(name, args).is_ok(),
-        Host::Offline(pair) => Msg::parse(name, args).is_some_and(|m| pair.1.calls.push(m).is_ok()),
-    };
+    // The hold goes first, so the take can't move the control back in between.
+    if let Some(hold) = take::hand(host, name, args) {
+        push(host, "hold", &hold);
+    }
+    let ok = push(host, name, args);
     if ok { take::record(host, name, args); }
     ok
 }

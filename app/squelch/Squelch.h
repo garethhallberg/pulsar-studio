@@ -68,4 +68,8 @@ size_t take_count(void);
 bool take_read(TakeRow *rows, size_t count, bool begin_events);
 bool take_valid(TakeRow row, bool initial);
 double take_position(void);
-bool take_play(const TakeRow *opening, size_t n, const TakeRow *events, size_t count, bool exporting, int32_t entry);
+// The step a control goes back to the take: 0 if you haven't moved it, infinity until Stop.
+double take_hand(uint32_t kind, double a, double b);
+// The moves start again every `period` steps. 0 plays them once.
+bool take_play(const TakeRow *opening, size_t n, const TakeRow *events, size_t count, bool exporting, int32_t entry,
+               double period);

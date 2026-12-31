@@ -43,8 +43,9 @@ pub enum Msg {
     Now(Call),
     At(f64, Call),
     Take(Vec<(f64, Call)>),
-    /// Install the opening settings, start and queue every move in one block.
-    Performance(Vec<Call>, Vec<(f64, Call)>, Option<usize>),
+    /// Install the opening settings, start and queue every move in one block. The moves
+    /// start again every so many steps, so a take repeats with its song. 0 plays them once.
+    Performance(Vec<Call>, Vec<(f64, Call)>, Option<usize>, f64),
     Sample(usize, Vec<i16>),
 }
 
@@ -130,6 +131,9 @@ pub struct Renderer {
     engine: Box<Engine>,
     take: Vec<(f64, Call)>,
     next: usize,
+    /// The steps between repeats of the take (0 for none), and where the current one began.
+    period: f64,
+    lap: f64,
     samples: [Vec<i16>; 2],
     retired: rtrb::Producer<Msg>,
     calls: rtrb::Consumer<Msg>,
@@ -172,7 +176,7 @@ impl Renderer {
         let r = Renderer {
             position: position.clone(),
             engine,
-            take: Vec::new(), next: 0, retired,
+            take: Vec::new(), next: 0, period: 0., lap: 0., retired,
             samples: Default::default(),
             calls: call_rx,
             status: status_tx,
@@ -228,10 +232,11 @@ impl Renderer {
                 Msg::Now(c) => {
                     if matches!(c, Call::Start | Call::Stop) {
                         self.next = self.take.len();
+                        self.period = 0.;
                     }
                     c.apply(&mut self.engine);
                 }
-                Msg::Performance(initial, events, entry) => {
+                Msg::Performance(initial, events, entry, period) => {
                     if entry.is_some() { self.engine.stop(); }
                     for call in &initial { call.apply(&mut self.engine); }
                     if let Some(i) = entry {
@@ -241,13 +246,19 @@ impl Renderer {
                         self.engine.start();
                     }
                     let old = std::mem::replace(&mut self.take, events);
-                    let _ = self.retired.push(Msg::Performance(initial, old, None));
-                    self.next = 0;
+                    let _ = self.retired.push(Msg::Performance(initial, old, None, 0.));
+                    // Starting partway through leaves out what came before.
+                    let from = self.engine.position();
+                    self.next = if entry.is_some() { self.take.partition_point(|m| m.0 < from) } else { 0 };
+                    self.period = period;
+                    self.lap = 0.;
                 }
                 Msg::Take(events) => {
                     let old = std::mem::replace(&mut self.take, events);
                     let _ = self.retired.push(Msg::Take(old));
                     self.next = 0;
+                    self.period = 0.;
+                    self.lap = 0.;
                 }
                 Msg::Sample(slot, mut pcm) => {
                     if let Some(old) = self.samples.get_mut(slot) {
@@ -262,8 +273,15 @@ impl Renderer {
             }
         }
         let horizon = self.engine.position() + 32.;
-        while self.next < self.take.len() && self.engine.scheduled() < pulsar_engine::timed::CAPACITY {
+        while self.engine.scheduled() < pulsar_engine::timed::CAPACITY {
+            if self.next == self.take.len() {
+                // A repeat is at least a bar, so this can't spin.
+                if self.period < 16. || self.take.is_empty() || self.lap + self.period >= horizon { break; }
+                self.next = 0;
+                self.lap += self.period;
+            }
             let (at, call) = self.take[self.next];
+            let at = at + self.lap;
             if at >= horizon { break; }
             self.engine.schedule(at, call);
             self.next += 1;
@@ -408,8 +426,8 @@ impl Native {
         f64::from_bits(self.position.load(Ordering::Relaxed))
     }
 
-    pub fn performance(&self, initial: Vec<Call>, events: Vec<(f64, Call)>, entry: Option<usize>) -> bool {
-        self.calls.lock().is_ok_and(|mut q| q.push(Msg::Performance(initial, events, entry)).is_ok())
+    pub fn performance(&self, initial: Vec<Call>, events: Vec<(f64, Call)>, entry: Option<usize>, period: f64) -> bool {
+        self.calls.lock().is_ok_and(|mut q| q.push(Msg::Performance(initial, events, entry, period)).is_ok())
     }
 
     pub fn info(&self) -> OutputInfo {
@@ -701,6 +719,38 @@ mod tests {
         ends_call(&mut ends, "start", &[]);
         r.block(BLOCK);
         assert_eq!(r.engine.scheduled(), 0);
+    }
+
+    #[test]
+    fn a_take_repeats_with_its_song() {
+        let (mut r, mut ends) = Renderer::new(48_000.0);
+        let tempo = |bpm: f32| Call::SetParam { unit: unit::GLOBAL, id: pulsar_engine::param::TEMPO, value: bpm };
+        let mut play = |r: &mut Renderer, entry, period| {
+            let moves = vec![(0., tempo(120.)), (20., tempo(90.)), (30., tempo(100.))];
+            ends.calls.push(Msg::Performance(vec![tempo(120.)], moves, entry, period)).unwrap();
+            r.block(BLOCK);
+        };
+        let at = |r: &mut Renderer, step: f64| {
+            while r.engine.position() < step { r.block(BLOCK); }
+            r.engine.tempo()
+        };
+        play(&mut r, None, 32.);
+        for lap in 0..4 {
+            let start = lap as f64 * 32.;
+            assert_eq!([10., 21., 31.].map(|s| at(&mut r, start + s)), [120., 90., 100.], "lap {lap}");
+        }
+        // Without a song it plays once.
+        play(&mut r, None, 0.);
+        assert_eq!([10., 21., 31., 42.].map(|s| at(&mut r, s)), [120., 90., 100., 100.]);
+        // Starting at bar 2 skips what came before, and the next time round is complete.
+        r.engine.set_section(0, 1, 0., [0; 6], [255; 6], 0, 0);
+        r.engine.set_song_entry(0, 0);
+        r.engine.set_song_entry(1, 0);
+        r.engine.set_song_length(2);
+        r.engine.set_mode(1);
+        play(&mut r, Some(1), 32.);
+        assert!((16. ..17.).contains(&r.engine.position()));
+        assert_eq!([18., 21., 31., 42., 53.].map(|s| at(&mut r, s)), [120., 90., 100., 120., 90.]);
     }
 
     #[test]

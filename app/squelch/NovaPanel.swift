@@ -222,13 +222,13 @@ struct NovaPanel: View {
 
     @ViewBuilder private var rightColumn: some View {
         NeonTempo(studio: studio).place(1060, 36, 160, 98)
-        BakeliteDial(title: "LEVEL", fraction: nova.volume, reading: percent(nova.volume), radius: 40, tilt: -0.5,
-                     reset: { studio.editNova { $0.volume = Self.fresh.volume } },
-                     turn: { next in studio.editNova { $0.volume = next } }).position(x: 1140, y: 214)
+        BakeliteDial(title: "LEVEL", fraction: studio.mixLevel(3), reading: percent(studio.mixLevel(3)), radius: 40, tilt: -0.5,
+                     reset: { studio.setMixLevel(3, Self.fresh.volume) },
+                     turn: { next in studio.setMixLevel(3, next) }).position(x: 1140, y: 214)
         BakeliteDial(title: "GATE", fraction: (nova.gate - 0.05) / 0.95, reading: percent(nova.gate), radius: 34, tilt: 0.5,
                      reset: { studio.editNova { $0.gate = Self.fresh.gate } },
                      turn: { next in studio.editNova { $0.gate = 0.05 + next * 0.95 } }).position(x: 1140, y: 382)
-        bakeKey(nova.muted ? "MUTED" : "MUTE", lit: nova.muted, size: 19) { studio.editNova { $0.muted.toggle() } }
+        bakeKey(studio.mixMuted(3) ? "MUTED" : "MUTE", lit: studio.mixMuted(3), size: 19) { studio.toggleMixMute(3) }
             .accessibilityLabel("Mute").place(1080, 494, 120, 46)
         BigStart(studio: studio).position(x: 1140, y: 648)
     }

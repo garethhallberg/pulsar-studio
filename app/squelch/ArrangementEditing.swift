@@ -32,7 +32,9 @@ extension Studio {
         let reindexed = next.sections.count < arrangement.sections.count
         let reordered = next.order != arrangement.order
         // A playing order position may no longer exist after a structural edit.
-        if running && (reindexed || (reordered && arrangement.mode == .song)) { transport() }
+        // A take repeats with the song, so its moves would drift if the song changed length.
+        let resized = deck.playing && next.bars != arrangement.bars
+        if running && (reindexed || ((reordered || resized) && arrangement.mode == .song)) { transport() }
         let previous = arrangement
         arrangement = next
         if reindexed || reordered {

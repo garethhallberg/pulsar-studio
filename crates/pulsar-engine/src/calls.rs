@@ -29,6 +29,8 @@ pub enum Call {
     SetOrbitStep { bank: usize, i: usize, step: NoteStep },
     OrbitKeyOn { note: i32, velocity: f32 },
     OrbitKeyOff(i32),
+    /// Take a control over from the take. `control` comes from `Hands::control`.
+    Hold { control: usize, steps: f32 },
 }
 
 fn step(note: f64, octave: f64, accent: f64, slide: f64, gate: f64) -> NoteStep {
@@ -49,11 +51,11 @@ fn bank_byte(x: f64) -> u8 {
 /// Call names by number, for backends that can't pass strings (the
 /// AudioWorklet's `schedule` export). The order is part of the interface:
 /// Saved takes store indices into this list. Append only.
-pub const NAMES: [&str; 21] = [
+pub const NAMES: [&str; 22] = [
     "set_param", "set_drum_voice", "set_drum_step", "set_length", "select_bank", "set_mode",
     "set_section", "set_song_length", "set_song_entry", "trigger_section", "drum_trigger",
     "set_bass_step", "bass_audition", "set_chord_step", "chord_note_on", "chord_note_off", "start", "stop",
-    "set_orbit_step", "orbit_key_on", "orbit_key_off",
+    "set_orbit_step", "orbit_key_on", "orbit_key_off", "hold",
 ];
 
 impl Call {
@@ -138,6 +140,7 @@ impl Call {
             }
             "orbit_key_on" => Call::OrbitKeyOn { note: n(0)? as i32, velocity: f(1)? },
             "orbit_key_off" => Call::OrbitKeyOff(n(0)? as i32),
+            "hold" => Call::Hold { control: us(0)?, steps: f(1)? },
             "start" => Call::Start,
             "stop" => Call::Stop,
             _ => return None,
@@ -168,6 +171,7 @@ impl Call {
             Call::SetOrbitStep { bank, i, step } => e.set_orbit_step(bank, i, step),
             Call::OrbitKeyOn { note, velocity } => e.orbit_key_on(note, velocity),
             Call::OrbitKeyOff(note) => e.orbit_key_off(note),
+            Call::Hold { control, steps } => e.hold(control, steps),
         }
     }
 }

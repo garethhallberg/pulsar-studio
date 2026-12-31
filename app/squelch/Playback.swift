@@ -13,6 +13,8 @@ import SwiftUI
     @ObservationIgnored private(set) var position: Int64 = -1
     @ObservationIgnored private var stepBase = 0
     @ObservationIgnored private var monitor: Task<Void, Never>?
+    /// Called about 30 times a second while playing.
+    @ObservationIgnored var onFrame: (() -> Void)?
 
     func reset(running: Bool, offline: Bool) {
         monitor?.cancel()
@@ -23,8 +25,11 @@ import SwiftUI
         unpack()
         guard running && !offline else { return }
         monitor = Task { [weak self] in
+            var even = false
             while !Task.isCancelled {
                 self?.poll()
+                even.toggle()
+                if even { self?.onFrame?() }
                 do { try await Task.sleep(for: .milliseconds(16)) } catch { return }
             }
         }
@@ -99,7 +104,10 @@ extension Studio {
     var playingOrbit: Int { playback.playingBank(59049) }
     var drumHead: Int { playingDrums == kit.bank ? globalStep % kit.current.length : -1 }
 
-    func poll() { playback.poll() }
+    func poll() {
+        playback.poll()
+        follow.tick()
+    }
 
     func seekSong(to entry: Int) {
         guard arrangement.mode == .song, arrangement.order.indices.contains(entry),
@@ -117,6 +125,7 @@ extension Studio {
         let take = activeTake
         let plan = arrangement.startPlan(at: entry, tempo: value(.tempo), take: take)
         guard plan.play(exporting: false, entry: Int32(entry)) else { send(false); return }
+        if take != nil { startFollowing(plan) } else { follow.stop() }
         deck.playing = take != nil
         playback.cuedEntry = nil
         playback.reset(running: true, offline: offline)
@@ -134,7 +143,9 @@ extension Studio {
                 return
             }
             if let take = activeTake {
-                guard take.starting(in: arrangement).play(exporting: false) else { send(false); return }
+                let opening = take.starting(in: arrangement)
+                guard opening.play(exporting: false) else { send(false); return }
+                startFollowing(opening)
                 deck.playing = true
                 playback.reset(running: true, offline: offline)
                 return
@@ -146,6 +157,7 @@ extension Studio {
         guard studio_play(!running) else { send(false); return }
         playback.reset(running: !running, offline: offline)
         if !running {
+            follow.stop()
             if deck.finish(end: end) { changed() }
             if deck.playing {
                 deck.playing = false

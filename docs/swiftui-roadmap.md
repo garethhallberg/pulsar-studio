@@ -11,9 +11,13 @@ Keep the lessons and screenshots in step with every change to a window. Each sta
 While a take plays, only the sound moves and the controls stay where you left them. Make them move with it, like motorised faders.
 
 - [ ] **Follow the take.** Knobs, faders, switches and mutes show the take’s settings in every open window.
-- [ ] **Your hand wins.** A control you grab is yours until Stop, and the take stops moving it.
-- [ ] **Stop puts everything back** to your own settings, as it does now.
-- [ ] **Leave the song alone.** Following a take mustn’t change the saved song, add undo steps or mark the song as edited.
+  - [x] The Mixer, Squelch-03, and every level and mute.
+  - [ ] Decide whether it feels right before doing the rest.
+  - [ ] Pulsar-16 and Vector-9 voices, Nova-6, Orbit-1, Modular and the bank keys.
+- [x] **Go round with the song.** In Song mode the take starts again each time the song does.
+- [x] **Your hand wins.** A control you grab is yours until Stop, and the take stops moving it. While recording, it goes back after about a beat.
+- [x] **Stop puts everything back** to your own settings, as it does now.
+- [x] **Leave the song alone.** Following a take mustn’t change the saved song, add undo steps or mark the song as edited.
 - [ ] **Measure it** with Studio and Mixer open. Playing used 34% of a core in 0.5.0.
 - [ ] **Lesson.** Bring [Record a performance](native/guide.md#record-a-performance) up to date.
 
@@ -29,7 +33,7 @@ In no fixed order. More ideas are in [Future development](future-dev.md).
 
 ## Checks to do by hand
 
-The build runs 22 groups of checks without a sound card. These need a person, a Mac and some speakers.
+The build runs 23 groups of checks without a sound card. These need a person, a Mac and some speakers.
 
 **Sound and performance**
 

@@ -36,11 +36,11 @@ struct Launcher: View {
         }.place(372, 36, 214, 34)
         VUMeter(channel: 7).place(34, 92, 312, 178)
         counter(.tempo, String(format: "%03d", studio.currentBPM), "BPM").place(368, 92, 100, 84)
-        counter(.swing, String(format: "%02d", Int((studio.value(.swing) * 100).rounded())), "SWING")
+        counter(.swing, String(format: "%02d", Int((studio.shown(.swing) * 100).rounded())), "SWING")
             .place(368, 184, 100, 84)
-        DeckDial(title: "MASTER", fraction: studio.master, reading: "\(Int((studio.master * 100).rounded()))%",
-                 radius: 44, tint: tone(0xC9561F), reset: { studio.setMaster(0.75) },
-                 turn: { next in studio.setMaster(next) }).position(x: 528, y: 170)
+        DeckDial(title: "MASTER", fraction: studio.mixLevel(7), reading: "\(Int((studio.mixLevel(7) * 100).rounded()))%",
+                 radius: 44, tint: tone(0xC9561F), reset: { studio.setMixLevel(7, 0.75) },
+                 turn: { next in studio.setMixLevel(7, next) }).position(x: 528, y: 170)
     }
 
     private func counter(_ c: Control, _ text: String, _ label: String) -> some View {
@@ -99,19 +99,19 @@ struct Launcher: View {
     // MARK: Instruments
 
     @ViewBuilder private var rack: some View {
-        slice(.drums, 0, bank(studio.kit.bank, studio.playingDrums), studio.drumMuted) { studio.muteDrums() }
-        slice(.vector, 1, bank(studio.vectorKit.bank, studio.playingVector), studio.vectorMuted) {
-            studio.muteDrums(machine: .vector)
+        slice(.drums, 0, bank(studio.kit.bank, studio.playingDrums), studio.mixMuted(0)) { studio.toggleMixMute(0) }
+        slice(.vector, 1, bank(studio.vectorKit.bank, studio.playingVector), studio.mixMuted(1)) {
+            studio.toggleMixMute(1)
         }
-        slice(.bass, 2, bank(studio.bank, studio.sounding), studio.muted) { studio.mute() }
-        slice(.nova, 3, bank(studio.nova.bank, studio.playingNova), studio.nova.muted) {
-            studio.editNova { $0.muted.toggle() }
+        slice(.bass, 2, bank(studio.bank, studio.sounding), studio.mixMuted(2)) { studio.toggleMixMute(2) }
+        slice(.nova, 3, bank(studio.nova.bank, studio.playingNova), studio.mixMuted(3)) {
+            studio.toggleMixMute(3)
         }
-        slice(.orbit, 4, bank(studio.orbit.bank, studio.playingOrbit), studio.orbit.muted) {
-            studio.editOrbit { $0.muted.toggle() }
+        slice(.orbit, 4, bank(studio.orbit.bank, studio.playingOrbit), studio.mixMuted(4)) {
+            studio.toggleMixMute(4)
         }
         slice(.modular, 5, studio.hasPart ? bank(0, studio.playingRack) : "\(studio.rack.wires.count) LEADS",
-              studio.rack.bothMuted) { studio.muteRack() }
+              studio.modularMuted) { studio.toggleModularMute() }
     }
 
     /// The bank to show. In a song that's the one sounding. In a pattern it is the one you

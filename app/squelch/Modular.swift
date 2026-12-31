@@ -284,7 +284,7 @@ struct ModularPanel: View {
                     .help("Patch one steady note")
                 deckKey("CLEAR") { preset([:]) }.frame(width: 70, height: 40).help("Unplug every lead")
             }.disabled(shelf)
-            DeckTransport(studio: studio, muted: studio.rack.bothMuted, mute: studio.muteRack)
+            DeckTransport(studio: studio, muted: studio.modularMuted, mute: studio.toggleModularMute)
                 .frame(width: 232, height: 46).padding(.leading, 10)
         }
         .padding(.horizontal, 36).frame(height: 92)
@@ -301,8 +301,8 @@ struct ModularPanel: View {
 
     private var footer: some View {
         HStack(spacing: 10) {
-            DeckLamp(colour: studio.rack.bothMuted ? nil : Metal.lamp, size: 10)
-            Text(studio.rack.bothMuted ? "MUTED" : "LIVE").foregroundStyle(Metal.lamp)
+            DeckLamp(colour: studio.modularMuted ? nil : Metal.lamp, size: 10)
+            Text(studio.modularMuted ? "MUTED" : "LIVE").foregroundStyle(Metal.lamp)
             Text(status).foregroundStyle(Metal.glassText).lineLimit(2).padding(.leading, 6)
             Spacer(minLength: 8)
             deckKey("−", size: 16) { across(columns - 1) }.frame(width: 30, height: 28)

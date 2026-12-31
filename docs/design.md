@@ -48,7 +48,7 @@ Pulsar-16 has every voice's controls on the panel, so nothing needs selecting be
 
 `TempoMap` turns steps into seconds from section tempos and recorded tempo moves. The track length, elapsed time, part start times and section lengths all use it. A section that lasts longer in one place than another shows both lengths.
 
-**Pulsar Native 0.6.0.** `app/squelch` builds the SwiftUI app for macOS 14 and later. A single application delegate owns the observable Studio model. Each window receives it through the environment. The Studio model owns the Rust host connection, transport, the instrument banks and the shared audio controls. A window can close without stopping the host. The drum voice selection is local to its panel. The bass, chord and lead editors each own their selection and clipboard.
+**Pulsar Native 0.7.0.** `app/squelch` builds the SwiftUI app for macOS 14 and later. A single application delegate owns the observable Studio model. Each window receives it through the environment. The Studio model owns the Rust host connection, transport, the instrument banks and the shared audio controls. A window can close without stopping the host. The drum voice selection is local to its panel. The bass, chord and lead editors each own their selection and clipboard.
 
 **Session ownership.** The app delegate `Session` creates one `Studio` for every window to share. `Studio.swift` coordinates the Rust connection, song snapshots and switching sessions. Keep new behaviour with its owner.
 
@@ -56,6 +56,7 @@ Pulsar-16 has every voice's controls on the panel, so nothing needs selecting be
 | --- | --- |
 | `Playback.swift` | Start and stop, poll the engine and decode the playhead and bank positions |
 | `StudioFiles.swift` | Document identity, unsaved edits, outstanding imports and delayed save and recovery tasks |
+| `Follower.swift` | Where each control has got to in a playing take, and the shown values the panels read |
 | `Undo.swift` | What Undo covers, how edits join into steps, their names and putting them back |
 | `LocalSession.swift` | Read and write the existing preference keys for local patterns and route edits to local storage or recovery |
 | `ArrangementEditing.swift` | Apply section changes, synchronise the order and handle Live cues |
@@ -74,6 +75,8 @@ Pulsar-16 has every voice's controls on the panel, so nothing needs selecting be
 Opening a song and restoring the local session use the same code to install instrument settings. Song files contain musical state. Selection, clipboards and held keys stay out of the saved snapshot.
 
 **Undo (0.6.0).** Every edit already ends in `Studio.changed`, so that is where `EditHistory` compares the session with how it was. A new control needs no undo code of its own, as long as it calls `changed`. Values are shared until they change, so 200 steps cost little. A monitor counts presses of the mouse and keys, and changes with the same name from one press join into one step. Bank, playback mode and cue are left out of the comparison, so using them neither adds a step nor clears Redo. Going back sends the engine only what differs, so playback carries on, except for takes and song structure, which stop it. Recordings in Sample A and B are left out because of their size. ⌘Z in a text box undoes typing only when that is more recent than the last step. Saving renumbers sections, so `rebase` updates the ones in older steps.
+
+**Following a take (0.7.0).** The engine plays the moves. `Follower` reads the same moves and the engine’s position about 30 times a second, and each control has its own observed value, so a moving knob redraws nothing else. Panels read shown values such as `shown(_:)`, `shownStrip` and `mixLevel`. The stored settings never change, so following can’t reach a song, Undo or the edited mark. Moving a control sends a `hold` ahead of it, and the engine skips the take’s later moves for that control until Stop. In Song mode a take repeats with the song. `Performance.starting` works out the period and the settings that put moved controls back, and the player sends both with the moves. A take recorded over several times round repeats after the last. While recording, earlier passes play once and the hold lasts four steps after your last move, the same gap that ends a movement when passes are joined. `editMix` runs an edit against what is shown, so a switch flips from where the take has it, and stores only the controls that changed.
 
 **Vector-9 (⌘2).** The two drum windows share their editing code and send edits to separate Rust units. Each has its own panel. `StepSlide.swift` lets a press slide along a row on either machine and toggles each step it crosses once. While stopped, only the pressed step plays. Each kit owns eight patterns, its own clipboard, voice settings, level and mute. Import and export use each kit’s voice IDs in engine order. New Vector-9 banks start empty to keep existing local sessions unchanged. The Song editor enables Vector-9 in sections, fills and Live cues. Modular receives its triggers through Vector-9 and Song + V9.
 

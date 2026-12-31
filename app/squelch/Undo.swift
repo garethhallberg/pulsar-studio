@@ -286,7 +286,7 @@ extension Studio {
             if Rack.notes.allSatisfy({ a.rack.setting($0) == b.rack.setting($0) }) { target.bank = rack.bank }
             restoreRack(target)
         }
-        if was.mixer != next.mixer { editMix { $0 = b.mixer } }
+        if was.mixer != next.mixer { restoreMixer(b.mixer) }
         if was.master != next.master { setMaster(b.master) }
     }
 
