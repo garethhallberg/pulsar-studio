@@ -2,9 +2,20 @@
 
 **Now: 0.5.0**, 31 December 2026. Every window is drawn as hardware. The [design notes](design.md#where-it-stands) describe each one, and the [tutorials](native/guide.md) are in the app under **Help → Pulsar Native Tutorials**. 0.5.0 added two pedals and a shelf for Modular patches, and cut processor use.
 
-**Next** hasn’t been chosen. The candidates are under [Later](#later).
+**Next: 0.6.0**, undo and redo.
 
 Keep the lessons and screenshots in step with every change to a window. Each stage is built, tried by hand and then committed.
+
+## 0.6.0 — undo and redo
+
+- [x] **Undo any edit** with ⌘Z and redo it with ⇧⌘Z, from every window and while playing.
+- [x] **One drag, one step.** Name each step in the Edit menu and at the foot of Studio.
+- [x] **Leave playing choices alone.** Banks, playback mode and Live cues neither add a step nor clear Redo.
+- [x] **Takes.** Undo removes a recorded pass, and Undo Pass still works beside it.
+- [x] **Lesson.** Undo a mistake.
+- [x] **Try it by hand** while playing, in Pulsar-16, Modular, the Mixer and Song, and with a take.
+
+Decided: a recording replaced in Sample A or B can’t be undone, because keeping old ones could use a lot of memory.
 
 ## Later
 
@@ -12,14 +23,13 @@ In no fixed order. More ideas are in [Future development](future-dev.md).
 
 - **Stems.** Export seven aligned WAVs, one for each mixer channel. The previous app had this.
 - **XY pad.** Play the whole song from one puck. [Planned below](#xy-pad--to-explore).
-- **Undo and redo** across the studio.
 - **MIDI input** for a keyboard or controller, once there is one to test with.
 - **Modular extras.** Compare keyboard access and layout tools with the previous release. Choose which part of a long recording to load. Consider more than two outputs.
 - **Installing.** Test a clean install and an upgrade with existing songs.
 
 ## Checks to do by hand
 
-The build runs 21 groups of checks without a sound card. These need a person, a Mac and some speakers.
+The build runs 22 groups of checks without a sound card. These need a person, a Mac and some speakers.
 
 **Sound and performance**
 

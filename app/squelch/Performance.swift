@@ -312,6 +312,12 @@ struct Performance: Sendable {
         take = previous
     }
 
+    /// Studio-wide undo and redo move the take too. Keep Undo Pass in step with them.
+    func restore(_ next: Performance?) {
+        if let last = history.last, last?.id == next?.id { history.removeLast() } else { remember() }
+        take = next
+    }
+
     /// Another session's passes must not come back through Undo, or be wiped by a Replace
     /// chosen for the last one.
     func load(_ take: Performance?) {

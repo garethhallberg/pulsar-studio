@@ -398,7 +398,7 @@ struct SongPart: Sendable, Equatable {
     }
 }
 
-struct Arrangement: Sendable {
+struct Arrangement: Sendable, Equatable {
     var mode = PlayMode.pattern
     var cue = 0
     var sections: [SongPart] = []

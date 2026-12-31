@@ -146,10 +146,14 @@ struct Launcher: View {
         }.place(34, bay + 696, 552, 52)
         HStack(spacing: 10) {
             DeckLamp(colour: studio.error == nil ? tone(0x7FD06A) : Metal.hot, size: 9)
-            Text(studio.error ?? "CORE AUDIO \(studio.sampleRate) Hz")
-            Spacer()
-            Text("SPACE  PLAY / STOP").fixedSize()
-        }.font(mono(12)).foregroundStyle(Metal.dimText).lineLimit(1).place(36, bay + 770, 548, 20)
+            FooterLine()
+            deckKey("↶ UNDO", size: 11) { studio.undo() }
+                .disabled(studio.history.undoName == nil || studio.deck.recording).frame(width: 74)
+                .help("Undo " + (studio.history.undoName ?? "") + " (⌘Z)")
+            deckKey("↷ REDO", size: 11) { studio.redo() }
+                .disabled(studio.history.redoName == nil || studio.deck.recording).frame(width: 74)
+                .help("Redo " + (studio.history.redoName ?? "") + " (⇧⌘Z)")
+        }.place(36, bay + 764, 548, 26)
     }
 
     private func destination(_ desk: Desk, _ shortcut: String) -> some View {
@@ -160,6 +164,21 @@ struct Launcher: View {
                 Text(shortcut).font(mono(14))
             }.padding(.horizontal, 20)
         }.buttonStyle(SilverKey()).accessibilityLabel("Open " + desk.title)
+    }
+}
+
+/// What Undo has just done, or how the sound is set up.
+private struct FooterLine: View {
+    @Environment(Studio.self) private var studio
+    var body: some View {
+        HStack {
+            Text(studio.error ?? studio.history.notice ?? "CORE AUDIO \(studio.sampleRate) Hz")
+                .foregroundStyle(studio.error == nil && studio.history.notice != nil ? Metal.lamp : Metal.dimText)
+            Spacer(minLength: 0)
+            if studio.error == nil && studio.history.notice == nil {
+                Text("SPACE  PLAY / STOP").foregroundStyle(Metal.dimText).fixedSize()
+            }
+        }.font(mono(12)).lineLimit(1)
     }
 }
 

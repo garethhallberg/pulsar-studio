@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 
 extension SongState {
     static func local(from defaults: UserDefaults) -> SongState {
@@ -50,6 +50,7 @@ extension Studio {
     }
 
     func changed() {
+        history.note(edits, held: NSEvent.pressedMouseButtons != 0, at: ProcessInfo.processInfo.systemUptime)
         files.revision &+= 1
         guard !offline else { return }
         if files.document != nil {

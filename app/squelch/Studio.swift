@@ -7,6 +7,7 @@ import SwiftUI
     let deck = TakeDeck()
     let playback = Playback()
     let files = StudioFiles()
+    let history = EditHistory()
     let squelch = SquelchEditor()
     private let testRate: UInt32
     var offline: Bool { testRate != 0 }
@@ -34,6 +35,7 @@ import SwiftUI
     init(testRate: UInt32 = 0) {
         self.testRate = testRate
         if !offline { install(SongState.local(from: .standard)) }
+        history.reset(edits)
     }
 
     // Connect once, after SwiftUI has established the app's model identity.
@@ -104,6 +106,7 @@ import SwiftUI
         master = state.master
         drumMuted = state.drumMuted
         recordings = state.recordings
+        history.reset(edits)
     }
 
     // Reuse the entire live sync, including sample uploads. No suspension or
