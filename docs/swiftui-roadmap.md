@@ -1,26 +1,10 @@
 # Pulsar Studio — SwiftUI roadmap
 
-**Now: 0.6.0**, 31 December 2026. Every window is drawn as hardware. The [design notes](design.md#where-it-stands) describe each one, and the [tutorials](native/guide.md) are in the app under **Help → Pulsar Native Tutorials**. 0.6.0 added undo and redo.
+**Now: 0.7.0**, 31 December 2026. Every window is drawn as hardware. The [design notes](design.md#where-it-stands) describe each one, and the [tutorials](native/guide.md) are in the app under **Help → Pulsar Native Tutorials**. 0.7.0 made the controls follow a take.
 
-**Next: 0.7.0**, controls that follow a take.
+**Next:** not chosen yet. Pick from [Later](#later).
 
 Keep the lessons and screenshots in step with every change to a window. Each stage is built, tried by hand and then committed.
-
-## 0.7.0 — controls that follow a take
-
-While a take plays, only the sound moves and the controls stay where you left them. Make them move with it, like motorised faders.
-
-- [ ] **Follow the take.** Knobs, faders, switches and mutes show the take’s settings in every open window.
-  - [x] The Mixer, Squelch-03, and every level and mute.
-  - [x] Decide whether it feels right before doing the rest.
-  - [ ] Pulsar-16 and Vector-9 voices, Nova-6, Orbit-1 and Modular’s knobs.
-  - [x] The bank keys already mark the bank a take is playing. Modular’s leads and note bank stay as you patched them.
-- [x] **Go round with the song.** In Song mode the take starts again each time the song does.
-- [x] **Your hand wins.** A control you grab is yours until Stop, and the take stops moving it. While recording, it goes back after about a beat.
-- [x] **Stop puts everything back** to your own settings, as it does now.
-- [x] **Leave the song alone.** Following a take mustn’t change the saved song, add undo steps or mark the song as edited.
-- [ ] **Measure it.** With Studio, Mixer and Squelch-03 open, playing uses about 45% of a core whether or not the controls are moving. Closed windows went on drawing, so check again with those stopped and every panel following.
-- [ ] **Lesson.** Bring [Record a performance](native/guide.md#record-a-performance) up to date.
 
 ## Later
 
@@ -30,6 +14,7 @@ In no fixed order. More ideas are in [Future development](future-dev.md).
 - **XY pad.** Play the whole song from one puck. [Planned below](#xy-pad--to-explore).
 - **MIDI input** for a keyboard or controller, once there is one to test with.
 - **Modular extras.** Compare keyboard access and layout tools with the previous release. Choose which part of a long recording to load. Consider more than two outputs.
+- **Show a take’s Modular leads.** Controls follow a take, but the leads and the note bank stay as you patched them.
 - **Installing.** Test a clean install and an upgrade with existing songs.
 
 ## Checks to do by hand
@@ -76,6 +61,7 @@ The build runs 23 groups of checks without a sound card. These need a person, a 
 | 0.4.1 | Fixes to replacing takes, the Song timeline and small windows, from the [0.4.0 review](review-0.4.0.md) |
 | 0.5.0 | Scorch and Swirl for the insert slots, and My Patches in Modular. With Studio and Mixer open it uses about 6% of a core stopped and 34% playing. Before, it used 60–94% while idle. |
 | 0.6.0 | Undo and redo across the studio. Section lengths that follow the tempo, and takes that play in the mode lit on the panel |
+| 0.7.0 | Knobs, faders, switches and mutes that move with a take until you take hold, and takes that repeat with the song. Closed windows no longer go on drawing, so with only Studio open it uses about 25% of a core playing instead of 50%. With Mixer and Squelch-03 open as well it uses about 38%. Stopped, it uses about 10%, all of it the sound engine. |
 
 SwiftUI has been the only interface since 25 December 2026. The previous app is in Git history at `65afebe`. The step-by-step plan for the move, including its comparisons with that app, is in the [0.4.0 version of this page](https://github.com/garethhallberg/pulsar-studio/blob/1b7cd49/docs/swiftui-roadmap.md).
 

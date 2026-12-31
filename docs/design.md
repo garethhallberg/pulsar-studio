@@ -4,7 +4,7 @@ Pulsar Native is a SwiftUI Mac app with a Rust engine running on Core Audio. The
 
 ## Where it stands
 
-**0.6.0, 31 December 2026.** SwiftUI has been the sole interface since 25 December 2026. The previous JavaScript UI and Tauri shell remain in Git history at `65afebe`. The [SwiftUI roadmap](swiftui-roadmap.md) tracks outstanding work, including separate stems. The build checks version 1 files directly in Swift, including fields that the app preserves without playing.
+**0.7.0, 31 December 2026.** SwiftUI has been the sole interface since 25 December 2026. The previous JavaScript UI and Tauri shell remain in Git history at `65afebe`. The [SwiftUI roadmap](swiftui-roadmap.md) tracks outstanding work, including separate stems. The build checks version 1 files directly in Swift, including fields that the app preserves without playing.
 
 **0.1.3 stability and reliability.** Synth controls are bounded at restore and in the engine. Calls reject values that overflow when narrowed to an audio parameter. Tape echo reserves space for stereo spread and modulation. Flat EQ clears its history and unpatched voice controls keep smoothing. Stopping Live turns the last queued pad into the starting cue. The retired app staged stem exports beside the chosen folder and reported loudness only for mix exports.
 
