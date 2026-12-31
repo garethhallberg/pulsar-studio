@@ -24,7 +24,7 @@ Open this guide from **Help → Pulsar Native Tutorials**. Keep it beside the in
 
 ![Studio with a level meter, the song display, Record and Start, a strip for each instrument, Mixer and Song](studio-launcher.png)
 
-**Before changing anything**, press **⌘S** to save a copy of your local session as a song. The drum and bass lessons use spare banks. Check yours first. Modular has one current patch. Save the patch as a song before replacing its wiring. Loading another recording into a sample slot replaces the app’s copy. Your original file stays where it was.
+**Before changing anything**, press **⌘S** to save a copy of your local session as a song. The drum and bass lessons use spare banks. Check yours first. Modular has one current patch. [Save it on the shelf](#keep-your-patches) before replacing its wiring. Loading another recording into a sample slot replaces the app’s copy. Your original file stays where it was.
 
 **Coming from Pulsar Studio?** Click an instrument name in Studio to bring its window forward. Closing a window leaves the instrument playing. Use its **Mute** button to silence it. The Studio **Master** knob controls the whole mix. Use **⌘7** to mix. Press **⇧⌘E** to [export a stereo WAV](#export-a-stereo-wav). Click **Record** to [keep a performance](#record-a-performance).
 
@@ -259,7 +259,7 @@ Use the beat and eight-step bass line from the previous lessons. Set Swing to ze
 
 ## Modular 1 — Hear one cable
 
-**Can you make a sound with just one lead?** These six short lessons build on each other. Allow about twenty minutes. Save your current song first. You can stop between lessons and save your practice patch with **⇧⌘S**.
+**Can you make a sound with just one lead?** These six short lessons build on each other. Allow about twenty minutes. Save your current song first. You can stop between lessons and [keep your practice patch](#keep-your-patches).
 
 **Find your way round.** Every module looks as if it came from a different maker, but its name is always at the top, with inputs on the left and outputs on the right. The small coloured bar at the foot shows what kind of module it is. Click **+ Module** for the colour key and the modules you can add. In **Follow SQ**, trace the sound from **VCO A** through the **Filter** and the VCA half of **Env + VCA** to **Output**. The envelope half controls the VCA. To hear the LFO move the filter, connect **Studio CV · Sine → Filter · CV**. Lead colours help you trace individual connections.
 
@@ -318,7 +318,14 @@ Pause Pulsar to compare. The clip adds the pitch lead halfway through.
 3. Turn **Attack** up slowly. Listen for the softer start. Very long attacks can make short notes hard to hear. Return it to about **4%**.
 4. Raise **Release** until the gaps start filling in. Return it to about **8%**. Unplug **Gate** and let the last note fade. Reconnect it to hear the pattern again.
 
-**Save this patch** as “Four notes”. The next experiment replaces its leads.
+**Keep this patch.** The next lesson replaces its leads, so put it on the shelf first.
+
+1. Click **Patches** at the top of Modular. The case makes way for your shelf. Four notes is already there, but this one is yours.
+2. Type **My four notes** beside **This case** and press **Save**. A small copy of your case appears on the shelf.
+3. Click **Patches** again to go back to the case, then click **Clear**. The leads go and the sound stops.
+4. Click **Patches** and double-click **My four notes**. The leads, notes and knobs are back, and so is the tune.
+
+**Try it in another song.** Choose **File → New Song**, turn **Master** down to about **25%** and load My four notes from the shelf. The new song has its own output levels and mute, so turn **Out 1** down to **20%**, unmute Modular and press **Start**.
 
 ## Modular 5 — Make the filter move
 
@@ -348,7 +355,7 @@ You have one rack with two paths to the mixer. Both can share a source or carry 
 
 ![The Modular case with its five starting modules: Studio CV, VCO A, Filter, Env + VCA and Output, joined by the six Follow SQ leads](modular-panel.png)
 
-Press **⌘6**. If you want to keep your current wiring, save a copy with **⇧⌘S**. **Follow SQ** and **Drone** replace all leads. **Clear** removes all leads. These controls leave the knobs alone.
+Press **⌘6**. If you want to keep your current wiring, [save it on the shelf](#keep-your-patches). **Follow SQ** and **Drone** replace all leads. **Clear** removes all leads. These controls leave the knobs alone.
 
 1. Choose **Follow SQ**, check that the lamp on the **Mute** key is off and start playback with a sounding Squelch pattern.
 2. In Studio, mute Squelch. You should still hear the Modular voice following the bass notes. The mute silences the bass audio while its pitch and gate still reach **Studio CV**.
@@ -367,6 +374,24 @@ To build the same voice yourself, click **Clear** and make these six connections
 | Env + VCA · VCA | Output · Out 1 |
 
 If the notes run together, shorten **Release**. To hear a continuous tone instead, choose **Drone**. Keep Master low when trying new patches.
+
+## Keep your patches
+
+The shelf in Modular keeps patches on this Mac, ready to load into any song. It starts with five: **Follow the bass**, **Four notes**, **Filter sweep**, **Two outputs** and **Its own melody**.
+
+![My Patches with the five starter cases on oak shelves, each showing its own modules and leads](patch-shelf.png)
+
+1. Press **⌘6** and click **Patches**. Each case on the shelf shows that patch’s own modules and leads.
+2. To keep what you’re working on, type a name beside **This case** and press **Save**. If a patch already has that name, Pulsar asks before replacing it.
+3. To load a patch, double-click it, or click it once and press **Load patch**. You can do this while playing.
+4. Changed your mind? Click **Patches** and then **↶ Put back my last case**. It returns the case you had before loading, along with any changes you’d made. Press it again to swap back. It works until you quit or open another song.
+5. **Rename** lets you type on the brass plate. Press **Return** to finish or **Esc** to leave it as it was. **Delete** asks first.
+
+**What’s in a patch?** The modules and where they sit, the leads, every knob, the Conductor settings and all eight Sequence banks. The Out 1 and Out 2 levels, the mutes and the song order belong to the song, so loading a patch leaves them alone.
+
+**Patches with recordings.** A patch remembers the names of the recordings in Sample A and Sample B but doesn’t keep the sound. If one is missing, the shelf tells you which file to load. Save the song as well to keep the recordings themselves.
+
+You can’t load a patch while recording a take.
 
 ## Play a recording
 
@@ -451,6 +476,7 @@ Export starts on the first downbeat and uses the current mix, including unsaved 
 | The filter is silent | Patch VCO A Saw to Filter **Signal**. **CV** controls the cutoff. Connect Low to Out 1 and start at low volume for a continuous tone. |
 | A lead is visible but the case is silent | Trace backwards from Out 1 or Out 2. A VCA needs both audio and a control signal at CV. Check that Modular is unmuted. |
 | A recording plays only its first instant | Unplug Trig and click Play. A repeated gate restarts the sample each time. |
+| Load patch is greyed out | Click a patch first. If you’re recording a take, stop. |
 | A module is missing from the + Module list | Look further down or across the rack. The list shows modules you can still add. |
 | A studio signal stays silent | Check the source pattern and the selected banks for both the source and Modular. Use **Orbit + Nova** for pitch and gate, or **Vector-9** for drum triggers. |
 | Space scrolls the guide | Click a Pulsar window first. |

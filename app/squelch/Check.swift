@@ -472,6 +472,23 @@ extension Studio {
     s.rack = starter
     try draw(ExportPanel(), to: url.deletingLastPathComponent().appendingPathComponent("export-panel.png"))
     try draw(Launcher(), to: url.deletingLastPathComponent().appendingPathComponent("studio-launcher.png"))
+    // ImageRenderer cannot capture AppKit text fields, steppers and scroll views.
+    func capture<V: View>(_ view: V, _ size: CGSize, to name: String) throws {
+        let host = NSHostingView(rootView: view.environment(s).preferredColorScheme(.dark))
+        host.frame = NSRect(origin: .zero, size: size)
+        host.appearance = NSAppearance(named: .darkAqua)
+        host.layoutSubtreeIfNeeded()
+        guard let bitmap = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { throw CheckFailure("Could not capture " + name) }
+        host.cacheDisplay(in: host.bounds, to: bitmap)
+        guard let png = bitmap.representation(using: .png, properties: [:]) else { throw CheckFailure("Could not encode " + name) }
+        try png.write(to: url.deletingLastPathComponent().appendingPathComponent(name))
+    }
+    let folder = FileManager.default.temporaryDirectory.appending(path: "Shelf-" + UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    s.patches = PatchLibrary(folder: folder)
+    try s.patches.open()
+    ModulePictures.paint(s.patches.patches.flatMap(\.rack.order))
+    try capture(ModularPanel(shelf: true), CGSize(width: 1136, height: 700), to: "patch-shelf.png")
     s.arrangement = roadside()
     // Two passes of moves for the picture: a filter sweep, drum mutes and a fade.
     func sweep(_ unit: Double, _ id: Double, _ steps: ClosedRange<Int>, _ value: (Double) -> Double) -> [TakeRow] {
@@ -483,18 +500,6 @@ extension Studio {
     s.deck.take = Performance(initial: [], events: moves.sorted { $0.at < $1.at }, end: 320)
     s.deck.armed = [.orbit]
     defer { s.deck.load(nil) }
-    // ImageRenderer cannot capture AppKit text fields and steppers.
-    let view = NSHostingView(rootView: SongPanel().environment(s).preferredColorScheme(.dark))
-    view.frame = NSRect(x: 0, y: 0, width: Desk.song.canvas.width, height: Desk.song.canvas.height)
-    view.appearance = NSAppearance(named: .darkAqua)
-    view.layoutSubtreeIfNeeded()
-    guard let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) else {
-        throw CheckFailure("Could not capture the arranger")
-    }
-    view.cacheDisplay(in: view.bounds, to: bitmap)
-    guard let png = bitmap.representation(using: .png, properties: [:]) else {
-        throw CheckFailure("Could not encode the arranger")
-    }
-    try png.write(to: url.deletingLastPathComponent().appendingPathComponent("song-panel.png"))
+    try capture(SongPanel(), Desk.song.canvas, to: "song-panel.png")
     s.arrangement = Arrangement()
 }

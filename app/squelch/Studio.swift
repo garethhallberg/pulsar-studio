@@ -17,6 +17,9 @@ import SwiftUI
     var recordings = [Recording?](repeating: nil, count: 2)
     var mixer = Mix()
     var rack = Rack()
+    var patches = PatchLibrary()
+    /// The case that loading a patch replaced. Kept until you quit or open another song.
+    var lastCase: Rack?
     var orbit = Orbit()
     let orbitEditor = OrbitEditor()
     var nova = Nova()
@@ -80,6 +83,7 @@ import SwiftUI
         releaseNova()
         files.beginSession(document: file, url: url)
         install(state)
+        lastCase = nil
         if sampleRate != 0 { syncSession() }
     }
 

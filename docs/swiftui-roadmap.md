@@ -33,12 +33,12 @@ Decided: the phaser follows the tempo, with a free-running setting too. A song t
 
 The previous app could keep Modular patches and load them into any song. Bring that back as a shelf in the Modular window.
 
-- [ ] **Save** the case under a name: its modules and their positions, leads, knobs, Conductor settings and all eight Sequence banks. Patches stay on this Mac, separate from songs.
-- [ ] **Load** a patch into the current song. Leave Out 1 and Out 2 levels, mutes and the song order alone, as before. Offer a way back to the patch it replaced.
-- [ ] **Rename and delete**, asking before a delete.
-- [ ] **Start with a few patches** taken from the lessons, so the shelf isn’t empty.
-- [ ] **Check** that a damaged or unfamiliar patch file is refused without touching the case.
-- [ ] **Lesson.** Save the patch from [Modular 4](native/guide.md#modular-4--soften-the-edges) and load it into a new song.
+- [x] **Save** the case under a name: its modules and their positions, leads, knobs, Conductor settings and all eight Sequence banks. Patches stay on this Mac, separate from songs.
+- [x] **Load** a patch into the current song. Leave Out 1 and Out 2 levels, mutes and the song order alone, as before. Offer a way back to the patch it replaced.
+- [x] **Rename and delete**, asking before a delete.
+- [x] **Start with a few patches** taken from the lessons, so the shelf isn’t empty.
+- [x] **Check** that a damaged or unfamiliar patch file is refused without touching the case.
+- [x] **Lesson.** Save the patch from [Modular 4](native/guide.md#modular-4--soften-the-edges) and load it into a new song.
 
 Decided: a patch remembers the names of the recordings in Sample A and B and leaves the recordings out, because they can be very large.
 

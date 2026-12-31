@@ -64,6 +64,8 @@ Pulsar-16 has every voice's controls on the panel, so nothing needs selecting be
 | `Bakelite.swift` | Enamel case, label tape, neon, pointer knobs, faders and keys for Vector-9, Nova-6 and Orbit-1 |
 | `Modular.swift` | The case: header, footer, leads, sockets you can click and moving modules |
 | `PedalUnits.swift` | Scorch, Swirl and the shelf for an empty insert slot |
+| `Patches.swift` | The patch library: read, save, rename and delete, the starter patches, and swapping the case |
+| `PatchShelf.swift` | My Patches: the oak shelves and the miniature cases |
 | `ModuleKit.swift` | What the modules share: the drawing pen, lettering, sockets, knobs and sliders |
 | `ModuleArt.swift` | The painted front of each module |
 | `RackControls.swift` | The working controls of each module and the drawings that follow them |
@@ -79,6 +81,8 @@ Opening a song and restoring the local session use the same code to install inst
 **Modular (⌘6).** Forty modules, each drawn as if by a different maker: a cassette, a turntable, a camera, a circuit board. What they share is how you use them. The name is at the top, inputs are on the left, outputs on the right and a coloured bar at the foot shows the family. The name on the front must match the menus, the lead descriptions and the lessons. **+ Module** groups the modules by family. The family switch covers every module, so a new one needs an explicit assignment.
 
 Every module is 240 × 458 and the case scales to fill the window, between half size and 1.25. `Module.spot` places the painted sockets and `RackLayout` places the leads and the areas you click. A check compares the two for every socket. `ModuleArt` takes only the module's name, so turning a knob doesn't redraw the paint. The Euclidean ring, Quantiser keyboard, envelopes, filter curves and voltmeters follow their settings. The pictures on Seq Switch, Logic, Sample & Hold and the Slews are fixed. Pointing at a socket fades the other leads to 60%. `target/all-modules.png` shows every module after a build.
+
+**My Patches.** The **Patches** key swaps the case for oak shelves. Each patch is a miniature of its own case, with the real module fronts and leads. The fronts are painted once at small size, before the shelf appears. A patch is one JSON file in `Application Support/Pulsar Native/Patches`, holding the same `Rack` as a session plus the names of its recordings. A file that is damaged, out of range, too big or from a newer version is counted and left alone. The starter patches are written when the folder is first made, so deleted ones stay deleted. `Studio.replaceCase` keeps the output levels and mutes, keeps the old case for **Put back my last case** and does nothing during a recording, because a take would store every setting as a move.
 
 The [six native Modular lessons](native/guide.md#modular-1-hear-one-cable) start with one oscillator and finish with two mixer outputs. Help includes offline comparisons of pitch, gating and filter movement. Modular (⌘6) uses the existing case and two mixer strips. The shared Studio saves typed input-to-output connections, knobs, mute and module order locally. Each window keeps its own transient drag state. The rack and leads scroll together in one coordinate space. Moving a module changes only the layout. The first patch follows Squelch and starts muted to preserve the existing mix.
 
