@@ -1,46 +1,10 @@
 # Pulsar Studio — SwiftUI roadmap
 
-**Now: 0.4.1**, 30 December 2026. Every window is drawn as hardware. The [design notes](design.md#where-it-stands) describe each one, and the [tutorials](native/guide.md) are in the app under **Help → Pulsar Native Tutorials**. 0.4.1 fixed the findings of the [0.4.0 review](review-0.4.0.md).
+**Now: 0.5.0**, 31 December 2026. Every window is drawn as hardware. The [design notes](design.md#where-it-stands) describe each one, and the [tutorials](native/guide.md) are in the app under **Help → Pulsar Native Tutorials**. 0.5.0 added two pedals and a shelf for Modular patches, and cut processor use.
 
-**Next: 0.5.0**, new pedals and a shelf for Modular patches.
+**Next** hasn’t been chosen. The candidates are under [Later](#later).
 
 Keep the lessons and screenshots in step with every change to a window. Each stage is built, tried by hand and then committed.
-
-## 0.5.0 — pedals and My Patches
-
-### Pedals
-
-Every mixer channel has four insert slots and Squeeze is the only pedal that fits them. Add two more, so a slot can hold any of the three.
-
-- [x] **Let a slot hold any pedal.** Give each slot a kind in the engine, the bridge and song files. Songs saved before 0.5.0 must open with their Squeezes in the same order and sound the same.
-- [x] **Scorch**, an overdrive. Drive, Tone, Mix and Level. The Drive already on each channel is a gentle warmth. This one clips harder and has a tone control to tame the fizz. Try it on Squelch-03.
-- [x] **Swirl**, a phaser. Rate, Depth, Feedback and Mix. Try it on Nova-6 and the hats.
-- [x] **Choose and arrange.** Pick a pedal when adding to an empty slot. Give each its own look in the Mixer. Moving, bypassing and removing work as they do for Squeeze.
-- [ ] **Check the sound.** Switching a pedal on or off mustn’t click, extreme settings must stay bounded, and a WAV must match what you heard. Record a pedal’s knobs in a take and play them back.
-- [x] **Lessons.** One for each pedal, with settings to start from.
-
-Decided: the phaser follows the tempo, with a free-running setting too. A song that uses the new pedals still opens and plays in an older version, without them. A take recorded while a new pedal is in a slot needs 0.5.0.
-
-### Idle use
-
-- [x] **One clock for the meters.** Each display had its own timer and kept redrawing in silence, using most of a processor core. Now only a display that has changed redraws.
-- [x] **Leave the sound running after a late buffer.** The app closed and reopened the audio output whenever one buffer was late, leaving a gap. Now it reopens only when the output is lost or its format changes.
-- [x] **Lighter Nova-6 and Orbit-1.** They repeated the same slow sums for every sample. The sound is identical.
-- [x] **Measure it** on the Mac with Studio and Mixer open. It uses about 6% of a core stopped and 34% playing. Before this work it used 60–94% while idle.
-- [x] **Switch the sound output** while playing. The music carries on between headphones and a Bluetooth speaker.
-
-### My Patches
-
-The previous app could keep Modular patches and load them into any song. Bring that back as a shelf in the Modular window.
-
-- [x] **Save** the case under a name: its modules and their positions, leads, knobs, Conductor settings and all eight Sequence banks. Patches stay on this Mac, separate from songs.
-- [x] **Load** a patch into the current song. Leave Out 1 and Out 2 levels, mutes and the song order alone, as before. Offer a way back to the patch it replaced.
-- [x] **Rename and delete**, asking before a delete.
-- [x] **Start with a few patches** taken from the lessons, so the shelf isn’t empty.
-- [x] **Check** that a damaged or unfamiliar patch file is refused without touching the case.
-- [x] **Lesson.** Save the patch from [Modular 4](native/guide.md#modular-4--soften-the-edges) and load it into a new song.
-
-Decided: a patch remembers the names of the recordings in Sample A and B and leaves the recordings out, because they can be very large.
 
 ## Later
 
@@ -55,11 +19,12 @@ In no fixed order. More ideas are in [Future development](future-dev.md).
 
 ## Checks to do by hand
 
-The build runs 20 groups of checks without a sound card. These need a person, a Mac and some speakers.
+The build runs 21 groups of checks without a sound card. These need a person, a Mac and some speakers.
 
 **Sound and performance**
 
-- [ ] Unplug headphones and switch the output device while playing.
+- [x] Switch the output device while playing. Tried with headphones and a Bluetooth speaker.
+- [ ] Unplug headphones while playing.
 - [ ] Move, scroll and resize windows while playing and listen for dropouts.
 - [ ] Export a long song while playing.
 - [ ] Record a mixer performance and play it back.
@@ -93,7 +58,8 @@ The build runs 20 groups of checks without a sound card. These need a person, a 
 | 0.3.0 | Stereo WAV export |
 | 0.3.1 | Recording, replaying and exporting a performance |
 | 0.4.0 | Every window redrawn as hardware, and takes recorded in passes |
-| 0.4.1 | Fixes to replacing takes, the Song timeline and small windows |
+| 0.4.1 | Fixes to replacing takes, the Song timeline and small windows, from the [0.4.0 review](review-0.4.0.md) |
+| 0.5.0 | Scorch and Swirl for the insert slots, and My Patches in Modular. With Studio and Mixer open it uses about 6% of a core stopped and 34% playing. Before, it used 60–94% while idle. |
 
 SwiftUI has been the only interface since 25 December 2026. The previous app is in Git history at `65afebe`. The step-by-step plan for the move, including its comparisons with that app, is in the [0.4.0 version of this page](https://github.com/garethhallberg/pulsar-studio/blob/1b7cd49/docs/swiftui-roadmap.md).
 
